@@ -1,0 +1,88 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
+const S = 1024;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(S, S); renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const MATS = {
+  bronze: () => new THREE.MeshStandardMaterial({ color: 0x9a6a35, metalness: 0.85, roughness: 0.38 }),
+  silver: () => new THREE.MeshStandardMaterial({ color: 0xd4d8de, metalness: 0.95, roughness: 0.28 }),
+};
+
+function shoot(obj, opts) {
+  const scene = new THREE.Scene(); scene.environment = env;
+  scene.add(obj);
+  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x5a4030, opts.matte ? 0.9 : 0.6));
+  const d = new THREE.DirectionalLight(0xffffff, opts.matte ? 2.6 : 1.6); d.position.set(opts.matte ? -2.2 : -1, -1.2, opts.matte ? 1.4 : 2.2); scene.add(d);
+  const box = new THREE.Box3().setFromObject(obj); const size = box.getSize(new THREE.Vector3()); const ctr = box.getCenter(new THREE.Vector3());
+  const r = Math.max(size.x, size.y, size.z);
+  const el = (opts.elev ?? 40) * Math.PI / 180, az = (opts.az ?? -60) * Math.PI / 180;
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, r * 20); cam.up.set(0, 0, 1);
+  cam.position.set(ctr.x + Math.cos(az) * Math.cos(el) * r * 5, ctr.y + Math.sin(az) * Math.cos(el) * r * 5, ctr.z + Math.sin(el) * r * 5);
+  cam.lookAt(ctr); cam.updateMatrixWorld();
+  const pts = [];
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) pts.push(new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse));
+  let minx = Math.min(...pts.map(p => p.x)), maxx = Math.max(...pts.map(p => p.x)), miny = Math.min(...pts.map(p => p.y)), maxy = Math.max(...pts.map(p => p.y));
+  let half = Math.max(maxx - minx, maxy - miny) / 2 * 1.04, cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+  if (opts.fixedHalf) { half = opts.fixedHalf; cx = 0; cy = 0; cam.position.set(Math.cos(az) * Math.cos(el) * 100, Math.sin(az) * Math.cos(el) * 100, Math.sin(el) * 100); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); }
+  cam.left = cx - half; cam.right = cx + half; cam.top = cy + half; cam.bottom = cy - half; cam.updateProjectionMatrix();
+  renderer.render(scene, cam);
+}
+
+window.renderModel = async (name, matName, opts = {}) => {
+  const geo = await new Promise((res, rej) => new STLLoader().load('stl/' + name + '.stl', res, undefined, rej));
+  if (opts.rotZ) geo.rotateZ(opts.rotZ * Math.PI / 180);
+  geo.computeBoundingBox(); const bb = geo.boundingBox; const c = new THREE.Vector3(); bb.getCenter(c);
+  geo.translate(-c.x, -c.y, -bb.min.z); geo.computeVertexNormals();
+  const sz = bb.getSize(new THREE.Vector3()); window.lastSize = [sz.x, sz.y, sz.z];
+  if (opts.autoHalf) opts.fixedHalf = Math.max(sz.x, sz.y, sz.z) * 0.62;
+  shoot(new THREE.Mesh(geo, MATS[matName]()), opts); geo.dispose();
+};
+
+// Spielfiguren im Stil klassischer Holzfiguren
+function prism(w, d, h0, h1) { // Satteldach entlang x
+  const s = new THREE.Shape(); s.moveTo(-d / 2, h0); s.lineTo(d / 2, h0); s.lineTo(0, h1); s.lineTo(-d / 2, h0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false });
+  g.rotateY(Math.PI / 2); g.translate(-w / 2, 0, 0); // Extrusion entlang x
+  // Shape lag in (y=z-Höhe?) -> drehen: Shape-x = Tiefe (welt y), Shape-y = Höhe (welt z)
+  const m = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1);
+  return g;
+}
+function house(w, d, h, roof) {
+  const parts = [];
+  const b = new THREE.BoxGeometry(w, d, h); b.translate(0, 0, h / 2); parts.push(b);
+  const s = new THREE.Shape(); s.moveTo(-w / 2 - 0.4, 0); s.lineTo(w / 2 + 0.4, 0); s.lineTo(0, roof); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: d + 0.6, bevelEnabled: false });
+  g.rotateX(Math.PI / 2);
+  g.translate(0, (d + 0.6) / 2, h); parts.push(g);
+  return parts.map((p) => p.toNonIndexed());
+}
+window.renderPiece = (kind, color, angle = 0) => {
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.0 });
+  let parts = [];
+  if (kind === 'settlement') parts = house(8, 9, 6, 5);
+  if (kind === 'city') {
+    const low = house(9, 8, 6, 4.5); low.forEach((g) => g.translate(4.6, 0, 0));
+    const high = house(8, 8, 11, 5); high.forEach((g) => g.translate(-4, 0, 0));
+    parts = [...low, ...high];
+  }
+  if (kind === 'road') { const el = 55 * Math.PI / 180; const L = 22 / Math.sqrt(Math.cos(angle) ** 2 + Math.sin(angle) ** 2 * Math.sin(el) ** 2); const b = new THREE.BoxGeometry(L, 3.6, 3.6); b.translate(0, 0, 1.8); b.rotateZ(angle); parts = [b.toNonIndexed()]; }
+  const geo = BGU.mergeGeometries(parts.map((p) => { p.deleteAttribute('uv'); return p; }));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  // dunkle Kanten
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: 0x1a0e05, transparent: true, opacity: 0.5 }));
+  const grp = new THREE.Group(); grp.add(mesh); grp.add(edges);
+  shoot(grp, { elev: 55, az: -90, matte: true, fixedHalf: 13.5 });
+};
+window.ready = true;
+</script></body></html>

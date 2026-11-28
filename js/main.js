@@ -19,11 +19,16 @@ const CARD_RES = (r) => `assets/karten/rohstoff_${r}.webp`;
 const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 + (k % 5)) : t}.webp`;
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_rittermacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
-const DEV_ICON = { ritter: '⚔️', sieg: '🏆', erfindung: '💡', monopol: '💰', strassenbau: '🛤️' };
+const DEV_ICON = { ritter: '🏴‍☠️', sieg: '🏆', erfindung: '💡', monopol: '💰', strassenbau: '🛤️' };
 const HEX_R = 545, HEX_W = 470.5;
 const BOT_NAMES = ['Fiete', 'Hein', 'Jette', 'Klaas', 'Tine', 'Onno'];
 const CANVAS = { x: -1700, y: -1000, size: 11811 }; // ganzes Bild aus der Photoshop-Datei in Brett-Koordinaten
 const PIPS = (n) => (n ? 6 - Math.abs(7 - n) : 0);
+// Wahrzeichen-Figuren: Bildrechteck relativ zum Wahrzeichen-Punkt, so dass die Figur genau auf ihrem gedruckten Umriss steht
+const LM_FIG = {"flughafen": {"x": -215, "y": -216, "w": 441, "h": 374}, "fischmarkt": {"x": -227, "y": -221, "w": 458, "h": 206}, "hafen": {"x": -259, "y": -93, "w": 517, "h": 117}, "elbphilharmonie": {"x": -158, "y": -312, "w": 315, "h": 489}, "doveelbe": {"x": -233, "y": -98, "w": 465, "h": 118}, "kirchwerder": {"x": -192, "y": -259, "w": 382, "h": 361}, "museumsdorf": {"x": -193, "y": -265, "w": 386, "h": 315}, "leuchtturm": {"x": -75, "y": -286, "w": 150, "h": 323}, "galopprennbahn": {"x": -186, "y": -283, "w": 373, "h": 323}, "volksparkstadion": {"x": -224, "y": -240, "w": 447, "h": 366}, "planetarium": {"x": -153, "y": -311, "w": 312, "h": 450}, "moorguertel": {"x": -182, "y": -208, "w": 351, "h": 344}};
+// Spielfeldrand: links die Lager der Spieler, rechts Kartenstapel und Wahrzeichen
+const SIDE = { lager: { x: -1350, y: 1050, w: 1550, h: 720 }, piles: { x: 8650, y: 650 }, lm: { x: 8650, y: 3150, w: 1650, h: 410 } };
+const TABLE = { x: -1500, y: -300, w: 11900, h: 9300 };
 
 function toast(msg, err) {
   const t = document.createElement('div'); t.textContent = msg; if (err) t.className = 'err';
@@ -56,7 +61,7 @@ function syncAll() {
 }
 function sendSync(dev) {
   const seats = app.lobby.players.map((p, i) => (p.device === dev ? i : -1)).filter((i) => i >= 0);
-  app.host.send(dev, { t: 'sync', lobby: app.lobby, state: app.state ? E.redact(app.state, seats) : null });
+  app.host.send(dev, { t: 'sync', lobby: app.lobby, state: app.state ? E.redact(app.state, seats) : null, undo: app.state ? seats.filter((i) => undoAvail(i)) : [] });
 }
 function hostMessage(dev, m) {
   const L = app.lobby;
@@ -80,6 +85,11 @@ function hostMessage(dev, m) {
     const p = L.players[m.i]; if (!app.state && p && p.device === dev) { L.players.splice(m.i, 1); syncAll(); }
     return;
   }
+  if (m.t === 'undo') {
+    const p = L.players[m.seat]; if (!p || p.device !== dev) return;
+    const err = runUndo(m.seat); if (err) app.host.send(dev, { t: 'err', msg: err });
+    return;
+  }
   if (m.t === 'act') {
     const p = L.players[m.seat];
     if (!p || p.device !== dev) return app.host.send(dev, { t: 'err', msg: 'Dieser Spieler gehört nicht zu deinem Gerät.' });
@@ -99,9 +109,24 @@ function addPlayer(name, color, device) {
   return null;
 }
 
+// Rückgängig: der Gastgeber merkt sich den Stand vor der letzten Bau- oder Tauschaktion
+const UNDO_LABEL = { place: 'Bauen', bank: 'Tausch mit dem Vorrat' };
 function runAction(seat, a) {
-  try { app.state = E.apply(app.state, seat, a); syncAll(); return null; }
+  try {
+    const before = app.state;
+    const next = E.apply(before, seat, a);
+    const human = app.lobby.players[seat]?.device !== 'bot';
+    const ok = human && UNDO_LABEL[a.type] && seat === before.current && next.phase !== 'gameover' && next.deck.length === before.deck.length && !next.pending;
+    app.undo = ok ? { state: before, seat, label: UNDO_LABEL[a.type], seq: next.seq + ':' + next.log.length } : null;
+    app.state = next; syncAll(); return null;
+  }
   catch (e) { return e.message; }
+}
+function undoAvail(seat) { const u = app.undo; return !!u && u.seat === seat && u.seq === app.state.seq + ':' + app.state.log.length; }
+function runUndo(seat) {
+  if (!undoAvail(seat)) return 'Das lässt sich nicht mehr rückgängig machen.';
+  app.state = app.undo.state; app.undo = null; app.state = { ...app.state, log: [...app.state.log, { t: app.state.players[seat].name + ' nimmt die letzte Aktion zurück.', p: seat, n: app.state.log.length }] };
+  syncAll(); return null;
 }
 
 // Computer-Gegner: der Gastgeber führt ihre Züge mit kurzer Pause aus
@@ -133,6 +158,12 @@ function act(seat, a) {
   else if (app.client) { if (!app.client.send({ t: 'act', seat, a })) toast('Keine Verbindung zum Gastgeber.', true); }
 }
 
+function canUndo(seat) { return app.mode === 'host' ? undoAvail(seat) : (app.clientUndo || []).includes(seat); }
+function doUndo(seat) {
+  if (app.mode === 'host') { const err = runUndo(seat); if (err) toast(err, true); }
+  else if (app.client) app.client.send({ t: 'undo', seat });
+}
+
 async function startHostNet() {
   if (app.host) return;
   const L = app.lobby;
@@ -151,11 +182,11 @@ function startClient(code, name) {
   LS.set('svh-client', { code, name });
   app.client = new Client(code, DEV, name, {
     message: (m) => {
-      if (m.t === 'sync') { app.lobby = m.lobby; app.state = m.state; render(); }
+      if (m.t === 'sync') { app.lobby = m.lobby; app.state = m.state; app.clientUndo = m.undo || []; render(); }
       else if (m.t === 'err') toast(m.msg, true);
       else if (m.t === 'info') toast(m.msg);
     },
-    status: (s, e) => { app.net = s; if (e && e.type === 'peer-unavailable') app.netMsg = 'Gastgeber mit Code ' + code + ' nicht erreichbar, versuche erneut…'; else app.netMsg = ''; render(); },
+    status: (s, e) => { app.net = s; if (e && e.type === 'peer-unavailable') app.netMsg = 'Gastgeber mit Code ' + code + ' nicht erreichbar, versuche erneut…'; else if (e && e.type === 'timeout') app.netMsg = 'Der Gastgeber ist gefunden, aber die Verbindung kommt nicht zustande. Ich versuche es über einen Umweg erneut… Tipp: Beide Geräte ins selbe WLAN, Gastgeber-Gerät nicht sperren.'; else app.netMsg = ''; render(); },
   });
   app.client.start().catch((e) => toast(e.message, true));
   render();
@@ -343,13 +374,15 @@ function buildLayout() {
         <mask id="mT" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fy)"/></mask>
         <linearGradient id="fyb" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <mask id="mB" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fyb)"/></mask>
+        <mask id="mFlash" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="14000" height="14000"><rect x="-2000" y="-2000" width="14000" height="14000" fill="#fff"/>${BOARD.vertices.filter((v) => v.kind !== 'cross').map((v) => { if (v.kind === 'settle') return `<circle cx="${v.x}" cy="${v.y - 43}" r="168" fill="#000"/><rect x="${v.x - 150}" y="${v.y + 40}" width="300" height="110" rx="30" fill="#000"/>`; const f = LM_FIG[v.landmark]; return f ? `<rect x="${v.x + f.x + 10}" y="${v.y + f.y + 10}" width="${f.w - 20}" height="${f.h - 20}" rx="40" fill="#000"/><rect x="${v.x - 230}" y="${v.y + 100}" width="460" height="130" rx="30" fill="#000"/>` : ''; }).join('')}</mask>
       </defs>
       <rect x="-60000" y="-60000" width="130000" height="130000" fill="url(#perg)"/>
       <image href="assets/brett_klein.jpg" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" preserveAspectRatio="none"/>
       <g id="l-tiles"></g>
       ${(() => { const F = 1500, X = CANVAS.x, Y = CANVAS.y, S = CANVAS.size; return `<rect x="${X - 2}" y="${Y}" width="${F}" height="${S}" fill="url(#perg)" mask="url(#mL)"/><rect x="${X + S - F + 2}" y="${Y}" width="${F}" height="${S}" fill="url(#perg)" mask="url(#mR)"/><rect x="${X}" y="${Y - 2}" width="${S}" height="${F}" fill="url(#perg)" mask="url(#mT)"/><rect x="${X}" y="${Y + S - F + 2}" width="${S}" height="${F}" fill="url(#perg)" mask="url(#mB)"/>`; })()}
+      <g id="l-side"></g>
       <g id="l-chips"></g><g id="l-hexhit"></g>
-      <g id="l-flash"></g><g id="l-spots"></g><g id="l-roads"></g><g id="l-pieces"></g><g id="l-targets"></g>
+      <g id="l-flash" mask="url(#mFlash)"></g><g id="l-spots"></g><g id="l-roads"></g><g id="l-pieces"></g><g id="l-targets"></g>
     </svg>
     <div class="zoom-ctl"><button class="btn" id="zin">+</button><button class="btn" id="zout">−</button><button class="btn" id="zfit" style="font-size:16px">⤢</button></div>
     <div id="hint" class="hint" style="display:none"></div><div id="banner"></div><div id="yield"></div></div>
@@ -370,18 +403,22 @@ function setupBoard() {
   const fit = { x: Math.min(...xs) - 650, y: Math.min(...ys) - 700, w: Math.max(...xs) - Math.min(...xs) + 1300, h: Math.max(...ys) - Math.min(...ys) + 1400 };
   if (!app.ui.view) app.ui.view = { ...fit };
   const V = app.ui.view;
-  const apply = () => { svg.setAttribute('viewBox', `${V.x} ${V.y} ${V.w} ${V.h}`); scheduleTiles(); };
+  const clampV = () => {
+    const cx = Math.min(Math.max(V.x + V.w / 2, TABLE.x), TABLE.x + TABLE.w), cy = Math.min(Math.max(V.y + V.h / 2, TABLE.y), TABLE.y + TABLE.h);
+    V.x = cx - V.w / 2; V.y = cy - V.h / 2;
+  };
+  const apply = () => { clampV(); svg.setAttribute('viewBox', `${V.x} ${V.y} ${V.w} ${V.h}`); scheduleTiles(); };
   apply();
   const k = () => { const r = svg.getBoundingClientRect(); return Math.max(V.w / r.width, V.h / r.height); };
   const toSvg = (px, py) => { const r = svg.getBoundingClientRect(); const kk = k(); const ox = (r.width - V.w / kk) / 2, oy = (r.height - V.h / kk) / 2; return [V.x + (px - r.left - ox) * kk, V.y + (py - r.top - oy) * kk]; };
   const zoom = (f, px, py) => {
     const r = svg.getBoundingClientRect(); if (px == null) { px = r.left + r.width / 2; py = r.top + r.height / 2; }
     const [sx, sy] = toSvg(px, py);
-    const nw = Math.min(Math.max(V.w * f, 1000), BOARD.width * 3); const ff = nw / V.w;
+    const nw = Math.min(Math.max(V.w * f, 1000), TABLE.w * 1.05); const ff = nw / V.w;
     V.x = sx - (sx - V.x) * ff; V.y = sy - (sy - V.y) * ff; V.w *= ff; V.h *= ff; apply();
   };
   $('#zin').onclick = () => zoom(1 / 1.35); $('#zout').onclick = () => zoom(1.35);
-  $('#zfit').onclick = () => { Object.assign(V, fit); apply(); };
+  $('#zfit').onclick = () => { if (Math.abs(V.w - fit.w) < 5 && Math.abs(V.x - fit.x) < 5) Object.assign(V, { ...TABLE }); else Object.assign(V, fit); apply(); };
   box.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   const ptr = new Map(); let start = null; let moved = false;
   svg.addEventListener('pointerdown', (e) => {
@@ -456,12 +493,14 @@ function onBoardTap(el) {
   if (d.tv != null) { act(seat, { type: 'place', kind: d.kind, id: +d.tv }); return; }
   if (d.te != null) { act(seat, { type: 'place', kind: 'road', id: +d.te }); return; }
   if (d.th != null) { act(seat, { type: 'robber', hex: +d.th }); return; }
+  if (d.tafel) { tafelDialog(d.tafel); return; }
+  const lmEl = el.closest && el.closest('.side-lm'); if (lmEl) { infoDialog(+lmEl.dataset.info); return; }
   if (d.info != null) infoDialog(+d.info);
   else if (d.hinfo != null) hexDialog(+d.hinfo);
 }
 
 // Spielfiguren (gerenderte 3D-Figuren). Bildmitte = Fußpunkt der Figur.
-const PIECE = { settlement: 430, city: 590, road: 528 };
+const PIECE = { settlement: 300, city: 360, road: 300 };
 function roadKind(a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
   if (Math.abs(dx) < Math.abs(dy) * 0.3) return 'v';
@@ -482,7 +521,9 @@ function renderBoard() {
   if (app.ui.chipKey !== chipKey) { app.ui.chipKey = chipKey; $('#l-chips').innerHTML = s.randomNumbers ? s.board.hexes.filter((h) => h.number).map(chipSVG).join('') : ''; }
   // Zuletzt gewürfelte Felder: pulsierender Rand bis zum nächsten Wurf
   const y = s.lastYield;
-  $('#l-flash').innerHTML = y && y.hexes ? y.hexes.map((id) => { const h = I.H[id]; return `<polygon class="hexpulse ${id === y.robbed ? 'blocked' : ''}" points="${hexPts(h, 0.97)}"/>`; }).join('') : '';
+  // Leuchten nur im Zug des Würfelnden, beim nächsten Spieler erlischt es
+  const glow = y && y.hexes && (y.turn == null || y.turn === s.turn);
+  $('#l-flash').innerHTML = glow ? y.hexes.map((id) => { const h = I.H[id]; const pts = hexPts(h, 0.95); return `<polygon class="hexglow ${id === y.robbed ? 'blocked' : ''}" points="${pts}"/><polygon class="hexpulse ${id === y.robbed ? 'blocked' : ''}" points="${pts}"/>`; }).join('') : '';
   // Straßen
   let roads = '';
   for (const [eid, o] of Object.entries(s.roads)) {
@@ -496,14 +537,17 @@ function renderBoard() {
   const items = [];
   for (const [vid, b] of Object.entries(s.buildings)) {
     const v = I.V[vid]; const W = PIECE[b.type];
-    items.push([v.y, `<image href="assets/pieces/${b.type}_${pc(b.owner)}.png" x="${v.x - W / 2}" y="${v.y - 20 - W / 2}" width="${W}" height="${W}" data-info="${vid}"/>`]);
+    // mittig auf dem Medaillon (Mitte 43 über der Kreuzung), das Namensband darunter bleibt frei
+    const top = b.type === 'city' ? v.y - 262 : v.y - 206;
+    items.push([v.y, `<image href="assets/pieces/${b.type}_${pc(b.owner)}.png" x="${v.x - W / 2}" y="${top}" width="${W}" height="${W}" data-info="${vid}"/>`]);
   }
   for (const vid of Object.keys(s.landmarks)) {
-    const v = I.V[vid]; const W = 470;
-    items.push([v.y, `<image href="assets/figuren/${v.landmark}.png" x="${v.x - W / 2}" y="${v.y - W * 0.62}" width="${W}" height="${W}" preserveAspectRatio="xMidYMax meet" class="fig" data-info="${vid}"/>`]);
+    const v = I.V[vid]; const f = LM_FIG[v.landmark];
+    items.push([v.y, `<image href="assets/figuren/${v.landmark}.png" x="${v.x + f.x}" y="${v.y + f.y}" width="${f.w}" height="${f.h}" preserveAspectRatio="none" class="fig" data-info="${vid}"/>`]);
   }
   const rh = I.H[s.robber];
-  items.push([rh.y + 1, `<image href="assets/figuren/schatztruhe.png" x="${rh.x - 180}" y="${rh.y - 420}" width="360" height="290" class="fig" pointer-events="none"/>`]);
+  // Die Schatzkiste steht auf der Zahl und verdeckt sie
+  items.push([rh.y + 1, `<image href="assets/figuren/schatztruhe.png" x="${rh.x - 205}" y="${rh.y - 215}" width="410" height="330" class="fig" pointer-events="none"/>`]);
   items.sort((p, q) => p[0] - q[0]);
   pcs = items.map((x) => x[1]).join('');
   $('#l-pieces').innerHTML = pcs;
@@ -522,7 +566,81 @@ function renderBoard() {
     if (s.pending?.robber) for (const hid of L.hexes) { const h = I.H[hid]; tg += `<polygon class="htarget" points="${hexPts(h)}" data-th="${hid}"/>`; }
   }
   $('#l-targets').innerHTML = tg;
+  renderSide();
   renderYield();
+}
+
+// Spielfeldrand: Lager der Spieler (übrige Figuren, Sondertafeln), Kartenstapel, Wahrzeichen mit Belohnung
+const FONT = `font-family="IM Fell English SC, Alegreya, serif"`;
+function rewardText(L) { return L.reward.res ? E.RES.filter((r) => L.reward.res[r]).map((r) => E.RES_NAME[r]).join(' + ') : L.reward.road ? '1 Straße gratis' : '1 Entwicklungskarte'; }
+function renderSide() {
+  const s = app.state; const g = $('#l-side'); if (!g) return;
+  const key = JSON.stringify([s.players.map((p) => [p.color, p.name, p.left, p.landmarks]), s.bank, s.deck.length, s.longest, s.army, s.landmarks]);
+  if (g.dataset.key === key) return; g.dataset.key = key;
+  const T = (x, y, txt, size, extra = '') => `<text x="${x}" y="${y}" ${FONT} font-size="${size}" fill="#3a2210" ${extra}>${esc(txt)}</text>`;
+  const panel = (x, y, w, h, stroke = '#8b6a3e') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="60" fill="#f4e6c4" fill-opacity=".82" stroke="${stroke}" stroke-width="10"/>`;
+  const tafel = (k, x, y, w = 300) => `<image href="${TAFEL[k]}" x="${x}" y="${y}" width="${w}" height="${w * 440 / 380}" data-tafel="${k}" class="side-tafel"/>`;
+  let h = '';
+  // Freie Sondertafeln oben links
+  const L0 = SIDE.lager;
+  h += panel(L0.x, L0.y - 1050, L0.w, 960) + T(L0.x + 80, L0.y - 920, 'Sondertafeln', 110);
+  const slot = (k, x, holder, label) => holder == null ? tafel(k, x, L0.y - 860, 560)
+    : `<rect x="${x}" y="${L0.y - 860}" width="560" height="648" rx="30" fill="none" stroke="#8b6a3e" stroke-width="6" stroke-dasharray="30 20"/>` + T(x + 280, L0.y - 580, label, 64, 'text-anchor="middle"') + T(x + 280, L0.y - 490, 'liegt bei ' + s.players[holder].name, 58, 'text-anchor="middle" opacity=".8"');
+  h += slot('longest', L0.x + 120, s.longest, 'Handelsstraße') + slot('army', L0.x + 870, s.army, 'Rittermacht');
+  // Lager der Spieler
+  s.players.forEach((p, i) => {
+    const x = L0.x, y = L0.y + i * L0.h; const c = colorHex(p.color);
+    h += `<g id="lager-${i}">${panel(x, y, L0.w, L0.h - 80, c)}<rect x="${x + 30}" y="${y + 30}" width="40" height="${L0.h - 140}" rx="20" fill="${c}"/>`;
+    h += T(x + 110, y + 140, p.name, 100);
+    const pcs = [['settlement', p.left.settlement, 300], ['city', p.left.city, 320], ['road', p.left.road, 300]];
+    pcs.forEach(([k, n, W], j) => {
+      const px = x + 80 + j * 270, py = y + 150;
+      h += `<image href="assets/pieces/${k === 'road' ? 'road_u' : k}_${p.color}.png" x="${px}" y="${py + (k === 'city' ? -20 : 0)}" width="${W}" height="${W}" opacity="${n ? 1 : .25}"/>`;
+      h += T(px + 150, py + 380, '× ' + n, 100, 'text-anchor="middle"');
+    });
+    if (s.longest === i) h += tafel('longest', x + 900, y + 60, 280);
+    if (s.army === i) h += tafel('army', x + (s.longest === i ? 1200 : 900), y + 60, 280);
+    h += '</g>';
+  });
+  // Kartenstapel: Rohstoffe offen, Entwicklungen verdeckt
+  const P0 = SIDE.piles;
+  h += panel(P0.x - 80, P0.y - 260, 1780, 2140) + T(P0.x + 20, P0.y - 120, 'Vorrat', 110);
+  E.RES.forEach((r, j) => {
+    const x = P0.x + j * 330, y = P0.y; const n = s.bank[r];
+    const depth = Math.min(4, Math.ceil(n / 4));
+    for (let d = depth; d >= 1; d--) h += `<rect x="${x + d * 9}" y="${y - d * 9}" width="280" height="420" rx="20" fill="#e9dcc0" stroke="#7a5a35" stroke-width="4"/>`;
+    h += `<g id="pile-${r}"><image href="${n ? CARD_RES(r) : 'assets/karten/rueckseite_rohstoff.png'}" x="${x}" y="${y}" width="280" height="420" opacity="${n ? 1 : .35}"/></g>`;
+    h += T(x + 140, y + 520, String(n), 100, 'text-anchor="middle"');
+  });
+  {
+    const x = P0.x, y = P0.y + 700; const n = s.deck.length; const depth = Math.min(5, Math.ceil(n / 6));
+    for (let d = depth; d >= 1; d--) h += `<rect x="${x + d * 9}" y="${y - d * 9}" width="280" height="420" rx="20" fill="#5b5552" stroke="#2c2826" stroke-width="4"/>`;
+    h += `<g id="pile-dev"><image href="assets/karten/rueckseite_entwicklung.png" x="${x}" y="${y}" width="280" height="420" opacity="${n ? 1 : .3}"/></g>`;
+    h += T(x + 380, y + 170, 'Entwicklungskarten', 90) + T(x + 380, y + 290, n + ' im Stapel', 80, 'opacity=".8"');
+  }
+  // Wahrzeichen: Belohnung, ungebaute Figuren stehen auf ihrem Umriss
+  const M0 = SIDE.lm; const I = E.idx(s);
+  const lmV = s.board.vertices.filter((v) => v.kind === 'landmark');
+  h += panel(M0.x - 80, M0.y - 250, 1780, lmV.length * M0.h / 2 + 330) + T(M0.x + 20, M0.y - 110, 'Wahrzeichen', 110);
+  lmV.forEach((v, k) => {
+    const L = E.LANDMARKS[v.landmark]; const f = LM_FIG[v.landmark]; const built = s.landmarks[v.id];
+    const col = k % 2, row = Math.floor(k / 2); const x = M0.x + col * 840, y = M0.y + row * M0.h;
+    const sc = Math.min(320 / f.w, 330 / f.h);
+    const cx = x + 175, cy = y + 175;
+    h += `<g data-info="${v.id}" class="side-lm"><rect x="${x}" y="${y}" width="800" height="${M0.h - 30}" rx="30" fill="#fff8e6" fill-opacity=".55"/>`;
+    // Umriss in Draufsicht, die Figur steht darauf (wie auf dem Brett: Bildrechteck relativ zur Umrissmitte)
+    const ow = Math.min(330, f.w * sc), oh = Math.min(300, f.h * sc * 0.9);
+    h += `<image href="assets/figuren/umriss_${v.landmark}.png" x="${cx - ow / 2}" y="${cy - oh / 2 + 20}" width="${ow}" height="${oh}" preserveAspectRatio="xMidYMid meet"/>`;
+    if (built == null) h += `<image href="assets/figuren/${v.landmark}.png" x="${cx - f.w * sc / 2}" y="${cy + 20 - f.h * sc * 0.62}" width="${f.w * sc}" height="${f.h * sc}" preserveAspectRatio="none" class="fig"/>`;
+    else h += `<circle cx="${cx}" cy="${cy}" r="46" fill="${colorHex(s.players[built].color)}" stroke="#fff" stroke-width="8"/>`;
+    h += T(x + 360, y + 110, (L.name.replace('Museumsdorf Volksdorf', 'Museumsdorf').replace('Leuchtturm Wittenbergen', 'Leuchtturm').replace('Kirchwerder Wiesen', 'Kirchwerder W.').replace('Hamburger Hafen', 'Hafen')), 74, 'data-fit="420"');
+    h += T(x + 360, y + 205, rewardText(L).replace('Entwicklungskarte', 'Entwicklung'), 62, 'opacity=".85" data-fit="420"');
+    h += T(x + 360, y + 300, built == null ? 'noch frei' : 'gebaut: ' + s.players[built].name, 56, `fill="${built == null ? '#6b5236' : '#8e2a1f'}"`);
+    h += '</g>';
+  });
+  g.innerHTML = h;
+  // zu lange Texte in ihre Spalte einpassen
+  g.querySelectorAll('[data-fit]').forEach((t) => { const w = +t.dataset.fit; const n = t.textContent.length; if (n * +t.getAttribute('font-size') * 0.56 > w) { t.setAttribute('textLength', w); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } });
 }
 
 // Was zuletzt verteilt wurde – bleibt bis zum nächsten Wurf sichtbar
@@ -604,6 +722,7 @@ function renderGame() {
   renderHand(viewer, isCur);
   renderBoard();
   renderBanner(viewer);
+  animateCards();
   notify();
   pendingDialogs(viewer);
   handover(viewer);
@@ -624,7 +743,7 @@ function renderHand(viewer, isCur) {
   if (isCur && s.phase !== 'gameover') {
     const L = E.legal(s, viewer); const pend = !!s.pending;
     if (s.phase === 'startroll') A += `<button class="btn primary" data-a="startroll">🎲 Würfeln (Start)</button>`;
-    else if (s.phase === 'setup') A += `<span class="muted" style="color:#d9c49b;align-self:center">Tippe auf einen leuchtenden Platz.</span>`;
+    else if (s.phase === 'setup') A += `<span class="muted" style="color:#f1e2bf;align-self:center">Tippe auf einen leuchtenden Platz.</span>`;
     else if (s.phase === 'roll' && !pend) A += `<button class="btn primary" data-a="roll">🎲 Würfeln</button>`;
     else if (s.phase === 'main' && !pend) {
       if (s.freeRoads) A += `<button class="btn" data-a="skipfree">Freie Straße auslassen</button>`;
@@ -636,6 +755,7 @@ function renderHand(viewer, isCur) {
         A += `<button class="btn primary" data-a="endturn">Zug beenden ➜</button>`;
       }
     }
+    if (canUndo(viewer)) A = `<button class="btn undo" data-a="undo" title="Letzte Aktion zurücknehmen">↶ Rückgängig</button>` + A;
   }
   html += `<div class="actions">${A}</div>`;
   h.innerHTML = html;
@@ -647,6 +767,7 @@ function renderHand(viewer, isCur) {
 function handAction(a, seat) {
   const s = app.state;
   if (a === 'trade') return tradeDialog(seat);
+  if (a === 'undo') return doUndo(seat);
   if ((a === 'roll' || a === 'startroll') && s.realDice) return diceDialog(seat, a);
   if (a === 'endturn') app.ui.build = null;
   act(seat, { type: a });
@@ -672,7 +793,9 @@ function renderBanner(viewer) {
   const desc = (r) => E.RES.filter((k) => r[k]).map((k) => r[k] + ' ' + E.RES_NAME[k]).join(', ');
   let btns = '';
   if (mine.includes(t.from)) btns = `<button class="btn small" data-tr="withdraw">Angebot zurückziehen</button>`;
-  else for (const i of mine) {
+  // Mitspieler am selben Gerät dürfen ebenfalls annehmen oder ablehnen
+  for (const i of mine) {
+    if (i === t.from) continue;
     if (t.to != null && t.to !== i) continue;
     if (t.declined.includes(i)) continue;
     btns += `<button class="btn small primary" data-tr="acc" data-i="${i}">Annehmen (${esc(s.players[i].name)})</button><button class="btn small" data-tr="dec" data-i="${i}">Ablehnen (${esc(s.players[i].name)})</button>`;
@@ -688,15 +811,68 @@ function renderBanner(viewer) {
 
 function notify() {
   const s = app.state; const mine = localSeats();
+  if (!app.ui.stealInit) { app.ui.stealInit = true; app.ui.lastSteal = s.lastSteal?.seq || 0; }
   if (app.ui.lastLog > s.log.length || app.ui.logGame !== s.log[0]?.t + s.players.length) { app.ui.lastLog = s.log.length; app.ui.logGame = s.log[0]?.t + s.players.length; }
   const fresh = s.log.slice(app.ui.lastLog); app.ui.lastLog = s.log.length;
   for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Rittermacht|Monopol|Nicht genug/.test(l.t)) toast(l.t);
   const st = s.lastSteal;
   if (st && st.seq !== app.ui.lastSteal) {
     app.ui.lastSteal = st.seq;
-    if (st.res && mine.includes(st.thief)) toast(`${s.players[st.thief].name} raubt 1 ${E.RES_NAME[st.res]} von ${s.players[st.victim].name}.`);
-    else if (st.res && mine.includes(st.victim)) toast(`${s.players[st.victim].name} verliert 1 ${E.RES_NAME[st.res]} an ${s.players[st.thief].name}.`);
+    if (app.ui.stealInit && st.victim != null) stealFlip(st);
   }
+}
+
+// Karten fliegen zwischen Vorrat und Spielern hin und her
+function rectOf(el) { const r = el?.getBoundingClientRect(); return r && r.width ? r : null; }
+function flyCard(img, from, to, delay, back) {
+  const W = 46, H = 69;
+  const el = document.createElement('div'); el.className = 'flycard';
+  el.style.backgroundImage = `url(${back || img})`;
+  const sx = from.left + from.width / 2 - W / 2, sy = from.top + from.height / 2 - H / 2;
+  const tx = to.left + to.width / 2 - W / 2, ty = to.top + to.height / 2 - H / 2;
+  el.style.transform = `translate(${sx}px,${sy}px) scale(.8)`;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.transform = `translate(${tx}px,${ty}px) scale(1)`; el.style.opacity = '.95'; }, 30 + delay);
+  setTimeout(() => { el.style.opacity = '0'; }, 750 + delay);
+  setTimeout(() => el.remove(), 1100 + delay);
+}
+function animateCards() {
+  const s = app.state; const snap = { game: s.log[0]?.t + s.players.length, bank: { ...s.bank }, deck: s.deck.length, p: s.players.map((p) => ({ res: p.res ? { ...p.res } : null, hc: p.res ? E.handSize(p) : p.handCount, dc: p.dev ? p.dev.length : p.devCount })) };
+  const prev = app.ui.animSnap; app.ui.animSnap = snap;
+  if (!prev || prev.game !== snap.game || document.hidden) return;
+  const box = rectOf($('#board')); if (!box) return;
+  const clampR = (r) => { if (!r) return { left: box.right - 60, top: box.top + 20, width: 40, height: 60 }; const cx = Math.min(Math.max(r.left + r.width / 2, box.left + 20), box.right - 20), cy = Math.min(Math.max(r.top + r.height / 2, box.top + 20), box.bottom - 20); return { left: cx - 20, top: cy - 30, width: 40, height: 60 }; };
+  const target = (i) => (i === app.ui.viewer ? rectOf($('#hand .cards')) : null) || rectOf(document.querySelectorAll('#players .pcard')[i]);
+  let delay = 0; const step = () => (delay = Math.min(delay + 90, 900));
+  for (const r of E.RES) {
+    const pile = clampR(rectOf($('#pile-' + r)));
+    s.players.forEach((p, i) => {
+      const a = prev.p[i], b = snap.p[i]; const t = target(i); if (!t) return;
+      const d = a.res && b.res ? b.res[r] - a.res[r] : 0;
+      if (!d) return;
+      // nur Bewegungen mit dem Vorrat (Rauben zeigt eine eigene Animation)
+      if (Math.sign(prev.bank[r] - snap.bank[r]) !== Math.sign(d)) return;
+      for (let k = 0; k < Math.min(Math.abs(d), 4); k++) { if (d > 0) flyCard(CARD_RES(r), pile, t, step()); else flyCard(CARD_RES(r), t, pile, step()); }
+    });
+  }
+  // Verdeckte Mitspieler: nur die Kartenzahl ist bekannt
+  const bankOut = E.RES.reduce((a, r) => a + Math.max(0, prev.bank[r] - snap.bank[r]), 0);
+  if (bankOut) s.players.forEach((p, i) => { const a = prev.p[i], b = snap.p[i]; if (a.res || b.res) return; const d = b.hc - a.hc; if (d > 0) { const t = target(i); if (t) for (let k = 0; k < Math.min(d, 4); k++) flyCard(null, clampR(rectOf($('#pile-holz'))), t, step(), 'assets/karten/rueckseite_rohstoff.png'); } });
+  // Entwicklungskarte gezogen
+  if (snap.deck < prev.deck) s.players.forEach((p, i) => { if (snap.p[i].dc > prev.p[i].dc) { const t = target(i); if (t) flyCard(null, clampR(rectOf($('#pile-dev'))), t, step(), 'assets/karten/rueckseite_entwicklung.png'); } });
+}
+
+// Geraubte Karte wird umgedreht
+function stealFlip(st) {
+  const s = app.state; const mine = localSeats();
+  const known = st.res && (mine.includes(st.thief) || mine.includes(st.victim));
+  document.querySelector('.flipwrap')?.remove();
+  const who = `${esc(s.players[st.thief].name)} raubt ${esc(s.players[st.victim].name)}`;
+  document.body.insertAdjacentHTML('beforeend', `<div class="flipwrap"><div class="flip ${known ? '' : 'hidden'}"><div class="fb" style="--c:${colorHex(s.players[st.victim].color)}"></div><div class="ff" style="background-image:url(${known ? CARD_RES(st.res) : ''})"></div></div><div class="fliptxt">${who}${known ? ' 1 ' + E.RES_NAME[st.res] : ' eine Karte'}</div></div>`);
+  const w = document.querySelector('.flipwrap');
+  requestAnimationFrame(() => setTimeout(() => w.classList.add('go'), 60));
+  w.onclick = () => w.remove();
+  setTimeout(() => w.classList.add('out'), 2300); setTimeout(() => w.remove(), 2800);
 }
 
 // Gerät weitergeben (mehrere Personen an einem Gerät)
@@ -871,9 +1047,9 @@ function hexDialog(hid) {
   const rob = s.robber === hid;
   const towns = H.verts.map((v) => I.V[v]).filter((v) => v.kind !== 'cross');
   const tl = towns.map((v) => { const b = s.buildings[v.id]; const nm = v.kind === 'settle' ? v.name : E.LANDMARKS[v.landmark]?.name; return `<li>${esc(nm)}${b ? ` – ${b.type === 'city' ? 'Stadt' : 'Siedlung'} von <b>${esc(s.players[b.owner].name)}</b>` : ''}</li>`; }).join('');
-  const robTxt = rob ? '<p>🧰 <b>Die Schatzkiste steht hier.</b> Solange sie hier liegt, bringt dieses Feld keinen Ertrag.</p>' : '';
+  const robTxt = rob ? '<p>🧰 <b>Die Schatzkiste steht auf der Zahl.</b> Solange sie hier steht, bringt dieses Feld keinen Ertrag.</p>' : '';
   if (H.type === 'wueste') {
-    modal(`<h2>🏜️ Wüste</h2><p>Die Wüste hat keine Zahl und bringt nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Ritter ausgespielt, wird sie auf ein anderes Feld versetzt. Dort blockiert sie den Ertrag, und wer sie versetzt, zieht einer Person mit Gebäude an diesem Feld eine Karte.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
+    modal(`<h2>🏜️ Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Ritter (Störtebeker) ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
     return;
   }
   const p = PIPS(H.number);
@@ -936,22 +1112,24 @@ function storeFeedback(fb) {
   LS.set('svh-feedback', list.slice(-300));
 }
 function feedbackText(list) {
-  return list.map((f) => `[${new Date(f.at).toLocaleString('de-DE')}] ${f.kind}${f.name ? ' von ' + f.name : ''}${f.device ? ' (' + f.device + ')' : ''}\n${f.text}`).join('\n\n');
+  return list.map((f) => `[${new Date(f.at).toLocaleString('de-DE')}] ${f.vote === 'up' ? '👍 ' : f.vote === 'down' ? '👎 ' : ''}${f.kind}${f.name ? ' von ' + f.name : ''}${f.device ? ' (' + f.device + ')' : ''}\n${f.text}`).join('\n\n');
 }
 function feedbackDialog() {
   const cl = LS.get('svh-client');
   const m = modal(`<h2>💬 Feedback</h2><p>Was gefällt dir, was stört, was fehlt? Jede Idee hilft, das Spiel besser zu machen.</p>
     <div class="tabs" id="fk">${['Idee', 'Fehler', 'Regelfrage', 'Lob'].map((k, i) => `<button class="btn ${i === 0 ? 'on' : ''}" data-k="${k}">${k}</button>`).join('')}</div>
+    <div class="thumbs" id="fv"><span>Wie gefällt dir das Spiel?</span><button class="btn" data-v="up" title="Gefällt mir">👍</button><button class="btn" data-v="down" title="Gefällt mir nicht">👎</button></div>
     <textarea id="ft" rows="6" placeholder="Zum Beispiel: Beim Handeln wäre es praktisch, wenn …" style="width:100%;margin-top:8px"></textarea>
     <input id="fn" placeholder="Dein Name (freiwillig)" value="${esc(LS.get('svh-fbname', ''))}" style="width:100%;margin-top:8px">
     <p class="muted">${app.mode === 'client' ? 'Dein Feedback wird an das Gerät des Gastgebers geschickt.' : 'Das Feedback wird auf diesem Gerät gespeichert und kann unter „Gesammeltes Feedback“ gelesen und weitergeschickt werden.'}</p>
     <div class="foot"><button class="btn" id="fl">Gesammeltes Feedback</button><button class="btn primary" id="fs">Absenden</button></div>`, { kind: 'feedback' });
-  let kind = 'Idee';
+  let kind = 'Idee', vote = null;
+  m.querySelectorAll('#fv [data-v]').forEach((b) => (b.onclick = () => { vote = vote === b.dataset.v ? null : b.dataset.v; m.querySelectorAll('#fv [data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === vote)); }));
   m.querySelectorAll('#fk [data-k]').forEach((b) => (b.onclick = () => { kind = b.dataset.k; m.querySelectorAll('#fk [data-k]').forEach((x) => x.classList.toggle('on', x === b)); }));
   $('#fs', m).onclick = () => {
-    const text = $('#ft', m).value.trim(); if (text.length < 3) return toast('Bitte schreib kurz, worum es geht.', true);
+    const text = $('#ft', m).value.trim(); if (text.length < 3 && !vote) return toast('Bitte gib einen Daumen oder schreib kurz, worum es geht.', true);
     const name = $('#fn', m).value.trim().slice(0, 40); LS.set('svh-fbname', name);
-    const fb = { kind, text: text.slice(0, 4000), name, state: app.state ? { phase: app.state.phase, turn: app.state.turn } : null };
+    const fb = { kind, vote, text: text.slice(0, 4000), name, state: app.state ? { phase: app.state.phase, turn: app.state.turn } : null };
     if (app.mode === 'client' && app.client) { if (!app.client.send({ t: 'feedback', fb })) { storeFeedback(fb); toast('Keine Verbindung – auf diesem Gerät gespeichert.'); } }
     else { storeFeedback({ ...fb, device: 'dieses Gerät' }); toast('Danke für dein Feedback!'); }
     closeModal();
@@ -961,7 +1139,7 @@ function feedbackDialog() {
 function feedbackList() {
   const list = LS.get('svh-feedback', []);
   const m = modal(`<h2>Gesammeltes Feedback (${list.length})</h2>
-    <div class="rules" style="max-height:50vh">${list.length ? list.slice().reverse().map((f) => `<div class="fbitem"><div class="muted">${esc(new Date(f.at).toLocaleString('de-DE'))} · <b>${esc(f.kind)}</b>${f.name ? ' · ' + esc(f.name) : ''}${f.device ? ' · ' + esc(f.device) : ''}</div><div>${esc(f.text).replace(/\n/g, '<br>')}</div></div>`).join('') : '<p class="muted">Noch kein Feedback auf diesem Gerät.</p>'}</div>
+    <div class="rules" style="max-height:50vh">${list.length ? list.slice().reverse().map((f) => `<div class="fbitem"><div class="muted">${esc(new Date(f.at).toLocaleString('de-DE'))} · ${f.vote === 'up' ? '👍 ' : f.vote === 'down' ? '👎 ' : ''}<b>${esc(f.kind)}</b>${f.name ? ' · ' + esc(f.name) : ''}${f.device ? ' · ' + esc(f.device) : ''}</div><div>${esc(f.text).replace(/\n/g, '<br>')}</div></div>`).join('') : '<p class="muted">Noch kein Feedback auf diesem Gerät.</p>'}</div>
     <div class="foot">${list.length ? '<button class="btn ghost" id="fdel">Alle löschen</button><button class="btn" id="fcopy">Kopieren</button><button class="btn primary" id="fshare">Teilen / Senden</button>' : ''}<button class="btn" data-close>Schließen</button></div>`, { kind: 'feedback', wide: true });
   const txt = 'Feedback zu „Die Siedler von Hamburg“\n\n' + feedbackText(list);
   if ($('#fcopy', m)) $('#fcopy', m).onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('In die Zwischenablage kopiert.'); } catch (_) { toast('Kopieren nicht möglich.', true); } };

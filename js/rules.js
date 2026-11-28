@@ -17,7 +17,7 @@ export const RULES_HTML = `
 
 <h3>Spielbeginn</h3>
 <p>Reihum wird mit beiden Würfeln gewürfelt, die höchste Augensumme beginnt. Der Beginner setzt eine Siedlung auf einen freien Stadtteil und eine Straße daran. Im Uhrzeigersinn folgen alle anderen. Danach setzt jeder eine zweite Siedlung mit Straße, diesmal in umgekehrter Reihenfolge. Für die zweite Siedlung erhält man die Rohstoffe der angrenzenden Felder.</p>
-<p>Die Schatzkiste startet auf dem Wüstenfeld, dem einzigen Feld ohne Zahl.</p>
+<p>Die Schatzkiste startet auf den Boberger Dünen, dem einzigen Feld ohne Zahl. Sie wird immer auf die Zahl eines Feldes gestellt und verdeckt sie: Dieses Feld bringt dann keinen Ertrag.</p>
 
 <h3>Ein Spielzug</h3>
 <p><b>1. Ertrag:</b> Würfeln. Jedes Feld mit der gewürfelten Zahl bringt Erträge: pro angrenzender Siedlung 1 Karte, pro Stadt 2 Karten.</p>
@@ -60,7 +60,7 @@ export const RULES_HTML = `
 
 <h3>Entwicklungskarten</h3>
 <p>Gekaufte Karten bleiben geheim. Im eigenen Zug darf man zu einem beliebigen Zeitpunkt eine Karte ausspielen, aber nicht eine, die man in diesem Zug gekauft hat.</p>
-<p><b>Ritter:</b> Schatzkiste auf ein anderes Feld versetzen und einem Mitspieler mit Siedlung oder Stadt an diesem Feld eine Karte rauben.<br>
+<p><b>Ritter (Klaus Störtebeker):</b> Schatzkiste auf ein anderes Feld versetzen. Danach nimmst du einer Person mit Siedlung oder Stadt an diesem Feld eine Rohstoffkarte weg.<br>
 <b>Straßenbau:</b> Sofort 2 Straßen kostenlos bauen.<br>
 <b>Erfindung:</b> 2 Rohstoffe nach Wahl aus dem Vorrat nehmen.<br>
 <b>Monopol:</b> Einen Rohstoff bestimmen, alle Mitspieler geben dir alle Karten davon.<br>

@@ -3,7 +3,7 @@
 
 export const RES = ['holz', 'lehm', 'wolle', 'getreide', 'stahl'];
 export const RES_NAME = { holz: 'Holz', lehm: 'Lehm', wolle: 'Wolle', getreide: 'Getreide', stahl: 'Stahl' };
-export const HEX_NAME = { holz: 'Holz', lehm: 'Lehm', wolle: 'Wolle', getreide: 'Getreide', stahl: 'Stahl', wueste: 'Wüste' };
+export const HEX_NAME = { holz: 'Holz', lehm: 'Lehm', wolle: 'Wolle', getreide: 'Getreide', stahl: 'Stahl', wueste: 'Boberger Dünen' };
 
 export const COST = {
   road: { holz: 1, lehm: 1 },
@@ -16,7 +16,7 @@ export const COST_NAME = { road: 'Straße', settlement: 'Siedlung', city: 'Stadt
 
 export const DEV_NAME = { ritter: 'Ritter', sieg: 'Siegpunkt', erfindung: 'Erfindung', monopol: 'Monopol', strassenbau: 'Straßenbau' };
 export const DEV_TEXT = {
-  ritter: 'Versetze die Schatzkiste und ziehe einem Mitspieler an diesem Feld eine Rohstoffkarte.',
+  ritter: 'Versetze die Schatzkiste. Danach nimmst du einer Person, die an diesem Feld baut, eine Rohstoffkarte weg.',
   sieg: 'Zählt 1 Siegpunkt. Bleibt geheim, bis du gewinnst.',
   erfindung: 'Nimm dir 2 Rohstoffkarten deiner Wahl aus dem Vorrat.',
   monopol: 'Bestimme einen Rohstoff. Alle Mitspieler geben dir alle Karten dieses Rohstoffs.',
@@ -290,7 +290,7 @@ function produce(s, roll) {
     want.forEach((w, pi) => { if (w[k]) { const n = Math.min(w[k], s.bank[k]); s.players[pi].res[k] += n; s.bank[k] -= n; } });
   }
   const parts = want.map((w, pi) => { const t = RES.filter((k) => w[k]).map((k) => w[k] + ' ' + RES_NAME[k]).join(', '); return t ? pn(s, pi) + ': ' + t : null; }).filter(Boolean);
-  s.lastYield = { roll, seq: ++s.seq, hexes: s.board.hexes.filter((h) => h.number === roll && h.type !== 'wueste').map((h) => h.id), robbed: s.robber, want };
+  s.lastYield = { roll, seq: ++s.seq, hexes: s.board.hexes.filter((h) => h.number === roll && h.type !== 'wueste').map((h) => h.id), robbed: s.robber, want, turn: s.turn };
   if (parts.length) log(s, 'Ertrag – ' + parts.join(' · '));
   else log(s, 'Kein Ertrag.');
   return want;
@@ -408,7 +408,7 @@ export function apply(state, actor, a) {
       log(s, pn(s, actor) + ' würfelt ' + t + '.', actor);
       s.phase = 'main'; s.hasBuilt = false;
       if (t === 7) {
-        s.lastYield = { roll: 7, seq: ++s.seq, hexes: [], want: null };
+        s.lastYield = { roll: 7, seq: ++s.seq, hexes: [], want: null, turn: s.turn };
         const dis = {};
         for (const p of s.players) { const n = handSize(p); if (n > 7) dis[p.i] = Math.floor(n / 2); }
         s.pending = { robber: true };

@@ -4,7 +4,7 @@ const fs = require('fs');
 const RES = [['holz', 'Holz', '#3d6b2a'], ['lehm', 'Lehm', '#a04a22'], ['wolle', 'Wolle', '#7a9a2e'], ['getreide', 'Getreide', '#c08a1a'], ['stahl', 'Stahl', '#4a5560']];
 const RED = '#8e2a1f', TEAL = '#2f6b78', GOLD = '#94661c';
 const DEV = [
-  { id: 'ritter', title: 'Ritter', acc: RED, img: 'bild_ritter', pos: '50% 20%', sub: 'Roland zu Wedel', text: 'Versetze die <b>Schatzkiste</b> und ziehe einer Person, die an diesem Feld baut, <b>eine</b> Karte.' },
+  { id: 'ritter', title: 'Ritter', acc: RED, img: 'bild_ritter', pos: '50% 35%', sub: 'Klaus Störtebeker', text: 'Versetze die <b>Schatzkiste</b>. Danach nimmst du einer Person, die an diesem Feld baut, <b>eine</b> Rohstoffkarte weg.' },
   { id: 'monopol', title: 'Fortschritt', acc: TEAL, img: 'bild_monopol', sub: 'MONOPOL', text: 'Wähle einen Rohstoff. Alle Mitspieler müssen dir <b>alle</b> Karten dieses Rohstoffs geben.' },
   { id: 'erfindung', title: 'Fortschritt', acc: TEAL, img: 'bild_erfindung', sub: 'ERFINDUNG', text: 'Nimm dir <b>zwei</b> Rohstoffkarten deiner Wahl aus dem Vorrat.' },
   { id: 'strassenbau', title: 'Fortschritt', acc: TEAL, img: 'bild_strassenbau', sub: 'STRASSENBAU', text: 'Baue sofort <b>zwei</b> Straßen, ohne dafür zu bezahlen.' },
@@ -16,7 +16,7 @@ const DEV = [
 ];
 const TILES = [
   { id: 'handelsstrasse', title: 'Längste Handelsstraße', acc: '#6d4c2f', img: 'bild_handelsstrasse', pos: '50% 62%', text: 'Diese Tafel erhält, wer als Erstes eine zusammenhängende Handelsstraße aus <b>fünf Straßen</b> besitzt. Baut jemand eine längere, wechselt die Tafel sofort.' },
-  { id: 'rittermacht', title: 'Größte Rittermacht', acc: RED, img: 'bild_ritter', pos: '50% 18%', text: 'Diese Tafel erhält, wer als Erstes <b>drei Ritter</b> ausgespielt hat. Spielt jemand mehr Ritter aus, wechselt die Tafel sofort.' },
+  { id: 'rittermacht', title: 'Größte Rittermacht', acc: RED, img: 'bild_ritter', pos: '50% 30%', text: 'Diese Tafel erhält, wer als Erstes <b>drei Ritter</b> ausgespielt hat. Spielt jemand mehr Ritter aus, wechselt die Tafel sofort.' },
 ];
 (async () => {
   fs.mkdirSync(__dirname + '/out', { recursive: true });
@@ -25,8 +25,8 @@ const TILES = [
   p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.goto('http://localhost:8766/cards.html'); await p.waitForFunction('window.ready');
   const shot = async (f) => { await p.evaluate(() => document.fonts.ready); await p.waitForFunction(() => [...document.images].every((i) => i.complete)); await p.waitForTimeout(150); await p.locator('.card').screenshot({ path: __dirname + '/out/' + f, omitBackground: true }); };
-  for (const [r, n, a] of RES) { await p.evaluate(([r, n, a]) => res(r, n, a), [r, n, a]); await shot('rohstoff_' + r + '.png'); }
-  for (const d of DEV) { await p.evaluate((d) => dev(d), d); await shot('dev_' + d.id + '.png'); }
-  for (const t of TILES) { await p.evaluate((t) => tile(t), t); await shot('tafel_' + t.id + '.png'); }
+  if (process.argv[2] !== 'ritter') for (const [r, n, a] of RES) { await p.evaluate(([r, n, a]) => res(r, n, a), [r, n, a]); await shot('rohstoff_' + r + '.png'); }
+  for (const d of DEV) { if (process.argv[2] === 'ritter' && d.id !== 'ritter') continue; await p.evaluate((d) => dev(d), d); await shot('dev_' + d.id + '.png'); }
+  for (const t of TILES) { if (process.argv[2] === 'ritter' && t.id !== 'rittermacht') continue; await p.evaluate((t) => tile(t), t); await shot('tafel_' + t.id + '.png'); }
   await b.close(); console.log('fertig');
 })();

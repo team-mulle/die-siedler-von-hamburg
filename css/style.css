@@ -262,3 +262,26 @@ textarea { font: inherit; border-radius: 10px; border: 1px solid var(--wood); pa
   .devinfo { grid-template-columns: 110px 1fr; }
 }
 @media (max-height: 520px) and (orientation: landscape) { .rcard.face, .dcard.face { width: 40px; height: 60px; } }
+/* Runde 4 */
+.hexglow { fill: rgba(220, 30, 20, .10); stroke: #fff3d6; stroke-width: 62; stroke-opacity: .55; stroke-linejoin: round; pointer-events: none; }
+.hexpulse { fill: none; stroke: #d01e16; stroke-width: 40; stroke-linejoin: round; pointer-events: none; animation: hexpulse 1.3s infinite ease-in-out; }
+.hexglow.blocked { fill: rgba(80, 80, 90, .12); }
+.hexpulse.blocked { stroke: #6b7078; stroke-dasharray: 70 50; }
+@keyframes hexpulse { 0%, 100% { stroke-opacity: 1; stroke-width: 46; } 50% { stroke-opacity: .55; stroke-width: 26; } }
+.rcard .lbl { color: #fff4dc; background: rgba(30, 18, 8, .86); font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; padding: 2px 0; }
+.picker .rcard:disabled { opacity: .45; }
+.flycard { position: fixed; left: 0; top: 0; width: 46px; height: 69px; border-radius: 5px; background: center / cover; box-shadow: 0 3px 8px rgba(0,0,0,.5); z-index: 60; pointer-events: none; transition: transform .7s cubic-bezier(.3,.7,.3,1), opacity .3s; opacity: 0; }
+.flipwrap { position: fixed; inset: 0; z-index: 70; display: grid; place-content: center; justify-items: center; gap: 14px; background: rgba(20, 12, 6, .35); transition: opacity .4s; perspective: 900px; }
+.flipwrap.out { opacity: 0; }
+.flip { width: 150px; height: 225px; position: relative; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3,.6,.3,1.2); transform: translateY(40px) scale(.7) rotateY(0); }
+.flipwrap.go .flip { transform: translateY(0) scale(1) rotateY(180deg); }
+.flipwrap.go .flip.hidden { transform: translateY(0) scale(1) rotateY(0) rotateZ(-6deg); }
+.flip .fb, .flip .ff { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: center / cover; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.flip .fb { background-image: url(../assets/karten/rueckseite_rohstoff.png); box-shadow: 0 0 0 4px var(--c), 0 10px 30px rgba(0,0,0,.5); }
+.flip .ff { transform: rotateY(180deg); }
+.fliptxt { background: #f4e6c4; color: #2b1a0c; padding: 8px 16px; border-radius: 10px; font-family: var(--head); font-size: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+.btn.undo { background: #efe0bd; }
+.thumbs { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.thumbs .btn { font-size: 22px; padding: 4px 14px; }
+.thumbs .btn.on { background: var(--gold); box-shadow: 0 0 0 3px #7a4f12 inset; }
+#l-side .side-lm, #l-side .side-tafel { cursor: pointer; }
