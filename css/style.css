@@ -245,3 +245,20 @@ textarea { font: inherit; border-radius: 10px; border: 1px solid var(--wood); pa
 .mini { display: inline-block; width: 12px; height: 17px; border-radius: 2px; background: center / cover; vertical-align: -3px; margin-right: 3px; box-shadow: 0 0 0 1px #0004; }
 .mini.rk { background-image: url(../assets/karten/rueckseite_rohstoff.png); }
 .mini.ek { background-image: url(../assets/karten/rueckseite_entwicklung.png); }
+
+/* Kartenvorderseiten */
+.rcard.face, .dcard.face { width: 58px; height: 87px; border: 0; border-radius: 6px; padding: 0; background-size: cover; background-position: center; box-shadow: 0 2px 6px rgba(0,0,0,.55); }
+.dcard.face { cursor: pointer; }
+.badge.tafel { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.badge.tafel img { width: 18px; height: 21px; border-radius: 2px; }
+.devinfo { display: grid; grid-template-columns: 160px 1fr; gap: 14px; align-items: start; }
+.bigcard { width: 100%; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.cgrid.tafeln { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.cg { margin: 0; text-align: center; font-size: 13px; color: var(--ink2); }
+.cg img { width: 100%; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+@media (max-width: 900px), (orientation: portrait) {
+  .rcard.face, .dcard.face { width: 46px; height: 69px; }
+  .devinfo { grid-template-columns: 110px 1fr; }
+}
+@media (max-height: 520px) and (orientation: landscape) { .rcard.face, .dcard.face { width: 40px; height: 60px; } }

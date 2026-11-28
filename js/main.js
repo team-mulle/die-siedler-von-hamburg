@@ -15,6 +15,9 @@ const LS = {
 let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
 const RES_IMG = (r) => `assets/res/${r}.jpg`;
+const CARD_RES = (r) => `assets/karten/rohstoff_${r}.webp`;
+const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 + (k % 5)) : t}.webp`;
+const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_rittermacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const DEV_ICON = { ritter: '⚔️', sieg: '🏆', erfindung: '💡', monopol: '💰', strassenbau: '🛤️' };
 const HEX_R = 545, HEX_W = 470.5;
@@ -590,9 +593,10 @@ function renderGame() {
     const devName = app.lobby.devices[p.device]?.name;
     return `<div class="pcard ${p.i === s.current ? 'cur' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span>${esc(p.name)}<span class="vp" title="Siegpunkte">${vp}</span></div>
       <div class="stats"><span title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Ritter">⚔️ ${p.knights}</span><span title="Längste Straße">🛤️ ${E.longestRoad(s, p.i)}</span></div>
-      <div class="badges">${s.longest === p.i ? '<span class="badge">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge">Rittermacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}</div></div>`;
+      <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Rittermacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}</div></div>`;
   }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${esc(l.t)}</div>`).join('')}</div>`;
 
+  $('#players').querySelectorAll('[data-tafel]').forEach((b) => (b.onclick = () => tafelDialog(b.dataset.tafel)));
   // Baukosten
   $('#costs').innerHTML = `<h3>Baukosten</h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${E.COST_NAME[k]}<small>${k === 'road' ? '' : k === 'city' ? '2 SP' : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : '1 SP'}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
 
@@ -611,10 +615,10 @@ function renderHand(viewer, isCur) {
   const P = s.players[viewer];
   const res = P.res || {};
   let html = `<div class="who"><b style="color:${colorHex(P.color)};text-shadow:0 0 2px #000">● ${esc(P.name)}</b><small>${E.handSize(P)} Karten · ${E.vpTotal(s, viewer)} SP</small></div>`;
-  html += `<div class="cards">${E.RES.map((r) => `<div class="rcard ${res[r] ? '' : 'zero'}" style="background-image:url(${RES_IMG(r)})"><span class="n">${res[r] || 0}</span><span class="lbl">${E.RES_NAME[r]}</span></div>`).join('')}</div>`;
+  html += `<div class="cards">${E.RES.map((r) => `<div class="rcard face ${res[r] ? '' : 'zero'}" style="background-image:url(${CARD_RES(r)})" title="${E.RES_NAME[r]}"><span class="n">${res[r] || 0}</span></div>`).join('')}</div>`;
   const groups = {};
   for (const d of P.dev || []) { const k = d.type + (d.turn === s.turn ? '-neu' : ''); groups[k] = groups[k] || { type: d.type, neu: d.turn === s.turn, n: 0 }; groups[k].n++; }
-  html += `<div class="devcards">${Object.values(groups).map((g) => `<div class="dcard ${g.neu ? 'new' : ''}" data-dev="${g.type}" data-neu="${g.neu ? 1 : ''}" title="${E.DEV_TEXT[g.type]}"><span class="ic">${DEV_ICON[g.type]}</span>${E.DEV_NAME[g.type]}${g.n > 1 ? `<span class="n">${g.n}</span>` : ''}</div>`).join('')}</div>`;
+  html += `<div class="devcards">${Object.values(groups).map((g) => `<div class="dcard face ${g.neu ? 'new' : ''}" data-dev="${g.type}" data-neu="${g.neu ? 1 : ''}" title="${E.DEV_NAME[g.type]}: ${E.DEV_TEXT[g.type]}" style="background-image:url(${CARD_DEV(g.type, viewer)})">${g.n > 1 ? `<span class="n">${g.n}</span>` : ''}</div>`).join('')}</div>`;
   // Aktionen
   let A = '';
   if (isCur && s.phase !== 'gameover') {
@@ -816,7 +820,7 @@ function devDialog(seat, type, neu) {
   else if (neu) why = 'Diese Karte hast du in diesem Zug gekauft, du kannst sie ab dem nächsten Zug spielen.';
   else if (s.devPlayed) why = 'Du hast in diesem Zug schon eine Entwicklungskarte gespielt.';
   else if (type === 'strassenbau' && s.phase !== 'main') why = 'Erst würfeln, dann Straßen bauen.';
-  const m = modal(`<h2>${DEV_ICON[type]} ${E.DEV_NAME[type]}</h2><p>${E.DEV_TEXT[type]}</p>${why ? `<p class="muted">${why}</p>` : ''}<div id="dx"></div>
+  const m = modal(`<h2>${DEV_ICON[type]} ${E.DEV_NAME[type]}</h2><div class="devinfo"><img class="bigcard" src="${CARD_DEV(type, seat)}" alt=""><div><p>${E.DEV_TEXT[type]}</p>${why ? `<p class="muted">${why}</p>` : ''}</div></div><div id="dx"></div>
     <div class="foot"><button class="btn" data-close>Schließen</button>${can ? '<button class="btn primary" id="play">Ausspielen</button>' : ''}</div>`, { kind: 'dev' });
   if (!can) return;
   let val = null, mono = null;
@@ -914,6 +918,17 @@ async function view3d(el, name) {
   }
 }
 
+// Alle Kartenmotive und die beiden Sondertafeln
+function cardsDialog() {
+  const img = (src, t) => `<figure class="cg"><img src="${src}" alt="" loading="lazy"><figcaption>${t}</figcaption></figure>`;
+  modal(`<h2>🃏 Karten</h2>
+    <h3>Rohstoffkarten</h3><div class="cgrid">${E.RES.map((r) => img(CARD_RES(r), E.RES_NAME[r])).join('')}</div>
+    <h3>Entwicklungskarten</h3><div class="cgrid">${['ritter', 'monopol', 'erfindung', 'strassenbau'].map((t) => img(CARD_DEV(t), E.DEV_NAME[t])).join('')}${[0, 1, 2, 3, 4].map((k) => img(CARD_DEV('sieg', k), 'Siegpunkt')).join('')}</div>
+    <h3>Sondertafeln</h3><div class="cgrid tafeln">${img(TAFEL.longest, 'Längste Handelsstraße')}${img(TAFEL.army, 'Größte Rittermacht')}</div>
+    <h3>Rückseiten</h3><div class="cgrid">${img('assets/karten/rueckseite_rohstoff.png', 'Rohstoff')}${img('assets/karten/rueckseite_entwicklung.png', 'Entwicklung')}</div>`, { wide: true, kind: 'cards' });
+}
+function tafelDialog(k) { modal(`<div style="text-align:center"><img src="${TAFEL[k]}" alt="" style="width:min(380px,100%)"></div>`, { kind: 'tafel' }); }
+
 // ---------- Feedback ----------
 function storeFeedback(fb) {
   const list = LS.get('svh-feedback', []);
@@ -969,6 +984,7 @@ function menuDialog() {
     <button class="btn" id="m-tut">🎓 Kurz-Einführung</button>
     <button class="btn" id="m-log">📖 Spielverlauf</button>
     <button class="btn" id="m-dev">📱 Geräte &amp; Einladung</button>
+    <button class="btn" id="m-cards">🃏 Karten ansehen</button>
     <button class="btn" id="m-fb">💬 Feedback geben</button>
     <button class="btn" id="m-leave">🚪 Zum Startbildschirm${isHost ? ' (Spiel bleibt gespeichert)' : ''}</button>
   </div>`, { kind: 'menu' });
@@ -977,6 +993,7 @@ function menuDialog() {
   $('#m-log', m).onclick = () => modal(`<h2>Spielverlauf</h2><div class="rules">${app.state.log.slice().reverse().map((l) => `<div style="border-bottom:1px dotted #d8bf8c;padding:3px 0">${esc(l.t)}</div>`).join('')}</div>`, { wide: true });
   $('#m-dev', m).onclick = devicesDialog;
   $('#m-fb', m).onclick = feedbackDialog;
+  $('#m-cards', m).onclick = cardsDialog;
   $('#m-leave', m).onclick = () => leave();
 }
 
