@@ -1227,22 +1227,19 @@ function storeFeedback(fb) {
   LS.set('svh-feedback', list.slice(-300));
 }
 function feedbackText(list) {
-  return list.map((f) => `[${new Date(f.at).toLocaleString('de-DE')}] ${f.kind}${f.up || f.down ? ` (👍 ${f.up || 0} · 👎 ${f.down || 0})` : ''}${f.name ? ' von ' + f.name : ''}${f.device ? ' (' + f.device + ')' : ''}\n${f.text}`).join('\n\n');
+  return list.map((f) => `[${new Date(f.at).toLocaleString('de-DE')}]${f.name ? ' von ' + f.name : ''}${f.device ? ' (' + f.device + ')' : ''}\n${f.text}`).join('\n\n');
 }
 function feedbackDialog() {
   const cl = LS.get('svh-client');
   const m = modal(`<h2>💬 Feedback</h2><p>Was gefällt dir, was stört, was fehlt? Jede Idee hilft, das Spiel besser zu machen.</p>
-    <div class="tabs" id="fk">${['Idee', 'Fehler', 'Regelfrage', 'Lob'].map((k, i) => `<button class="btn ${i === 0 ? 'on' : ''}" data-k="${k}">${k}</button>`).join('')}</div>
     <textarea id="ft" rows="6" placeholder="Zum Beispiel: Beim Handeln wäre es praktisch, wenn …" style="width:100%;margin-top:8px"></textarea>
     <input id="fn" placeholder="Dein Name (freiwillig)" value="${esc(LS.get('svh-fbname', ''))}" style="width:100%;margin-top:8px">
     <p class="muted">${app.mode === 'client' ? 'Dein Feedback wird an das Gerät des Gastgebers geschickt.' : 'Das Feedback wird auf diesem Gerät gespeichert und kann unter „Gesammeltes Feedback“ gelesen und weitergeschickt werden.'}</p>
     <div class="foot"><button class="btn" id="fl">Gesammeltes Feedback</button><button class="btn primary" id="fs">Absenden</button></div>`, { kind: 'feedback' });
-  let kind = 'Idee';
-  m.querySelectorAll('#fk [data-k]').forEach((b) => (b.onclick = () => { kind = b.dataset.k; m.querySelectorAll('#fk [data-k]').forEach((x) => x.classList.toggle('on', x === b)); }));
   $('#fs', m).onclick = () => {
     const text = $('#ft', m).value.trim(); if (text.length < 3) return toast('Bitte schreib kurz, worum es geht.', true);
     const name = $('#fn', m).value.trim().slice(0, 40); LS.set('svh-fbname', name);
-    const fb = { kind, text: text.slice(0, 4000), name, state: app.state ? { phase: app.state.phase, turn: app.state.turn } : null };
+    const fb = { text: text.slice(0, 4000), name, state: app.state ? { phase: app.state.phase, turn: app.state.turn } : null };
     if (app.mode === 'client' && app.client) { if (!app.client.send({ t: 'feedback', fb })) { storeFeedback(fb); toast('Keine Verbindung – auf diesem Gerät gespeichert.'); } }
     else { storeFeedback({ ...fb, device: 'dieses Gerät' }); toast('Danke für dein Feedback!'); }
     closeModal();
@@ -1250,25 +1247,13 @@ function feedbackDialog() {
   $('#fl', m).onclick = feedbackList;
 }
 function feedbackList() {
-  const list = LS.get('svh-feedback', []); const mv = LS.get('svh-fbvotes', {});
+  const list = LS.get('svh-feedback', []);
   const m = modal(`<h2>Gesammeltes Feedback (${list.length})</h2><p class="muted" style="margin-top:-4px">Hier steht alles Feedback, das auf diesem Gerät abgegeben oder im Online-Spiel von Mitspielern an dieses Gerät geschickt wurde. Es wird nirgendwo hochgeladen.</p>
-    <div class="rules" style="max-height:50vh">${list.length ? list.slice().reverse().map((f) => `<div class="fbitem"><div class="muted">${esc(new Date(f.at).toLocaleString('de-DE'))} · <b>${esc(f.kind)}</b>${f.name ? ' · ' + esc(f.name) : ''}${f.device ? ' · ' + esc(f.device) : ''}</div><div>${esc(f.text).replace(/\n/g, '<br>')}</div>
-      <div class="fbvote"><button class="btn small ${mv[f.at] === 'up' ? 'on' : ''}" data-fv="up" data-at="${esc(f.at)}" title="Finde ich auch">👍 ${f.up || 0}</button><button class="btn small ${mv[f.at] === 'down' ? 'on' : ''}" data-fv="down" data-at="${esc(f.at)}" title="Finde ich nicht">👎 ${f.down || 0}</button></div></div>`).join('') : '<p class="muted">Noch kein Feedback auf diesem Gerät.</p>'}</div>
+    <div class="rules" style="max-height:50vh">${list.length ? list.slice().reverse().map((f) => `<div class="fbitem"><div class="muted">${esc(new Date(f.at).toLocaleString('de-DE'))}${f.name ? ' · ' + esc(f.name) : ''}${f.device ? ' · ' + esc(f.device) : ''}</div><div>${esc(f.text).replace(/\n/g, '<br>')}</div></div>`).join('') : '<p class="muted">Noch kein Feedback auf diesem Gerät.</p>'}</div>
     <div class="foot">${list.length ? '<button class="btn ghost" id="fdel">Alle löschen</button><button class="btn primary" id="fcopy">Kopieren</button>' : ''}<button class="btn" data-close>Schließen</button></div>`, { kind: 'feedback', wide: true });
   const txt = 'Feedback zu „Die Siedler von Hamburg“\n\n' + feedbackText(list);
-  // Daumen hoch/runter für vorhandenes Feedback (eine Stimme pro Gerät, erneutes Tippen nimmt sie zurück)
-  m.querySelectorAll('[data-fv]').forEach((b) => (b.onclick = () => {
-    const L2 = LS.get('svh-feedback', []); const it = L2.find((f) => f.at === b.dataset.at); if (!it) return;
-    const v = LS.get('svh-fbvotes', {}); const old = v[it.at]; const nv = b.dataset.fv;
-    if (old) it[old] = Math.max(0, (it[old] || 0) - 1);
-    if (old === nv) delete v[it.at]; else { it[nv] = (it[nv] || 0) + 1; v[it.at] = nv; }
-    LS.set('svh-feedback', L2); LS.set('svh-fbvotes', v); feedbackList();
-  }));
   if ($('#fcopy', m)) $('#fcopy', m).onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('In die Zwischenablage kopiert.'); } catch (_) { toast('Kopieren nicht möglich.', true); } };
-  if ($('#fshare', m)) $('#fshare', m).onclick = async () => {
-    if (navigator.share) { try { await navigator.share({ title: 'Feedback Siedler von Hamburg', text: txt }); } catch (_) {} }
-    else { try { await navigator.clipboard.writeText(txt); toast('Teilen geht hier nicht – Text wurde kopiert.'); } catch (_) {} }
-  };
+
   if ($('#fdel', m)) $('#fdel', m).onclick = (e) => {
     if (e.target.dataset.sure) { LS.set('svh-feedback', []); feedbackList(); toast('Feedback gelöscht.'); }
     else { e.target.dataset.sure = 1; e.target.textContent = 'Wirklich löschen?'; }

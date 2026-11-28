@@ -33,6 +33,7 @@ const THREE = process.env.THREE_DIR; // lokales three-Paket, falls unpkg nicht e
       await p.evaluate(() => { const a = window.__app; const s = a.state; const need = s.pending.discard[0]; const r = { holz: 0, lehm: 0, wolle: 0, getreide: 0, stahl: 0 }; let n = need; for (const k of Object.keys(r)) { const t = Math.min(n, s.players[0].res[k]); r[k] = t; n -= t; } a.__testAct(0, { type: 'discard', res: r }); });
       await p.waitForTimeout(200); continue;
     }
+    await p.evaluate(() => document.querySelector(".news button")?.click());
     if (st.cur === 0) {
       if (st.ph === 'startroll') await p.click('[data-a="startroll"]');
       else if (st.pend?.robber) { const els = await p.$$('[data-th]'); const bb = await els[3].boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); }
