@@ -4,16 +4,16 @@ export const RULES_HTML = `
 <p>Wer als Erste/r im Spiel zu zweit oder dritt <b>12</b> bzw. zu viert, fünft oder sechst <b>10 Siegpunkte</b> während des eigenen Zuges erreicht, gewinnt.</p>
 <table>
 <tr><th>Siegpunkte</th><th></th></tr>
-<tr><td>Siedlung</td><td>1</td></tr>
-<tr><td>Stadt</td><td>2</td></tr>
-<tr><td>Gebautes Wahrzeichen</td><td>1 (für den Bauherrn)</td></tr>
-<tr><td>Längste Handelsstraße</td><td>2</td></tr>
-<tr><td>Größte Piratenmacht</td><td>2</td></tr>
-<tr><td>Siegpunktkarte</td><td>1 (geheim)</td></tr>
+<tr><td>Siedlung</td><td class="sptd"><img class="spimg" src="assets/sp.png" alt=""> 1</td></tr>
+<tr><td>Stadt</td><td class="sptd"><img class="spimg" src="assets/sp.png" alt=""><img class="spimg" src="assets/sp.png" alt=""> 2</td></tr>
+<tr><td>Gebautes Wahrzeichen</td><td class="sptd"><img class="spimg" src="assets/sp.png" alt=""> 1 (für den Bauherrn)</td></tr>
+<tr><td>Längste Handelsstraße</td><td class="sptd"><img class="spimg" src="assets/sp.png" alt=""><img class="spimg" src="assets/sp.png" alt=""> 2</td></tr>
+<tr><td>Größte Piratenmacht</td><td class="sptd"><img class="spimg" src="assets/sp.png" alt=""><img class="spimg" src="assets/sp.png" alt=""> 2</td></tr>
+<tr><td>Siegpunktkarte</td><td class="sptd"><img class="spimg" src="assets/sp.png" alt=""> 1 (geheim)</td></tr>
 </table>
 
 <h3>Material</h3>
-<p>Pro Spieler 5 Siedlungen, 4 Städte, 15 Straßen. Dazu die Schatzkiste (Räuber), 90 Rohstoffkarten (je 18 Holz, Lehm, Wolle, Getreide, Stahl) und 34 Entwicklungskarten: 20 Piraten, 5 Siegpunkte, 3 Erfindung, 3 Monopol, 3 Straßenbau.</p>
+<p>Pro Spieler 5 Siedlungen, 4 Städte, 15 Straßen. Dazu die Schatzkiste (Räuber), 90 Rohstoffkarten (je 18 Holz, Lehm, Wolle, Getreide, Stahl) und 34 Entwicklungskarten: 20 Piraten, 5 Siegpunktkarten, 3 Erfindung, 3 Monopol, 3 Straßenbau.</p>
 
 <h3>Spielbeginn</h3>
 <p>Reihum wird mit beiden Würfeln gewürfelt, die höchste Augensumme beginnt. Der Beginner setzt eine Siedlung auf einen freien Stadtteil und eine Straße daran. Im Uhrzeigersinn folgen alle anderen. Danach setzt jeder eine zweite Siedlung mit Straße, diesmal in umgekehrter Reihenfolge. Für die zweite Siedlung erhält man die Rohstoffe der angrenzenden Felder.</p>
@@ -55,7 +55,7 @@ export const RULES_HTML = `
 <tr><td>Hamburger Hafen</td><td>Holz, Getreide</td></tr>
 <tr><td>Dove-Elbe</td><td>Kostenlose Straße</td></tr>
 <tr><td>Moorgürtel</td><td>Entwicklungskarte</td></tr>
-<tr><td>Kirchwerder Wiesen</td><td>Entwicklungskarte</td></tr>
+<tr><td>Kirchwerder Wiesen</td><td>2 Entwicklungskarten</td></tr>
 </table>
 
 <h3>Entwicklungskarten</h3>

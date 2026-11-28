@@ -20,7 +20,9 @@ const CARD_RES = (r) => `assets/karten/rohstoff_${r}.webp`;
 const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 + (k % 5)) : t}.webp`;
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
-const DEV_ICON = { ritter: '🏴‍☠️', sieg: '🏆', erfindung: '💡', monopol: '💰', strassenbau: '🛤️' };
+const VERSION = '1.0.7';
+const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
+const DEV_ICON = { ritter: CHEST, sieg: '🏆', erfindung: '💡', monopol: '💰', strassenbau: '🛤️' };
 const HEX_R = 545, HEX_W = 470.5;
 const BOT_NAMES = ['Fiete', 'Hein', 'Jette', 'Klaas', 'Tine', 'Onno'];
 const CANVAS = { x: -1700, y: -1000, size: 11811 }; // ganzes Bild aus der Photoshop-Datei in Brett-Koordinaten
@@ -220,8 +222,15 @@ function renderStart() {
         <button class="btn ghost" id="fb">💬 Feedback</button>
       </div>
     </div>
+    <div class="version">Version ${VERSION}</div>
   </div></div>`;
   $('#new').onclick = () => {
+    if (saved?.state && saved.state.phase !== 'gameover' && !$('#new').dataset.sure) {
+      const m = modal(`<h2>Neues Spiel starten?</h2><p>Auf diesem Gerät ist noch ein Spiel gespeichert. Wenn du ein neues Spiel startest, wird das alte Spiel überschrieben.</p>
+        <div class="foot"><button class="btn" data-close>Abbrechen</button><button class="btn primary" id="new-sure">Ja, neues Spiel</button></div>`, { kind: 'confirm' });
+      $('#new-sure', m).onclick = () => { closeModal(); $('#new').dataset.sure = 1; $('#new').click(); };
+      return;
+    }
     app.mode = 'host'; app.state = null;
     app.lobby = { code: randomCode(), players: [], devices: { [DEV]: { name: 'Gastgeber', online: true } }, opts: { realDice: false, privacy: true, randomNumbers: false }, netOn: false };
     addPlayer('Spieler 1', 'rot', DEV); addPlayer('Spieler 2', 'blau', DEV);
@@ -422,6 +431,14 @@ function setupBoard() {
     V.x = cx - V.w / 2; V.y = cy - V.h / 2;
   };
   const apply = () => { clampV(); svg.setAttribute('viewBox', `${V.x} ${V.y} ${V.w} ${V.h}`); scheduleTiles(); };
+  // Grundansicht: auf dem Tablet das ganze Spielfeld, auf dem Handy füllt das Spielfeld die Fläche ganz aus
+  app.ui.resetView = () => {
+    const r = svg.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const ar = r.width / r.height; const phone = Math.min(innerWidth, innerHeight) < 600;
+    let w = fit.w, h = fit.h;
+    if (phone) { if (w / h > ar) w = h * ar; else h = w / ar; }
+    Object.assign(V, { x: fit.x + (fit.w - w) / 2, y: fit.y + (fit.h - h) / 2, w, h }); apply();
+  };
   apply();
   const k = () => { const r = svg.getBoundingClientRect(); return Math.max(V.w / r.width, V.h / r.height); };
   const toSvg = (px, py) => { const r = svg.getBoundingClientRect(); const kk = k(); const ox = (r.width - V.w / kk) / 2, oy = (r.height - V.h / kk) / 2; return [V.x + (px - r.left - ox) * kk, V.y + (py - r.top - oy) * kk]; };
@@ -588,7 +605,7 @@ function renderBoard() {
 
 // Spielfeldrand: Lager der Spieler (übrige Figuren, Sondertafeln), Kartenstapel, Wahrzeichen mit Belohnung
 const FONT = `font-family="IM Fell English SC, Alegreya, serif"`;
-function rewardText(L) { return L.reward.res ? E.RES.filter((r) => L.reward.res[r]).map((r) => E.RES_NAME[r]).join(' + ') : L.reward.road ? '1 Straße gratis' : '1 Entwicklungskarte'; }
+function rewardText(L) { return L.reward.res ? E.RES.filter((r) => L.reward.res[r]).map((r) => E.RES_NAME[r]).join(' + ') : L.reward.road ? '1 Straße gratis' : L.reward.dev + (L.reward.dev > 1 ? ' Entwicklungskarten' : ' Entwicklungskarte'); }
 function renderSide() {
   const s = app.state; const g = $('#l-side'); if (!g) return;
   const key = JSON.stringify([s.players.map((p) => [p.color, p.name, p.left, p.landmarks]), s.bank, s.deck.length, s.longest, s.army, s.landmarks]);
@@ -656,7 +673,7 @@ function renderSide() {
     { let ix = x + 360; const card = (href) => { const t = `<image href="${href}" x="${ix}" y="${y + 135}" width="76" height="114"/>`; ix += 88; return t; };
       if (L.reward.res) for (const r of E.RES) for (let n = 0; n < (L.reward.res[r] || 0); n++) h += card(CARD_RES(r));
       if (L.reward.road) { h += `<image href="assets/pieces/road_u_braun.png" x="${ix - 20}" y="${y + 110}" width="150" height="150"/>`; ix += 130; }
-      if (L.reward.dev) h += card('assets/karten/rueckseite_entwicklung.png');
+      if (L.reward.dev) for (let n = 0; n < L.reward.dev; n++) h += card('assets/karten/rueckseite_entwicklung.png');
       h += `<image href="assets/sp.png" x="${ix + 4}" y="${y + 144}" width="96" height="96"/>`; }
     h += T(x + 360, y + 320, built == null ? 'noch frei' : 'gebaut: ' + s.players[built].name, 50, `fill="${built == null ? '#6b5236' : '#8e2a1f'}" data-fit="420"`);
     h += '</g>';
@@ -714,7 +731,7 @@ function rewardIcons(L) {
   let h = '';
   if (L.reward.res) h += resChips(L.reward.res);
   if (L.reward.road) h += `<span class="ricon" title="1 Straße gratis" style="background-image:url(assets/pieces/road_u_braun.png)"></span>`;
-  if (L.reward.dev) h += `<span class="ccard" title="1 Entwicklungskarte" style="background-image:url(assets/karten/rueckseite_entwicklung.png)"></span>`;
+  if (L.reward.dev) for (let n = 0; n < L.reward.dev; n++) h += `<span class="ccard" title="${L.reward.dev} Entwicklungskarten" style="background-image:url(assets/karten/rueckseite_entwicklung.png)"></span>`;
   return h + `<span class="vpicon" title="1 Siegpunkt">+1 SP</span>`;
 }
 
@@ -726,6 +743,7 @@ function renderGame() {
   const V = viewer != null ? s.players[viewer] : null;
   const isCur = viewer === s.current && mine.includes(s.current);
   if (!isCur || s.phase !== 'main') app.ui.build = null;
+  if (app.ui.lastCur !== s.current) { const first = app.ui.lastCur == null; app.ui.lastCur = s.current; if (!first) requestAnimationFrame(() => app.ui.resetView?.()); }
 
   // Kopfzeile
   $('#status').innerHTML = statusText();
@@ -742,7 +760,7 @@ function renderGame() {
     const vp = E.vpPublic(s, p.i) + (p.dev && p.i === viewer ? p.dev.filter((d) => d.type === 'sieg').length : 0);
     const devName = app.lobby.devices[p.device]?.name;
     return `<div class="pcard ${p.i === s.current ? 'cur' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span>${esc(p.name)}<span class="vp" title="Siegpunkte">${vp}</span></div>
-      <div class="stats"><span title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">🏴‍☠️ ${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span></div>
+      <div class="stats"><span title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">${CHEST}${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span></div>
       <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Piratenmacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}</div></div>`;
   }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${esc(l.t)}</div>`).join('')}</div>`;
 
@@ -770,19 +788,19 @@ function renderGame() {
 function showNews(viewer) {
   const s = app.state; if (viewer == null || $('#handover') || document.querySelector('.newcards') || document.querySelector('.news')) return;
   if (['startroll', 'setup'].includes(s.phase)) return;
+  // Nur wenn mehrere Personen an diesem Gerät spielen; eigene Geräte sehen alles ohnehin sofort
+  if (localSeats().length < 2) return;
   const key = s.log[0]?.t + s.players.length;
-  const all = LS.get('svh-news', {}); if (all.key !== key) { all.key = key; all.seen = {}; }
   const last = s.log.length ? s.log[s.log.length - 1].n : 0;
-  const seen = all.seen[viewer];
-  // Beim gemeinsamen Gerät nur dem, der gerade dran ist (bzw. dem, der das Gerät gerade hat)
-  if (seen == null) { all.seen[viewer] = last; LS.set('svh-news', all); return; }
+  const all = LS.get('svh-news', {}); if (all.key !== key) { all.key = key; all.seen = {}; for (const P of s.players) all.seen[P.i] = last; }
+  const seen = all.seen[viewer] ?? 0;
   const ev = s.log.filter((e) => e.n > seen && e.ev && e.ev.p !== viewer && (e.ev.dev || (e.ev.steal && e.ev.v === viewer)));
   all.seen[viewer] = last; LS.set('svh-news', all);
   if (!ev.length) return;
   const name = (i) => esc(s.players[i]?.name || '?');
   const item = (e) => {
     const x = e.ev;
-    if (x.steal) return `<div class="nw"><div class="nwc steal">🏴‍☠️</div><div><b>${name(x.p)}</b> hat dir eine Rohstoffkarte geraubt.</div></div>`;
+    if (x.steal) return `<div class="nw">${x.res ? `<div class="nwc" style="background-image:url(${CARD_RES(x.res)})"></div>` : `<div class="nwc steal">${CHEST}</div>`}<div><b>${name(x.p)}</b> hat dir ${x.res ? `<b>1 ${E.RES_NAME[x.res]}</b>` : 'eine Rohstoffkarte'} geraubt.</div></div>`;
     let t = `<b>${name(x.p)}</b> spielt <b>${E.DEV_NAME[x.dev]}</b>`;
     if (x.dev === 'ritter') t += ' und versetzt die Schatzkiste.';
     else if (x.dev === 'erfindung') t += ' und nimmt sich ' + resChips(x.res) + ' aus dem Vorrat.';
@@ -806,18 +824,17 @@ function showNewCards(viewer) {
   const switched = app.ui.lastShownViewer !== viewer; app.ui.lastShownViewer = viewer; app.ui.seen[viewer] = cur;
   if (!prev || prev.key !== key) return;
   const cards = [];
-  if (cur.dev > prev.dev) for (const d of P.dev.slice(prev.dev)) cards.push({ img: CARD_DEV(d.type, viewer), big: true, t: E.DEV_NAME[d.type] });
-  if (switched) for (const r of E.RES) for (let n = 0; n < Math.min(6, cur.res[r] - prev.res[r]); n++) cards.push({ img: CARD_RES(r), t: E.RES_NAME[r] });
+  if (cur.dev > prev.dev) for (const d of P.dev.slice(prev.dev)) cards.push({ img: CARD_DEV(d.type, viewer), big: true, t: E.DEV_NAME[d.type], to: 'dev', type: d.type });
+  if (switched) for (const r of E.RES) for (let n = 0; n < Math.min(6, cur.res[r] - prev.res[r]); n++) cards.push({ img: CARD_RES(r), t: E.RES_NAME[r], to: r });
   if (!cards.length) return;
   document.querySelector('.newcards')?.remove();
   const resN = cards.filter((c) => !c.big).length;
   const title = cards.some((c) => c.big) && !resN ? `${esc(P.name)} zieht: ${cards.filter((c) => c.big).map((c) => c.t).join(', ')}` : `Neu für ${esc(P.name)}: ${cards.length} Karte${cards.length > 1 ? 'n' : ''}`;
-  document.body.insertAdjacentHTML('beforeend', `<div class="newcards"><div class="t">${title}</div><div class="row">${cards.map((c, k) => `<div class="nc ${c.big ? 'big' : ''}" style="background-image:url(${c.img});animation-delay:${k * 0.08}s"></div>`).join('')}</div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="newcards"><div class="t">${title}</div><div class="row">${cards.map((c, k) => `<div class="nc ${c.big ? 'big' : ''}" data-to="${c.to}" data-type="${c.type || ''}" style="background-image:url(${c.img});animation-delay:${k * 0.08}s"></div>`).join('')}</div></div>`);
   const w = document.querySelector('.newcards');
   const fly = () => {
     if (!w.isConnected || w.classList.contains('out')) return; w.classList.add('out');
-    const t = rectOf($('#hand .cards')) || rectOf($('#hand'));
-    w.querySelectorAll('.nc').forEach((el, k) => { const r = el.getBoundingClientRect(); el.style.animation = 'none'; if (t) el.style.transform = `translate(${t.left + t.width / 2 - r.left - r.width / 2}px, ${t.top + t.height / 2 - r.top - r.height / 2}px) scale(.3)`; el.style.transition = `transform .7s cubic-bezier(.5,0,.7,1) ${k * 0.06}s, opacity .25s ${0.55 + k * 0.06}s`; el.style.opacity = '0'; });
+    w.querySelectorAll('.nc').forEach((el, k) => { const to = el.dataset.to; const t = (to === 'dev' ? (rectOf($(`#hand .dcard[data-dev="${el.dataset.type}"]`)) || handDevSlot()) : rectOf($(`#hand .rcard[data-r="${to}"]`))) || rectOf($('#hand .cards')) || rectOf($('#hand')); const r = el.getBoundingClientRect(); el.style.animation = 'none'; if (t) el.style.transform = `translate(${t.left + t.width / 2 - r.left - r.width / 2}px, ${t.top + t.height / 2 - r.top - r.height / 2}px) scale(.3)`; el.style.transition = `transform .7s cubic-bezier(.5,0,.7,1) ${k * 0.06}s, opacity .25s ${0.55 + k * 0.06}s`; el.style.opacity = '0'; });
     setTimeout(() => { w.remove(); if (app.state) showNews(viewer); }, 1300);
   };
   w.onclick = fly; setTimeout(fly, cards.some((c) => c.big) ? 1900 : 1500);
@@ -829,7 +846,7 @@ function renderHand(viewer, isCur) {
   const P = s.players[viewer];
   const res = P.res || {};
   let html = `<div class="who"><b style="color:${colorHex(P.color)};text-shadow:0 0 2px #000">● ${esc(P.name)}</b><small>${E.handSize(P)} Karten · ${E.vpTotal(s, viewer)} SP</small></div>`;
-  html += `<div class="cards">${E.RES.map((r) => `<div class="rcard face ${res[r] ? '' : 'zero'}" style="background-image:url(${CARD_RES(r)})" title="${E.RES_NAME[r]}"><span class="n">${res[r] || 0}</span></div>`).join('')}</div>`;
+  html += `<div class="cards">${E.RES.map((r) => `<div class="rcard face ${res[r] ? '' : 'zero'}" data-r="${r}" style="background-image:url(${CARD_RES(r)})" title="${E.RES_NAME[r]}"><span class="n">${res[r] || 0}</span></div>`).join('')}</div>`;
   const groups = {};
   for (const d of P.dev || []) { const k = d.type + (d.turn === s.turn ? '-neu' : ''); groups[k] = groups[k] || { type: d.type, neu: d.turn === s.turn, n: 0 }; groups[k].n++; }
   html += `<div class="devcards">${Object.values(groups).map((g) => `<div class="dcard face ${g.neu ? 'new' : ''}" data-dev="${g.type}" data-neu="${g.neu ? 1 : ''}" title="${E.DEV_NAME[g.type]}: ${E.DEV_TEXT[g.type]}" style="background-image:url(${CARD_DEV(g.type, viewer)})">${g.n > 1 ? `<span class="n">${g.n}</span>` : ''}</div>`).join('')}</div>`;
@@ -937,6 +954,7 @@ function notify() {
 
 // Karten fliegen zwischen Vorrat und Spielern hin und her
 function rectOf(el) { const r = el?.getBoundingClientRect(); return r && r.width ? r : null; }
+function handDevSlot() { const d = document.querySelectorAll('#hand .devcards .dcard'); return rectOf(d[d.length - 1]) || rectOf($('#hand .devcards')) || rectOf($('#hand .cards')); }
 function flyCard(img, from, to, delay, back) {
   const W = 46, H = 69;
   const el = document.createElement('div'); el.className = 'flycard';
@@ -955,12 +973,12 @@ function animateCards() {
   if (!prev || prev.game !== snap.game || document.hidden) return;
   const box = rectOf($('#board')); if (!box) return;
   const clampR = (r) => { if (!r) return { left: box.right - 60, top: box.top + 20, width: 40, height: 60 }; const cx = Math.min(Math.max(r.left + r.width / 2, box.left + 20), box.right - 20), cy = Math.min(Math.max(r.top + r.height / 2, box.top + 20), box.bottom - 20); return { left: cx - 20, top: cy - 30, width: 40, height: 60 }; };
-  const target = (i) => (i === app.ui.viewer ? rectOf($('#hand .cards')) : null) || rectOf(document.querySelectorAll('#players .pcard')[i]);
+  const target = (i, r) => (i === app.ui.viewer ? (r === 'dev' ? handDevSlot() : r ? rectOf($(`#hand .rcard[data-r="${r}"]`)) : null) || rectOf($('#hand .cards')) : null) || rectOf(document.querySelectorAll('#players .pcard')[i]);
   let delay = 0; const step = () => (delay = Math.min(delay + 90, 900));
   for (const r of E.RES) {
     const pile = clampR(rectOf($('#pile-' + r)));
     s.players.forEach((p, i) => {
-      const a = prev.p[i], b = snap.p[i]; const t = target(i); if (!t) return;
+      const a = prev.p[i], b = snap.p[i]; const t = target(i, r); if (!t) return;
       const d = a.res && b.res ? b.res[r] - a.res[r] : 0;
       if (!d) return;
       // nur Bewegungen mit dem Vorrat (Rauben zeigt eine eigene Animation)
@@ -972,7 +990,7 @@ function animateCards() {
   const bankOut = E.RES.reduce((a, r) => a + Math.max(0, prev.bank[r] - snap.bank[r]), 0);
   if (bankOut) s.players.forEach((p, i) => { const a = prev.p[i], b = snap.p[i]; if (a.res || b.res) return; const d = b.hc - a.hc; if (d > 0) { const t = target(i); if (t) for (let k = 0; k < Math.min(d, 4); k++) flyCard(null, clampR(rectOf($('#pile-holz'))), t, step(), 'assets/karten/rueckseite_rohstoff.png'); } });
   // Entwicklungskarte gezogen
-  if (snap.deck < prev.deck) s.players.forEach((p, i) => { if (snap.p[i].dc > prev.p[i].dc) { const t = target(i); if (t) flyCard(null, clampR(rectOf($('#pile-dev'))), t, step(), 'assets/karten/rueckseite_entwicklung.png'); } });
+  if (snap.deck < prev.deck) s.players.forEach((p, i) => { if (snap.p[i].dc > prev.p[i].dc) { const t = target(i, 'dev'); if (t) flyCard(null, clampR(rectOf($('#pile-dev'))), t, step(), 'assets/karten/rueckseite_entwicklung.png'); } });
 }
 
 // Geraubte Karte wird umgedreht
@@ -1004,6 +1022,7 @@ function handover(viewer) {
 
 // ---------- Dialoge ----------
 function modal(html, opts = {}) {
+  try { document.activeElement?.blur?.(); } catch (_) {}
   const root = $('#modal-root');
   root.innerHTML = `<div class="modal-bg"><div class="modal ${opts.wide ? 'wide' : ''}">${opts.noClose ? '' : '<button class="btn ghost x" data-close>✕</button>'}${html}</div></div>`;
   root.dataset.kind = opts.kind || '';
@@ -1137,7 +1156,7 @@ function diceDialog(seat, a) {
 
 function neighborText(s, vid) {
   const I = E.idx(s);
-  return I.vHexes[vid].map((h) => { const H = I.H[h]; return `<span class="nb">${H.type !== 'wueste' ? `<span class="rchip" style="background-image:url(${RES_IMG(H.type)})"></span>` : '🏜️'} ${E.HEX_NAME[H.type]}${H.number ? ' ' + H.number : ''}</span>`; }).join(' ');
+  return I.vHexes[vid].map((h) => { const H = I.H[h]; return `<span class="nb">${H.type !== 'wueste' ? `<span class="rchip" style="background-image:url(${RES_IMG(H.type)})"></span>` : `<span class="rchip" style="background-image:url(${RES_IMG('wueste')})"></span>`} ${E.HEX_NAME[H.type]}${H.number ? ' ' + H.number : ''}</span>`; }).join(' ');
 }
 function infoDialog(vid) {
   const s = app.state; const v = E.idx(s).V[vid];
@@ -1148,7 +1167,7 @@ function infoDialog(vid) {
       <p>Angrenzende Felder:</p><p>${neighborText(s, vid)}</p></div></div>`, { kind: 'info' });
   } else {
     const L = E.LANDMARKS[v.landmark]; const built = s.landmarks[vid];
-    const rw = L.reward.res ? E.RES.filter((r) => L.reward.res[r]).map((r) => E.RES_NAME[r]).join(' + ') : L.reward.road ? 'eine kostenlose Straße' : 'eine Entwicklungskarte';
+    const rw = L.reward.res ? E.RES.filter((r) => L.reward.res[r]).map((r) => E.RES_NAME[r]).join(' + ') : L.reward.road ? 'eine kostenlose Straße' : L.reward.dev > 1 ? L.reward.dev + ' Entwicklungskarten' : 'eine Entwicklungskarte';
     const m = modal(`<h2>${esc(L.name)}</h2><div class="place-info"><div class="view3d" id="v3d"><img src="assets/figuren/${v.landmark}.png" alt=""><span class="v3hint">Wird geladen…</span></div><div>
       <p class="iconrow"><span>Kosten</span>${resChips(E.COST.landmark)}</p><p class="iconrow"><span>Belohnung</span>${rewardIcons(L)}</p>
       <p>${built != null ? `Errichtet von <b>${esc(s.players[built].name)}</b>. Alle dürfen jetzt darüber hinweg bauen.` : 'Noch nicht gebaut. Straßen enden hier, bis das Wahrzeichen steht.'}</p>
@@ -1164,11 +1183,11 @@ function hexDialog(hid) {
   const tl = towns.map((v) => { const b = s.buildings[v.id]; const nm = v.kind === 'settle' ? v.name : E.LANDMARKS[v.landmark]?.name; return `<li>${esc(nm)}${b ? ` – ${b.type === 'city' ? 'Stadt' : 'Siedlung'} von <b>${esc(s.players[b.owner].name)}</b>` : ''}</li>`; }).join('');
   const robTxt = rob ? '<p>🧰 <b>Die Schatzkiste steht auf der Zahl.</b> Solange sie hier steht, bringt dieses Feld keinen Ertrag.</p>' : '';
   if (H.type === 'wueste') {
-    modal(`<h2>🏜️ Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Pirat ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
+    modal(`<h2>Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Pirat ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
     return;
   }
   const p = PIPS(H.number);
-  modal(`<h2><span class="rchip big" style="background-image:url(${RES_IMG(H.type)})"></span> ${E.RES_NAME[H.type]} · ${H.number}</h2>
+  modal(`<h2>${E.RES_NAME[H.type]} · ${H.number}</h2>
     <p>Wird eine <b>${H.number}</b> gewürfelt, erhält jede Siedlung an diesem Feld 1 ${E.RES_NAME[H.type]}, jede Stadt 2.</p>
     <p class="muted">Wahrscheinlichkeit pro Wurf: ${p} von 36 (${Math.round(p / 36 * 100)} %) ${'●'.repeat(p)}</p>${robTxt}
     ${tl ? `<p>Stadtteile und Wahrzeichen an diesem Feld:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
@@ -1270,7 +1289,8 @@ function rulesWithCards(html) {
     return `<td><span class="rulecards">${resChips(cost)}</span></td>`;
   });
 }
-function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithCards(RULES_HTML)}</div>`, { wide: true, kind: 'rules' }); }
+function rulesWithVP(html) { return html.replace(/(\d+|einen|eine|ein) Siegpunkte?n?(?! [a-z]*karte)(?![^<]*<\/t[hd]>)(?=[ .,:;)<])/g, (m) => `<span class="spword"><img class="spimg" src="assets/sp.png" alt="">${m}</span>`); }
+function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithVP(rulesWithCards(RULES_HTML))}</div>`, { wide: true, kind: 'rules' }); }
 
 function menuDialog() {
   const isHost = app.mode === 'host';
@@ -1282,7 +1302,7 @@ function menuDialog() {
     <button class="btn" id="m-cards">🃏 Karten ansehen</button>
     <button class="btn" id="m-fb">💬 Feedback geben</button>
     <button class="btn" id="m-leave">🚪 Zum Startbildschirm${isHost ? ' (Spiel bleibt gespeichert)' : ''}</button>
-  </div>`, { kind: 'menu' });
+  </div><div class="version">Version ${VERSION}</div>`, { kind: 'menu' });
   $('#m-rules', m).onclick = rulesDialog;
   $('#m-tut', m).onclick = () => { closeModal(); app.ui.tutorial = 0; renderTutorial(); };
   $('#m-log', m).onclick = () => modal(`<h2>Spielverlauf</h2><div class="rules">${app.state.log.slice().reverse().map((l) => `<div style="border-bottom:1px dotted #d8bf8c;padding:3px 0">${esc(l.t)}</div>`).join('')}</div>`, { wide: true });

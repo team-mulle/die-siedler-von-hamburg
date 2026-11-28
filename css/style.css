@@ -349,3 +349,15 @@ textarea { font: inherit; border-radius: 10px; border: 1px solid var(--wood); pa
 .pick.off .stepper { opacity: .45; }
 .bcards .ccard { width: 20px; height: 30px; }
 .pcard .stats .stroad { width: 22px; height: 22px; object-fit: contain; vertical-align: -6px; margin-right: 2px; }
+/* Runde 7 */
+.version { text-align: center; font-size: 12px; color: #8a6a45; margin-top: 14px; opacity: .85; }
+.chest { width: 20px; height: 18px; object-fit: contain; vertical-align: -4px; margin-right: 2px; }
+h2 .chest { width: 34px; height: 30px; vertical-align: -6px; }
+.news .nwc.steal .chest { width: 54px; height: 46px; }
+.rchip.big { width: 30px; height: 30px; vertical-align: -5px; }
+.spimg { width: 20px; height: 20px; vertical-align: -5px; margin-right: 2px; }
+.sptd { white-space: nowrap; }
+.spword { white-space: nowrap; }
+.modal, .modal * { caret-color: transparent; }
+.modal input, .modal textarea, .modal select { caret-color: auto; }
+.modal h2, .modal p, .modal li { -webkit-user-select: none; user-select: none; }

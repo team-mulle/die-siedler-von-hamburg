@@ -4,7 +4,7 @@ const fs = require('fs');
 const RES = [['holz', 'Holz', '#3d6b2a'], ['lehm', 'Lehm', '#a04a22'], ['wolle', 'Wolle', '#7a9a2e'], ['getreide', 'Getreide', '#c08a1a'], ['stahl', 'Stahl', '#4a5560']];
 const RED = '#8e2a1f', TEAL = '#2f6b78', GOLD = '#94661c';
 const DEV = [
-  { id: 'ritter', title: 'Pirat', icon: '<span class="ico">🏴‍☠️</span>', acc: RED, img: 'bild_ritter', sub: 'Störtebekers Kogge', text: 'Versetze die <b>Schatzkiste</b>. Danach nimmst du einer Person, die an diesem Feld baut, <b>eine</b> Rohstoffkarte weg.' },
+  { id: 'ritter', title: 'Pirat', icon: '<img src="src/chest.png">', acc: RED, img: 'bild_ritter', sub: 'Störtebekers Kogge', text: 'Versetze die <b>Schatzkiste</b>. Danach nimmst du einer Person mit Siedlung oder Stadt an diesem Feld <b>eine</b> Rohstoffkarte weg.' },
   { id: 'monopol', title: 'Monopol', icon: '<span class="ico">⚙️</span>', acc: TEAL, img: 'bild_monopol', sub: 'Fortschritt', text: 'Die Hamburger Pfeffersäcke: Wähle einen Rohstoff. Alle Mitspieler geben dir <b>alle</b> Karten davon.' },
   { id: 'erfindung', title: 'Erfindung', icon: '<span class="ico">⚙️</span>', acc: TEAL, img: 'bild_erfindung', sub: 'Fortschritt', text: 'Wie Heinrich Hertz: Nimm dir <b>zwei</b> Rohstoffkarten deiner Wahl aus dem Vorrat.' },
   { id: 'strassenbau', title: 'Straßenbau', icon: '<span class="ico">⚙️</span>', acc: TEAL, img: 'bild_strassenbau', sub: 'Fortschritt', text: 'Wie bei der Köhlbrandbrücke: Baue sofort <b>zwei</b> Straßen, ohne dafür zu bezahlen.' },

@@ -16,7 +16,7 @@ export const COST_NAME = { road: 'Straße', settlement: 'Siedlung', city: 'Stadt
 
 export const DEV_NAME = { ritter: 'Pirat', sieg: 'Siegpunkt', erfindung: 'Erfindung', monopol: 'Monopol', strassenbau: 'Straßenbau' };
 export const DEV_TEXT = {
-  ritter: 'Versetze die Schatzkiste. Danach nimmst du einer Person, die an diesem Feld baut, eine Rohstoffkarte weg.',
+  ritter: 'Versetze die Schatzkiste. Danach nimmst du einer Person, die an diesem Feld eine Siedlung oder Stadt hat, eine Rohstoffkarte weg.',
   sieg: 'Zählt 1 Siegpunkt. Bleibt geheim, bis du gewinnst.',
   erfindung: 'Nimm dir 2 Rohstoffkarten deiner Wahl aus dem Vorrat.',
   monopol: 'Bestimme einen Rohstoff. Alle Mitspieler geben dir alle Karten dieses Rohstoffs.',
@@ -36,7 +36,7 @@ export const LANDMARKS = {
   hafen: { name: 'Hamburger Hafen', reward: { res: { holz: 1, getreide: 1 } }, img: 'containerschiff' },
   doveelbe: { name: 'Dove-Elbe', reward: { road: 1 }, img: 'kanu' },
   moorguertel: { name: 'Moorgürtel', reward: { dev: 1 }, img: 'baumstumpf' },
-  kirchwerder: { name: 'Kirchwerder Wiesen', reward: { dev: 1 }, img: 'vogelnest' },
+  kirchwerder: { name: 'Kirchwerder Wiesen', reward: { dev: 2 }, img: 'vogelnest' },
 };
 
 export const COLORS = [
@@ -394,7 +394,7 @@ export function apply(state, actor, a) {
         let rw = '';
         if (L.reward.res) { gain(s, me, L.reward.res); rw = RES.filter((k) => L.reward.res[k]).map((k) => RES_NAME[k]).join(' + '); }
         if (L.reward.road) { if (me.left.road > 0) { s.freeRoads += L.reward.road; rw = 'eine kostenlose Straße'; } else rw = 'keine Straße (alle verbaut)'; }
-        if (L.reward.dev) { if (s.deck.length) { me.dev.push({ type: s.deck.pop(), turn: s.turn }); rw = 'eine Entwicklungskarte'; } else rw = 'nichts (Stapel leer)'; }
+        if (L.reward.dev) { let n = 0; for (; n < L.reward.dev && s.deck.length; n++) me.dev.push({ type: s.deck.pop(), turn: s.turn }); rw = n ? (n > 1 ? n + ' Entwicklungskarten' : 'eine Entwicklungskarte') : 'nichts (Stapel leer)'; }
         log(s, pn(s, actor) + ' errichtet ' + L.name + ' und erhält ' + rw + '.', actor);
         updateLongest(s);
       } else err('Unbekannt');
@@ -537,7 +537,7 @@ function steal(s, thief, victim, pick) {
   const k = pool[Number.isInteger(pick) && pick >= 0 && pick < pool.length ? pick : Math.floor(Math.random() * pool.length)];
   v.res[k]--; s.players[thief].res[k]++;
   s.lastSteal = { thief, victim, res: k, seq: ++s.seq };
-  log(s, pn(s, thief) + ' raubt ' + pn(s, victim) + ' eine Karte.', thief, { steal: true, p: thief, v: victim });
+  log(s, pn(s, thief) + ' raubt ' + pn(s, victim) + ' eine Karte.', thief, { steal: true, p: thief, v: victim, res: k });
 }
 
 // Für Mitspieler auf anderen Geräten: geheime Infos ausblenden
@@ -548,6 +548,7 @@ export function redact(s, visibleSeats) {
     p.handCount = handSize(p); p.res = null;
     p.devCount = p.dev.length; if (s.phase === 'gameover') p.devSieg = p.dev.filter((d) => d.type === 'sieg').length; p.dev = null;
   }
+  for (const e of r.log) if (e.ev?.steal && !visibleSeats.includes(e.ev.p) && !visibleSeats.includes(e.ev.v)) e.ev = { ...e.ev, res: null };
   if (r.lastSteal && !visibleSeats.includes(r.lastSteal.thief) && !visibleSeats.includes(r.lastSteal.victim)) r.lastSteal.res = null;
   return r;
 }
