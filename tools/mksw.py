@@ -1,0 +1,32 @@
+# Erzeugt sw.js mit der Liste der vorab zu speichernden Dateien. Aufruf: python3 tools/mksw.py v2
+import os, sys, json
+ver = sys.argv[1]
+skip = ('assets/t1/', 'assets/t2/', 'assets/modelle/')
+files = ['./']
+for root in ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets']:
+    if os.path.isfile(root): files.append('./' + root); continue
+    for d, _, fs in os.walk(root):
+        for f in sorted(fs):
+            p = os.path.join(d, f).replace('\\', '/')
+            if not p.startswith(skip): files.append('./' + p)
+files = sorted(set(files))
+sw = f"""// Service Worker: macht das Spiel offline spielbar
+const CACHE = 'siedler-hh-{ver}';
+const FILES = {json.dumps(files)};
+self.addEventListener('install', (e) => {{ e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); }});
+self.addEventListener('activate', (e) => {{ e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); }});
+const put = (req, r) => {{ if (r && r.ok) {{ const cp = r.clone(); caches.open(CACHE).then((c) => c.put(req, cp)); }} return r; }};
+self.addEventListener('fetch', (e) => {{
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET') return;
+  // Eigene Dateien: erst Cache, dann Netz (große Kacheln und 3D-Modelle werden beim ersten Laden gespeichert).
+  // Fremde (Schriften, PeerJS, three.js): Netz, sonst Cache.
+  if (u.origin === location.origin) {{
+    e.respondWith(caches.match(e.request, {{ ignoreSearch: true }}).then((r) => r || fetch(e.request).then((n) => (/\\/assets\\/(t1|t2|modelle)\\//.test(u.pathname) ? put(e.request, n) : n))));
+  }} else if (/fonts\\.(googleapis|gstatic)\\.com|unpkg\\.com/.test(u.host)) {{
+    e.respondWith(fetch(e.request).then((r) => put(e.request, r)).catch(() => caches.match(e.request)));
+  }}
+}});
+"""
+open('sw.js', 'w').write(sw)
+print(len(files), 'Dateien')

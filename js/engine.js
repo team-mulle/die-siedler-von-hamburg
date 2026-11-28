@@ -3,7 +3,7 @@
 
 export const RES = ['holz', 'lehm', 'wolle', 'getreide', 'stahl'];
 export const RES_NAME = { holz: 'Holz', lehm: 'Lehm', wolle: 'Wolle', getreide: 'Getreide', stahl: 'Stahl' };
-export const HEX_NAME = { holz: 'Wald', lehm: 'Lehmgrube', wolle: 'Weide', getreide: 'Acker', stahl: 'Stahlwerk', wueste: 'Wüste' };
+export const HEX_NAME = { holz: 'Holz', lehm: 'Lehm', wolle: 'Wolle', getreide: 'Getreide', stahl: 'Stahl', wueste: 'Wüste' };
 
 export const COST = {
   road: { holz: 1, lehm: 1 },
@@ -88,6 +88,7 @@ export function newGame(board, players, opts = {}) {
   for (let i = 0; i < 5; i++) deck.push('sieg');
   for (let i = 0; i < 3; i++) deck.push('erfindung', 'monopol', 'strassenbau');
   shuffle(deck, rnd);
+  if (opts.randomNumbers) board = shuffleNumbers(board, rnd);
   const desert = board.hexes.find((h) => h.type === 'wueste');
   const s = {
     v: 1,
@@ -118,6 +119,8 @@ export function newGame(board, players, opts = {}) {
     army: null,
     target: opts.target || targetVP(players.length),
     realDice: !!opts.realDice,
+    randomNumbers: !!opts.randomNumbers,
+    lastYield: null,
     startRound: null,
     winner: null,
     log: [],
@@ -125,6 +128,26 @@ export function newGame(board, players, opts = {}) {
   };
   log(s, 'Neues Spiel. Ziel: ' + s.target + ' Siegpunkte.');
   return s;
+}
+
+// Zufallsmodus: dieselben Zahlen, anders auf die Felder verteilt (Wüste bleibt).
+// 6 und 8 sollen möglichst nicht nebeneinander liegen.
+export function shuffleNumbers(board, rnd = Math.random) {
+  const hexes = board.hexes.map((h) => ({ ...h }));
+  const numbered = hexes.filter((h) => h.number);
+  const nums = numbered.map((h) => h.number);
+  const nb = {};
+  for (const a of hexes) nb[a.id] = hexes.filter((b) => b !== a && b.verts.filter((v) => a.verts.includes(v)).length >= 2).map((b) => b.id);
+  let best = null, bestBad = 1e9;
+  for (let t = 0; t < 300 && bestBad > 0; t++) {
+    const pool = shuffle(nums.slice(), rnd);
+    const m = {}; numbered.forEach((h, k) => (m[h.id] = pool[k]));
+    let bad = 0;
+    for (const h of numbered) if (m[h.id] === 6 || m[h.id] === 8) bad += nb[h.id].filter((o) => m[o] === 6 || m[o] === 8).length;
+    if (bad < bestBad) { bestBad = bad; best = m; }
+  }
+  for (const h of numbered) h.number = best[h.id];
+  return { ...board, hexes };
 }
 
 function log(s, text, who) { s.log.push({ t: text, p: who ?? null, n: s.log.length }); if (s.log.length > 300) s.log.splice(0, s.log.length - 300); }
@@ -267,6 +290,7 @@ function produce(s, roll) {
     want.forEach((w, pi) => { if (w[k]) { const n = Math.min(w[k], s.bank[k]); s.players[pi].res[k] += n; s.bank[k] -= n; } });
   }
   const parts = want.map((w, pi) => { const t = RES.filter((k) => w[k]).map((k) => w[k] + ' ' + RES_NAME[k]).join(', '); return t ? pn(s, pi) + ': ' + t : null; }).filter(Boolean);
+  s.lastYield = { roll, seq: ++s.seq, hexes: s.board.hexes.filter((h) => h.number === roll && h.type !== 'wueste').map((h) => h.id), robbed: s.robber, want };
   if (parts.length) log(s, 'Ertrag – ' + parts.join(' · '));
   else log(s, 'Kein Ertrag.');
   return want;
@@ -384,6 +408,7 @@ export function apply(state, actor, a) {
       log(s, pn(s, actor) + ' würfelt ' + t + '.', actor);
       s.phase = 'main'; s.hasBuilt = false;
       if (t === 7) {
+        s.lastYield = { roll: 7, seq: ++s.seq, hexes: [], want: null };
         const dis = {};
         for (const p of s.players) { const n = handSize(p); if (n > 7) dis[p.i] = Math.floor(n / 2); }
         s.pending = { robber: true };
@@ -412,14 +437,13 @@ export function apply(state, actor, a) {
       const victims = [...new Set(I.H[a.hex].verts.map((v) => s.buildings[v]?.owner).filter((o) => o != null && o !== actor && handSize(s.players[o]) > 0))];
       log(s, pn(s, actor) + ' versetzt die Schatzkiste.', actor);
       delete s.pending.robber;
-      if (victims.length === 1) steal(s, actor, victims[0]);
-      else if (victims.length > 1) s.pending.steal = victims;
+      if (victims.length) s.pending.steal = victims;
       if (!s.pending.steal) s.pending = null;
       break;
     }
     case 'steal': {
       if (!s.pending?.steal || !isCur || !s.pending.steal.includes(a.victim)) err('Gerade nicht möglich.');
-      steal(s, actor, a.victim); s.pending = null; break;
+      steal(s, actor, a.victim, a.pick); s.pending = null; break;
     }
     case 'bank': {
       if (s.phase !== 'main' || !isCur || s.pending) err('Gerade nicht möglich.');
@@ -504,11 +528,13 @@ export function apply(state, actor, a) {
 }
 function process_ok(d) { return Array.isArray(d) && d.length === 2 && d.every((x) => Number.isInteger(x) && x >= 1 && x <= 6); }
 
-function steal(s, thief, victim) {
+// Die Karten des Opfers liegen verdeckt und gemischt; der Räuber tippt eine an (pick).
+function steal(s, thief, victim, pick) {
   const v = s.players[victim]; const pool = [];
   for (const k of RES) for (let n = 0; n < v.res[k]; n++) pool.push(k);
   if (!pool.length) return;
-  const k = pool[Math.floor(Math.random() * pool.length)];
+  shuffle(pool, Math.random);
+  const k = pool[Number.isInteger(pick) && pick >= 0 && pick < pool.length ? pick : Math.floor(Math.random() * pool.length)];
   v.res[k]--; s.players[thief].res[k]++;
   s.lastSteal = { thief, victim, res: k, seq: ++s.seq };
   log(s, pn(s, thief) + ' raubt ' + pn(s, victim) + ' eine Karte.', thief);
