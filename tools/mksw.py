@@ -13,7 +13,7 @@ files = sorted(set(files))
 sw = f"""// Service Worker: macht das Spiel offline spielbar
 const CACHE = 'siedler-hh-{ver}';
 const FILES = {json.dumps(files)};
-self.addEventListener('install', (e) => {{ e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); }});
+self.addEventListener('install', (e) => {{ e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, {{ cache: 'reload' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', (e) => {{ e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); }});
 const put = (req, r) => {{ if (r && r.ok) {{ const cp = r.clone(); caches.open(CACHE).then((c) => c.put(req, cp)); }} return r; }};
 self.addEventListener('fetch', (e) => {{
@@ -21,6 +21,8 @@ self.addEventListener('fetch', (e) => {{
   if (e.request.method !== 'GET') return;
   // Eigene Dateien: erst Cache, dann Netz (große Kacheln und 3D-Modelle werden beim ersten Laden gespeichert).
   // Fremde (Schriften, PeerJS, three.js): Netz, sonst Cache.
+  // Seite selbst: erst Netz (damit neue Versionen ankommen), offline aus dem Cache
+  if (e.request.mode === 'navigate') {{ e.respondWith(fetch(e.request, {{ cache: 'no-store' }}).catch(() => caches.match('./', {{ ignoreSearch: true }}))); return; }}
   if (u.origin === location.origin) {{
     e.respondWith(caches.match(e.request, {{ ignoreSearch: true }}).then((r) => r || fetch(e.request).then((n) => (/\\/assets\\/(t1|t2|modelle)\\//.test(u.pathname) ? put(e.request, n) : n))));
   }} else if (/fonts\\.(googleapis|gstatic)\\.com|unpkg\\.com/.test(u.host)) {{

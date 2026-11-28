@@ -20,7 +20,7 @@ const CARD_RES = (r) => `assets/karten/rohstoff_${r}.webp`;
 const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 + (k % 5)) : t}.webp`;
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
-const VERSION = '1.0.7';
+const VERSION = '1.0.8';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 const DEV_ICON = { ritter: CHEST, sieg: '🏆', erfindung: '💡', monopol: '💰', strassenbau: '🛤️' };
 const HEX_R = 545, HEX_W = 470.5;
@@ -1181,9 +1181,9 @@ function hexDialog(hid) {
   const rob = s.robber === hid;
   const towns = H.verts.map((v) => I.V[v]).filter((v) => v.kind !== 'cross');
   const tl = towns.map((v) => { const b = s.buildings[v.id]; const nm = v.kind === 'settle' ? v.name : E.LANDMARKS[v.landmark]?.name; return `<li>${esc(nm)}${b ? ` – ${b.type === 'city' ? 'Stadt' : 'Siedlung'} von <b>${esc(s.players[b.owner].name)}</b>` : ''}</li>`; }).join('');
-  const robTxt = rob ? '<p>🧰 <b>Die Schatzkiste steht auf der Zahl.</b> Solange sie hier steht, bringt dieses Feld keinen Ertrag.</p>' : '';
+  const robTxt = rob ? '<p>' + CHEST + ' <b>Die Schatzkiste steht auf der Zahl.</b> Solange sie hier steht, bringt dieses Feld keinen Ertrag.</p>' : '';
   if (H.type === 'wueste') {
-    modal(`<h2>Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Pirat ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
+    modal(`<h2><img class="hicon" src="${RES_IMG('wueste')}" alt="">Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Pirat ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
     return;
   }
   const p = PIPS(H.number);
@@ -1343,6 +1343,21 @@ function renderTutorial() {
 
 // ---------- Start ----------
 window.addEventListener('resize', () => { if (app.state && $('#svg')) { /* viewBox bleibt, SVG skaliert selbst */ } });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Neue Versionen: beim Start, beim Zurückkehren in die App und alle 15 Minuten nachsehen.
+// Ist eine neue Version installiert, lädt die Seite einmal neu (der Spielstand ist gespeichert).
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    addEventListener('focus', check); setInterval(check, 15 * 60 * 1000); check();
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtrl || reloaded) return; reloaded = true;
+    try { toast('Neue Version wird geladen …'); } catch (_) {}
+    setTimeout(() => location.reload(), 800);
+  });
+}
 render();
 window.__app = app; app.__testAct = (seat, a) => act(seat, a); app.__render = () => render(); // für Tests

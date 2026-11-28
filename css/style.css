@@ -361,3 +361,5 @@ h2 .chest { width: 34px; height: 30px; vertical-align: -6px; }
 .modal, .modal * { caret-color: transparent; }
 .modal input, .modal textarea, .modal select { caret-color: auto; }
 .modal h2, .modal p, .modal li { -webkit-user-select: none; user-select: none; }
+.modal h2 .hicon { display: inline-block; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; vertical-align: -6px; margin-right: 8px; box-shadow: 0 0 0 2px #c8963e; }
+p .chest { width: 28px; height: 24px; vertical-align: -6px; }
