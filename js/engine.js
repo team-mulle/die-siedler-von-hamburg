@@ -150,7 +150,7 @@ export function shuffleNumbers(board, rnd = Math.random) {
   return { ...board, hexes };
 }
 
-function log(s, text, who) { s.log.push({ t: text, p: who ?? null, n: s.log.length }); if (s.log.length > 300) s.log.splice(0, s.log.length - 300); }
+function log(s, text, who, ev) { s.logN = (s.logN || s.log.length) + 1; const e = { t: text, p: who ?? null, n: s.logN }; if (ev) e.ev = ev; s.log.push(e); if (s.log.length > 300) s.log.splice(0, s.log.length - 300); }
 const pn = (s, i) => s.players[i].name;
 
 // ---------- Siegpunkte ----------
@@ -494,17 +494,17 @@ export function apply(state, actor, a) {
       if (a.card === 'ritter') {
         me.knights++; updateArmy(s, actor);
         s.pending = { robber: true, back: s.phase };
-        log(s, pn(s, actor) + ' spielt einen Piraten aus.', actor);
+        log(s, pn(s, actor) + ' spielt einen Piraten aus.', actor, { dev: 'ritter', p: actor });
       } else if (a.card === 'erfindung') {
         if (!a.res || sum(a.res) !== 2) err('Wähle 2 Rohstoffe.');
-        gain(s, me, a.res); log(s, pn(s, actor) + ' spielt Erfindung.', actor);
+        gain(s, me, a.res); log(s, pn(s, actor) + ' spielt Erfindung und nimmt sich ' + RES.filter((k) => a.res[k]).map((k) => a.res[k] + ' ' + RES_NAME[k]).join(' und ') + '.', actor, { dev: 'erfindung', p: actor, res: { ...a.res } });
       } else if (a.card === 'monopol') {
         if (!RES.includes(a.res)) err('Wähle einen Rohstoff.');
-        let n = 0; for (const p of s.players) if (p.i !== actor) { n += p.res[a.res]; me.res[a.res] += p.res[a.res]; p.res[a.res] = 0; }
-        log(s, pn(s, actor) + ' spielt Monopol auf ' + RES_NAME[a.res] + ' und erhält ' + n + '.', actor);
+        let n = 0; const from = {}; for (const p of s.players) if (p.i !== actor) { n += p.res[a.res]; from[p.i] = p.res[a.res]; me.res[a.res] += p.res[a.res]; p.res[a.res] = 0; }
+        log(s, pn(s, actor) + ' spielt Monopol auf ' + RES_NAME[a.res] + ' und erhält ' + n + '.', actor, { dev: 'monopol', p: actor, r: a.res, n, from });
       } else if (a.card === 'strassenbau') {
         if (s.phase !== 'main') err('Erst würfeln.');
-        s.freeRoads += Math.min(2, me.left.road); log(s, pn(s, actor) + ' spielt Straßenbau.', actor);
+        s.freeRoads += Math.min(2, me.left.road); log(s, pn(s, actor) + ' spielt Straßenbau.', actor, { dev: 'strassenbau', p: actor });
       }
       checkWin(s);
       break;
@@ -537,7 +537,7 @@ function steal(s, thief, victim, pick) {
   const k = pool[Number.isInteger(pick) && pick >= 0 && pick < pool.length ? pick : Math.floor(Math.random() * pool.length)];
   v.res[k]--; s.players[thief].res[k]++;
   s.lastSteal = { thief, victim, res: k, seq: ++s.seq };
-  log(s, pn(s, thief) + ' raubt ' + pn(s, victim) + ' eine Karte.', thief);
+  log(s, pn(s, thief) + ' raubt ' + pn(s, victim) + ' eine Karte.', thief, { steal: true, p: thief, v: victim });
 }
 
 // Für Mitspieler auf anderen Geräten: geheime Infos ausblenden
@@ -546,7 +546,7 @@ export function redact(s, visibleSeats) {
   r.deck = r.deck.map(() => 0);
   for (const p of r.players) if (!visibleSeats.includes(p.i)) {
     p.handCount = handSize(p); p.res = null;
-    p.devCount = p.dev.length; p.dev = null;
+    p.devCount = p.dev.length; if (s.phase === 'gameover') p.devSieg = p.dev.filter((d) => d.type === 'sieg').length; p.dev = null;
   }
   if (r.lastSteal && !visibleSeats.includes(r.lastSteal.thief) && !visibleSeats.includes(r.lastSteal.victim)) r.lastSteal.res = null;
   return r;

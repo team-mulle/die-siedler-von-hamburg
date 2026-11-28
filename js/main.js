@@ -615,8 +615,9 @@ function renderSide() {
       h += T(px + 150, py + 380, '× ' + n, 100, 'text-anchor="middle"');
     });
     // Sondertafeln liegen neben dem Rahmen des Spielers
-    if (s.longest === i) h += tafel('longest', x + L0.w + 40, y - 10, 250);
-    if (s.army === i) h += tafel('army', x + L0.w + 40, y - 10 + (s.longest === i ? 320 : 0), 250);
+    // gleiche Größe wie auf dem Sondertafel-Platz (560 breit, 648 hoch = Rahmenhöhe)
+    if (s.longest === i) h += tafel('longest', x + L0.w + 40, y - 4, 553);
+    if (s.army === i) h += tafel('army', x + L0.w + 40 + (s.longest === i ? 580 : 0), y - 4, 553);
     h += '</g>';
   });
   // Kartenstapel: Rohstoffe offen, Entwicklungen verdeckt
@@ -741,13 +742,16 @@ function renderGame() {
     const vp = E.vpPublic(s, p.i) + (p.dev && p.i === viewer ? p.dev.filter((d) => d.type === 'sieg').length : 0);
     const devName = app.lobby.devices[p.device]?.name;
     return `<div class="pcard ${p.i === s.current ? 'cur' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span>${esc(p.name)}<span class="vp" title="Siegpunkte">${vp}</span></div>
-      <div class="stats"><span title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">🏴‍☠️ ${p.knights}</span><span title="Längste Straße">🛤️ ${E.longestRoad(s, p.i)}</span></div>
+      <div class="stats"><span title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">🏴‍☠️ ${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span></div>
       <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Piratenmacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}</div></div>`;
   }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${esc(l.t)}</div>`).join('')}</div>`;
 
   $('#players').querySelectorAll('[data-tafel]').forEach((b) => (b.onclick = () => tafelDialog(b.dataset.tafel)));
   // Baukosten
-  $('#costs').innerHTML = `<h3>Baukosten</h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${E.COST_NAME[k]}<small>${VP_FOR[k] ? `<span class="vpicon">+${VP_FOR[k]} SP</span>` : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : ''}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
+  const cOpen = LS.get('svh-costs-open', innerWidth > 900 && innerHeight < innerWidth);
+  $('#costs').classList.toggle('closed', !cOpen); $('#game').classList.toggle('costs-closed', !cOpen);
+  $('#costs').innerHTML = `<h3 id="costs-t" title="Ein- und ausklappen">Baukosten <span class="tog">${cOpen ? '▾' : '▸'}</span></h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${E.COST_NAME[k]}<small>${VP_FOR[k] ? `<span class="vpicon">+${VP_FOR[k]} SP</span>` : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : ''}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
+  $('#costs-t').onclick = () => { LS.set('svh-costs-open', !cOpen); renderGame(); };
 
   // Hand
   renderHand(viewer, isCur);
@@ -758,6 +762,38 @@ function renderGame() {
   pendingDialogs(viewer);
   handover(viewer);
   showNewCards(viewer);
+  showNews(viewer);
+}
+
+// Was haben die anderen gemacht? Ausgespielte Entwicklungskarten (und Raub) werden jeder Person einmal gezeigt:
+// auf eigenen Geräten sofort, beim gemeinsamen Gerät nach der Übergabe am Anfang des eigenen Zuges – egal wie lange das her ist.
+function showNews(viewer) {
+  const s = app.state; if (viewer == null || $('#handover') || document.querySelector('.newcards') || document.querySelector('.news')) return;
+  if (['startroll', 'setup'].includes(s.phase)) return;
+  const key = s.log[0]?.t + s.players.length;
+  const all = LS.get('svh-news', {}); if (all.key !== key) { all.key = key; all.seen = {}; }
+  const last = s.log.length ? s.log[s.log.length - 1].n : 0;
+  const seen = all.seen[viewer];
+  // Beim gemeinsamen Gerät nur dem, der gerade dran ist (bzw. dem, der das Gerät gerade hat)
+  if (seen == null) { all.seen[viewer] = last; LS.set('svh-news', all); return; }
+  const ev = s.log.filter((e) => e.n > seen && e.ev && e.ev.p !== viewer && (e.ev.dev || (e.ev.steal && e.ev.v === viewer)));
+  all.seen[viewer] = last; LS.set('svh-news', all);
+  if (!ev.length) return;
+  const name = (i) => esc(s.players[i]?.name || '?');
+  const item = (e) => {
+    const x = e.ev;
+    if (x.steal) return `<div class="nw"><div class="nwc steal">🏴‍☠️</div><div><b>${name(x.p)}</b> hat dir eine Rohstoffkarte geraubt.</div></div>`;
+    let t = `<b>${name(x.p)}</b> spielt <b>${E.DEV_NAME[x.dev]}</b>`;
+    if (x.dev === 'ritter') t += ' und versetzt die Schatzkiste.';
+    else if (x.dev === 'erfindung') t += ' und nimmt sich ' + resChips(x.res) + ' aus dem Vorrat.';
+    else if (x.dev === 'strassenbau') t += ' und baut zwei Straßen.';
+    else if (x.dev === 'monopol') { t += ' auf ' + E.RES_NAME[x.r] + ' und bekommt insgesamt ' + x.n + '.'; const mine = x.from?.[viewer]; if (mine) t += `<br>Du hast ${resChips({ [x.r]: mine })} abgegeben.`; else if (x.from) t += '<br>Du hattest keine.'; }
+    return `<div class="nw"><div class="nwc" style="background-image:url(${CARD_DEV(x.dev)})"></div><div>${t}</div></div>`;
+  };
+  document.body.insertAdjacentHTML('beforeend', `<div class="news"><div class="nwbox"><h3>${localSeats().length > 1 ? 'Seit deinem letzten Zug, ' + esc(s.players[viewer].name) : 'Neu im Spiel'}</h3>${ev.slice(-8).map(item).join('')}<button class="btn primary">OK</button></div></div>`);
+  const w = document.querySelector('.news');
+  const close = () => { w.remove(); };
+  w.querySelector('button').onclick = close; w.onclick = (e) => { if (e.target === w) close(); };
 }
 
 // Neue Karten groß zeigen und in die eigene Hand fliegen lassen:
@@ -782,7 +818,7 @@ function showNewCards(viewer) {
     if (!w.isConnected || w.classList.contains('out')) return; w.classList.add('out');
     const t = rectOf($('#hand .cards')) || rectOf($('#hand'));
     w.querySelectorAll('.nc').forEach((el, k) => { const r = el.getBoundingClientRect(); el.style.animation = 'none'; if (t) el.style.transform = `translate(${t.left + t.width / 2 - r.left - r.width / 2}px, ${t.top + t.height / 2 - r.top - r.height / 2}px) scale(.3)`; el.style.transition = `transform .7s cubic-bezier(.5,0,.7,1) ${k * 0.06}s, opacity .25s ${0.55 + k * 0.06}s`; el.style.opacity = '0'; });
-    setTimeout(() => w.remove(), 1300);
+    setTimeout(() => { w.remove(); if (app.state) showNews(viewer); }, 1300);
   };
   w.onclick = fly; setTimeout(fly, cards.some((c) => c.big) ? 1900 : 1500);
 }
@@ -810,9 +846,9 @@ function renderHand(viewer, isCur) {
         // Ausgegraute Knöpfe bleiben antippbar und erklären, warum es gerade nicht geht
         A += `<button class="btn ${s.hasBuilt ? 'off' : ''}" data-a="trade" ${s.hasBuilt ? `data-why="${esc(whyNot(viewer, 'trade'))}"` : ''}>⇄ Handeln</button>`;
         const bb = (k, lbl, ok) => `<button class="btn ${app.ui.build === k ? 'on' : ''} ${ok ? '' : 'off'}" data-b="${k}" ${ok ? '' : `data-why="${esc(whyNot(viewer, k))}"`}>${lbl}</button>`;
-        A += bb('road', '🛤️ Straße', L.roads.length) + bb('settlement', '🏠 Siedlung', L.settlements.length) + bb('city', '🏰 Stadt', L.cities.length) + bb('landmark', '🗼 Wahrzeichen', L.landmarks.length);
+        A += bb('road', BI('road') + 'Straße', L.roads.length) + bb('settlement', BI('settlement') + 'Siedlung', L.settlements.length) + bb('city', BI('city') + 'Stadt', L.cities.length) + bb('landmark', BI('landmark') + 'Wahrzeichen', L.landmarks.length);
         const devOk = E.canAfford(s.players[viewer], E.COST.dev) && s.deck.length;
-        A += `<button class="btn ${devOk ? '' : 'off'}" data-a="buydev" ${devOk ? '' : `data-why="${esc(whyNot(viewer, 'dev'))}"`}>📜 Entwicklung</button>`;
+        A += `<button class="btn ${devOk ? '' : 'off'}" data-a="buydev" ${devOk ? '' : `data-why="${esc(whyNot(viewer, 'dev'))}"`}>${BI('dev')}Entwicklung</button>`;
         A += `<button class="btn primary" data-a="endturn">Zug beenden ➜</button>`;
       }
     }
@@ -825,6 +861,7 @@ function renderHand(viewer, isCur) {
   h.querySelectorAll('[data-dev]').forEach((b) => (b.onclick = () => devDialog(viewer, b.dataset.dev, !!b.dataset.neu)));
 }
 
+const BI = (k) => `<img class="bi bi-${k}" src="assets/icons/b_${k}.png" alt="">`;
 // Warum ist ein Knopf ausgegraut?
 function whyNot(seat, k) {
   const s = app.state; const P = s.players[seat];
@@ -864,7 +901,7 @@ function renderBanner(viewer) {
   const t = s.trade;
   if (!t) { b.innerHTML = ''; return; }
   const from = s.players[t.from];
-  const desc = (r) => E.RES.filter((k) => r[k]).map((k) => r[k] + ' ' + E.RES_NAME[k]).join(', ');
+  const desc = (r) => `<span class="bcards">${resChips(r)}</span>`;
   let btns = '';
   if (mine.includes(t.from)) btns = `<button class="btn small" data-tr="withdraw">Angebot zurückziehen</button>`;
   // Mitspieler am selben Gerät dürfen ebenfalls annehmen oder ablehnen
@@ -872,11 +909,13 @@ function renderBanner(viewer) {
     if (i === t.from) continue;
     if (t.to != null && t.to !== i) continue;
     if (t.declined.includes(i)) continue;
-    btns += `<button class="btn small primary" data-tr="acc" data-i="${i}">Annehmen (${esc(s.players[i].name)})</button><button class="btn small" data-tr="dec" data-i="${i}">Ablehnen (${esc(s.players[i].name)})</button>`;
+    const lack = E.RES.filter((k) => (t.get[k] || 0) > (s.players[i].res?.[k] ?? 99));
+    btns += `<button class="btn small primary ${lack.length ? 'off' : ''}" data-tr="acc" data-i="${i}" ${lack.length ? `data-why="${esc(s.players[i].name + ' hat nicht genug ' + lack.map((k) => E.RES_NAME[k]).join(' und ') + '.')}"` : ''}>Annehmen (${esc(s.players[i].name)})</button><button class="btn small" data-tr="dec" data-i="${i}">Ablehnen (${esc(s.players[i].name)})</button>`;
   }
   b.innerHTML = `<div class="banner"><b>${esc(from.name)}</b> bietet <b>${desc(t.give)}</b> und möchte <b>${desc(t.get)}</b>${t.to != null ? ' von ' + esc(s.players[t.to].name) : ''}.
     ${t.declined.length ? `<div class="muted">Abgelehnt: ${t.declined.map((i) => esc(s.players[i].name)).join(', ')}</div>` : ''}<div class="row">${btns}</div></div>`;
   b.querySelectorAll('[data-tr]').forEach((x) => (x.onclick = () => {
+    if (x.dataset.why) return toast(x.dataset.why, true);
     const k = x.dataset.tr;
     if (k === 'withdraw') act(t.from, { type: 'decline' });
     else act(+x.dataset.i, { type: k === 'acc' ? 'accept' : 'decline' });
@@ -974,13 +1013,15 @@ function modal(html, opts = {}) {
 }
 function closeModal() { const r = $('#modal-root'); r.innerHTML = ''; r.dataset.kind = ''; }
 
-function stepperPicker(el, max, onChange, init = {}) {
+function stepperPicker(el, max, onChange, init = {}, limitMsg) {
   const val = Object.fromEntries(E.RES.map((r) => [r, init[r] || 0]));
-  el.innerHTML = `<div class="picker">${E.RES.map((r) => `<div class="pick"><div class="rcard" style="background-image:url(${RES_IMG(r)})"><span class="lbl">${E.RES_NAME[r]}${max && max[r] != null ? ' (' + max[r] + ')' : ''}</span></div>
+  el.innerHTML = `<div class="picker">${E.RES.map((r) => `<div class="pick ${max && max[r] === 0 ? 'off' : ''}"><div class="tcard" style="background-image:url(${CARD_RES(r)})">${max && max[r] != null && !limitMsg ? `<span class="n">${max[r]}</span>` : ''}</div>
     <div class="stepper"><button data-m="${r}">−</button><b data-v="${r}">0</b><button data-p="${r}">+</button></div></div>`).join('')}</div>`;
   const upd = () => { E.RES.forEach((r) => (el.querySelector(`[data-v="${r}"]`).textContent = val[r])); onChange(val); };
   el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const r = b.dataset.m; if (val[r] > 0) val[r]--; upd(); }));
-  el.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { const r = b.dataset.p; if (!max || val[r] < (max[r] ?? 99)) val[r]++; upd(); }));
+  const more = (r) => { if (!max || val[r] < (max[r] ?? 99)) { val[r]++; upd(); } else toast(limitMsg ? limitMsg(r) : max[r] === 0 ? `Du hast kein ${E.RES_NAME[r]}.` : `Du hast nur ${max[r]} ${E.RES_NAME[r]}.`, true); };
+  el.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => more(b.dataset.p)));
+  el.querySelectorAll('.pick').forEach((pk, k) => { const c = pk.querySelector('.tcard'); c.onclick = () => more(E.RES[k]); });
   upd();
   return val;
 }
@@ -1011,7 +1052,7 @@ function pendingDialogs(viewer) {
   if (s.phase === 'gameover' && kind !== 'win') {
     const w = s.players[s.winner];
     modal(`<h2>🏆 ${esc(w.name)} gewinnt!</h2>
-      <table class="rules" style="width:100%">${s.players.map((p) => `<tr><td><span class="swatch" style="display:inline-block;width:16px;height:16px;background:${colorHex(p.color)}"></span> ${esc(p.name)}</td><td>${p.dev ? E.vpTotal(s, p.i) : E.vpPublic(s, p.i) + '+?'} SP</td></tr>`).join('')}</table>
+      <table class="rules" style="width:100%">${s.players.map((p) => { const hid = p.dev ? p.dev.filter((d) => d.type === 'sieg').length : (p.devSieg || 0); return `<tr><td><span class="swatch" style="display:inline-block;width:16px;height:16px;background:${colorHex(p.color)}"></span> ${esc(p.name)}${hid ? `<div class="vpnote"><i class="mini ek"></i><span class="vpicon"></span> davon ${hid} Siegpunkt${hid > 1 ? 'e' : ''} aus Entwicklungskarten</div>` : ''}</td><td>${p.dev ? E.vpTotal(s, p.i) : E.vpPublic(s, p.i) + hid} SP</td></tr>`; }).join('')}</table>
       <div class="foot"><button class="btn" data-close>Brett ansehen</button><button class="btn primary" id="again">Neues Spiel</button></div>`, { kind: 'win' });
     $('#again').onclick = () => { closeModal(); if (app.mode === 'host') { app.state = null; LS.set('svh-host', { lobby: app.lobby, state: null }); syncAll(); } else leave(); };
   }
@@ -1041,12 +1082,13 @@ function tradeDialog(seat) {
     const tb = $('#tb', m);
     if (tab === 'bank') {
       let give = null, get = null;
-      tb.innerHTML = `<p>Gib 3 gleiche Karten ab und nimm dir 1 Karte deiner Wahl.</p><h3>Ich gebe 3×</h3><div class="picker" id="g">${E.RES.map((r) => `<button class="rcard" data-r="${r}" style="background-image:url(${RES_IMG(r)});width:100%;height:64px" ${P.res[r] >= 3 ? '' : 'disabled'}><span class="lbl">${E.RES_NAME[r]} (${P.res[r]})</span></button>`).join('')}</div>
-        <h3 style="margin-top:10px">Ich bekomme 1×</h3><div class="picker" id="r">${E.RES.map((r) => `<button class="rcard" data-r="${r}" style="background-image:url(${RES_IMG(r)});width:100%;height:64px"><span class="lbl">${E.RES_NAME[r]}</span></button>`).join('')}</div>
+      tb.innerHTML = `<p>Gib 3 gleiche Karten ab und nimm dir 1 Karte deiner Wahl.</p><h3>Ich gebe 3×</h3><div class="picker" id="g">${E.RES.map((r) => `<button class="tcard ${P.res[r] >= 3 ? '' : 'off'}" data-r="${r}" style="background-image:url(${CARD_RES(r)})"><span class="n">${P.res[r]}</span></button>`).join('')}</div>
+        <h3 style="margin-top:10px">Ich bekomme 1×</h3><div class="picker" id="r">${E.RES.map((r) => `<button class="tcard ${s.bank[r] ? '' : 'off'}" data-r="${r}" style="background-image:url(${CARD_RES(r)})"></button>`).join('')}</div>
         <div class="foot"><button class="btn primary" id="go" disabled>Tauschen</button></div>`;
       const upd = () => { tb.querySelectorAll('#g [data-r]').forEach((b) => (b.style.outline = b.dataset.r === give ? '4px solid #c8963e' : '')); tb.querySelectorAll('#r [data-r]').forEach((b) => (b.style.outline = b.dataset.r === get ? '4px solid #c8963e' : '')); $('#go', tb).disabled = !give || !get || give === get; };
-      tb.querySelectorAll('#g [data-r]').forEach((b) => (b.onclick = () => { give = b.dataset.r; upd(); }));
-      tb.querySelectorAll('#r [data-r]').forEach((b) => (b.onclick = () => { get = b.dataset.r; upd(); }));
+      if (!E.RES.some((r) => P.res[r] >= 3)) tb.insertAdjacentHTML('afterbegin', '<p class="muted">Du hast von keinem Rohstoff 3 Karten.</p>');
+      tb.querySelectorAll('#g [data-r]').forEach((b) => (b.onclick = () => { const r = b.dataset.r; if (P.res[r] < 3) return toast(`Für den Tausch mit dem Vorrat brauchst du 3 ${E.RES_NAME[r]}, du hast ${P.res[r] || 'keins'}.`, true); give = r; upd(); }));
+      tb.querySelectorAll('#r [data-r]').forEach((b) => (b.onclick = () => { const r = b.dataset.r; if (!s.bank[r]) return toast(`Im Vorrat ist kein ${E.RES_NAME[r]} mehr.`, true); if (r === give) return toast('Du kannst nicht denselben Rohstoff zurücktauschen.', true); get = r; upd(); }));
       $('#go', tb).onclick = () => { act(seat, { type: 'bank', give, get }); setTimeout(() => show('bank'), 150); };
     } else {
       tb.innerHTML = `<h3>Ich gebe</h3><div id="g"></div><h3 style="margin-top:10px">Ich möchte</h3><div id="r"></div>
@@ -1074,7 +1116,7 @@ function devDialog(seat, type, neu) {
     <div class="foot"><button class="btn" data-close>Schließen</button>${can ? '<button class="btn primary" id="play">Ausspielen</button>' : ''}</div>`, { kind: 'dev' });
   if (!can) return;
   let val = null, mono = null;
-  if (type === 'erfindung') { val = stepperPicker($('#dx', m), Object.fromEntries(E.RES.map((r) => [r, 2])), (v) => ($('#play').disabled = sumR(v) !== 2)); }
+  if (type === 'erfindung') { val = stepperPicker($('#dx', m), Object.fromEntries(E.RES.map((r) => [r, 2])), (v) => ($('#play').disabled = sumR(v) !== 2), {}, () => 'Du darfst dir insgesamt zwei Karten nehmen.'); }
   if (type === 'monopol') {
     $('#dx', m).innerHTML = `<div class="picker">${E.RES.map((r) => `<button class="rcard" data-r="${r}" style="background-image:url(${RES_IMG(r)});width:100%;height:64px"><span class="lbl">${E.RES_NAME[r]}</span></button>`).join('')}</div>`;
     $('#play').disabled = true;
@@ -1110,7 +1152,6 @@ function infoDialog(vid) {
     const m = modal(`<h2>${esc(L.name)}</h2><div class="place-info"><div class="view3d" id="v3d"><img src="assets/figuren/${v.landmark}.png" alt=""><span class="v3hint">Wird geladen…</span></div><div>
       <p class="iconrow"><span>Kosten</span>${resChips(E.COST.landmark)}</p><p class="iconrow"><span>Belohnung</span>${rewardIcons(L)}</p>
       <p>${built != null ? `Errichtet von <b>${esc(s.players[built].name)}</b>. Alle dürfen jetzt darüber hinweg bauen.` : 'Noch nicht gebaut. Straßen enden hier, bis das Wahrzeichen steht.'}</p>
-      <p>Angrenzende Felder: ${neighborText(s, vid)}</p>
       <img src="${v.img}" alt="" style="max-width:160px"></div></div>`, { kind: 'info', wide: true });
     view3d($('#v3d', m), v.landmark);
   }
@@ -1210,10 +1251,10 @@ function feedbackDialog() {
 }
 function feedbackList() {
   const list = LS.get('svh-feedback', []); const mv = LS.get('svh-fbvotes', {});
-  const m = modal(`<h2>Gesammeltes Feedback (${list.length})</h2>
+  const m = modal(`<h2>Gesammeltes Feedback (${list.length})</h2><p class="muted" style="margin-top:-4px">Hier steht alles Feedback, das auf diesem Gerät abgegeben oder im Online-Spiel von Mitspielern an dieses Gerät geschickt wurde. Es wird nirgendwo hochgeladen.</p>
     <div class="rules" style="max-height:50vh">${list.length ? list.slice().reverse().map((f) => `<div class="fbitem"><div class="muted">${esc(new Date(f.at).toLocaleString('de-DE'))} · <b>${esc(f.kind)}</b>${f.name ? ' · ' + esc(f.name) : ''}${f.device ? ' · ' + esc(f.device) : ''}</div><div>${esc(f.text).replace(/\n/g, '<br>')}</div>
       <div class="fbvote"><button class="btn small ${mv[f.at] === 'up' ? 'on' : ''}" data-fv="up" data-at="${esc(f.at)}" title="Finde ich auch">👍 ${f.up || 0}</button><button class="btn small ${mv[f.at] === 'down' ? 'on' : ''}" data-fv="down" data-at="${esc(f.at)}" title="Finde ich nicht">👎 ${f.down || 0}</button></div></div>`).join('') : '<p class="muted">Noch kein Feedback auf diesem Gerät.</p>'}</div>
-    <div class="foot">${list.length ? '<button class="btn ghost" id="fdel">Alle löschen</button><button class="btn" id="fcopy">Kopieren</button><button class="btn primary" id="fshare">Teilen / Senden</button>' : ''}<button class="btn" data-close>Schließen</button></div>`, { kind: 'feedback', wide: true });
+    <div class="foot">${list.length ? '<button class="btn ghost" id="fdel">Alle löschen</button><button class="btn primary" id="fcopy">Kopieren</button>' : ''}<button class="btn" data-close>Schließen</button></div>`, { kind: 'feedback', wide: true });
   const txt = 'Feedback zu „Die Siedler von Hamburg“\n\n' + feedbackText(list);
   // Daumen hoch/runter für vorhandenes Feedback (eine Stimme pro Gerät, erneutes Tippen nimmt sie zurück)
   m.querySelectorAll('[data-fv]').forEach((b) => (b.onclick = () => {
@@ -1234,7 +1275,17 @@ function feedbackList() {
   };
 }
 
-function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${RULES_HTML}</div>`, { wide: true, kind: 'rules' }); }
+// Spielregeln: Rohstoff-Angaben in Tabellen als Kartenbilder zeigen
+function rulesWithCards(html) {
+  const NAME2R = Object.fromEntries(E.RES.map((r) => [E.RES_NAME[r], r]));
+  const words = E.RES.map((r) => E.RES_NAME[r]).join('|');
+  const cell = new RegExp(`<td>((?:(?:\\d+ )?(?:${words})(?:, | und )?)+)</td>`, 'g');
+  return html.replace(cell, (m, inner) => {
+    const cost = {}; for (const [, n, w] of inner.matchAll(new RegExp(`(?:(\\d+) )?(${words})`, 'g'))) cost[NAME2R[w]] = (cost[NAME2R[w]] || 0) + (+n || 1);
+    return `<td><span class="rulecards">${resChips(cost)}</span></td>`;
+  });
+}
+function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithCards(RULES_HTML)}</div>`, { wide: true, kind: 'rules' }); }
 
 function menuDialog() {
   const isHost = app.mode === 'host';

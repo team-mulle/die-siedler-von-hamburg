@@ -40,6 +40,24 @@ html, body { margin: 0; background: transparent; }
 .tile p { margin: 0; font-size: 15px; line-height: 1.3; }
 .tile .corner { position: absolute; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff9ea, #d9c08c); border: 2px solid var(--acc); }
 .tile .crest { position: absolute; top: 24px; left: 24px; width: 54px; height: 54px; border-radius: 10px; background: #f8efd8; border: 2px solid var(--acc); display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+/* Entwicklungskarte im Stil der Rohstoffkarten (PSD-Stil) */
+.d2 .frame { background: var(--img) center top / cover; }
+.d2 .frame::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 38%, rgba(255,250,235,0) 35%, rgba(40,25,10,.42) 100%); }
+.d2 .ribbon, .t2 .ribbon { position: absolute; left: 50%; bottom: 26px; width: 104%; height: 92px; transform: translateX(-50%); background: url(src/ribbon.svg) center / 100% 100% no-repeat; display: grid; place-items: center; filter: drop-shadow(0 4px 5px rgba(0,0,0,.4)); z-index: 3; }
+.d2 .ribbon span, .t2 .ribbon span { font-family: Fell; font-size: var(--fs, 32px); color: #3a2210; margin-top: -14px; letter-spacing: .02em; white-space: nowrap; }
+.d2 .plate, .t2 .plate { position: absolute; left: 30px; right: 30px; bottom: 96px; padding: 8px 12px 20px; text-align: center; border-radius: 10px; z-index: 2;
+  background: url(src/pergament.jpg) center / 300px, #f6ead0; background-blend-mode: multiply; box-shadow: 0 0 0 2px #fbf4e2, 0 0 0 3.5px var(--acc), 0 4px 10px rgba(0,0,0,.45); }
+.d2 .plate .sub { font-family: Fell; font-size: 19px; letter-spacing: .05em; color: var(--acc); margin-bottom: 4px; }
+.d2 .plate .body, .t2 .plate .body { font-size: 14.5px; line-height: 1.22; }
+.d2 .plate .spi { width: 42px; height: 42px; display: block; margin: -2px auto 2px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.d2 .plate .vpl { font-family: Fell; font-size: 22px; }
+.d2 .plate .place { font-size: 12.5px; font-style: italic; color: #6a5236; }
+.medal .ico { font-size: 22px; line-height: 1; }
+.t2 { width: 380px; height: 440px; }
+.t2 .frame { background: var(--img) center top / cover; }
+.t2 .frame::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, rgba(255,250,235,0) 35%, rgba(40,25,10,.42) 100%); }
+.t2 .plate { left: 34px; right: 34px; bottom: 108px; padding: 10px 14px 18px; } .t2 .ribbon span { font-size: 23px; }
+.t2 .plate h2 { font-family: Aleg; font-size: 16px; font-weight: 800; margin: 0 0 4px; color: var(--acc); }
 </style></head><body><div id="stage"></div>
 <script>
 // Hamburger Torburg (eigenes, vereinfachtes Wappenmotiv)
@@ -59,6 +77,19 @@ window.tile = (o) => {
     <div class="pic"></div><div class="crest">${burg(o.acc)}</div>
     <div class="txt"><h1>${o.title}</h1><h2><img src="src/sp.png" style="width:26px;height:26px;vertical-align:-6px"> <img src="src/sp.png" style="width:26px;height:26px;vertical-align:-6px"> 2 Siegpunkte</h2><p>${o.text}</p></div>
     <div class="corner" style="left:8px;top:228px"></div><div class="corner" style="right:8px;top:228px"></div><div class="corner" style="left:8px;bottom:8px"></div><div class="corner" style="right:8px;bottom:8px"></div></div>`;
+};
+window.dev2 = (o) => {
+  const ic = o.icon || `<img src="src/sp.png">`;
+  document.getElementById('stage').innerHTML = `<div class="card d2" style="--acc:${o.acc};--img:url(src/${o.img}_h.jpg);--fs:${o.title.length > 11 ? 26 : 32}px"><div class="frame"></div>
+    <div class="medal m1">${ic}</div><div class="medal m2">${ic}</div>
+    <div class="plate">${o.vp ? `<img class="spi" src="src/sp.png"><div class="vpl">1 Siegpunkt</div><div class="place">${o.place}</div>` : `<div class="sub">${o.sub}</div><div class="body">${o.text}</div>`}</div>
+    <div class="ribbon"><span>${o.title}</span></div></div>`;
+};
+window.tile2 = (o) => {
+  document.getElementById('stage').innerHTML = `<div class="card t2" style="--acc:${o.acc};--img:url(src/${o.img}_h.jpg);--fs:28px"><div class="frame"></div>
+    <div class="medal m1"><img src="src/sp.png"></div><div class="medal m2"><img src="src/sp.png"></div>
+    <div class="plate"><h2><img src="src/sp.png" style="width:24px;height:24px;vertical-align:-6px"> <img src="src/sp.png" style="width:24px;height:24px;vertical-align:-6px"> 2 Siegpunkte</h2><div class="body">${o.text}</div></div>
+    <div class="ribbon"><span>${o.title}</span></div></div>`;
 };
 window.ready = true;
 </script></body></html>
