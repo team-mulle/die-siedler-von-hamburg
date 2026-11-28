@@ -8,12 +8,12 @@ export const RULES_HTML = `
 <tr><td>Stadt</td><td>2</td></tr>
 <tr><td>Gebautes Wahrzeichen</td><td>1 (für den Bauherrn)</td></tr>
 <tr><td>Längste Handelsstraße</td><td>2</td></tr>
-<tr><td>Größte Rittermacht</td><td>2</td></tr>
+<tr><td>Größte Piratenmacht</td><td>2</td></tr>
 <tr><td>Siegpunktkarte</td><td>1 (geheim)</td></tr>
 </table>
 
 <h3>Material</h3>
-<p>Pro Spieler 5 Siedlungen, 4 Städte, 15 Straßen. Dazu die Schatzkiste (Räuber), 90 Rohstoffkarten (je 18 Holz, Lehm, Wolle, Getreide, Stahl) und 34 Entwicklungskarten: 20 Ritter, 5 Siegpunkte, 3 Erfindung, 3 Monopol, 3 Straßenbau.</p>
+<p>Pro Spieler 5 Siedlungen, 4 Städte, 15 Straßen. Dazu die Schatzkiste (Räuber), 90 Rohstoffkarten (je 18 Holz, Lehm, Wolle, Getreide, Stahl) und 34 Entwicklungskarten: 20 Piraten, 5 Siegpunkte, 3 Erfindung, 3 Monopol, 3 Straßenbau.</p>
 
 <h3>Spielbeginn</h3>
 <p>Reihum wird mit beiden Würfeln gewürfelt, die höchste Augensumme beginnt. Der Beginner setzt eine Siedlung auf einen freien Stadtteil und eine Straße daran. Im Uhrzeigersinn folgen alle anderen. Danach setzt jeder eine zweite Siedlung mit Straße, diesmal in umgekehrter Reihenfolge. Für die zweite Siedlung erhält man die Rohstoffe der angrenzenden Felder.</p>
@@ -60,7 +60,7 @@ export const RULES_HTML = `
 
 <h3>Entwicklungskarten</h3>
 <p>Gekaufte Karten bleiben geheim. Im eigenen Zug darf man zu einem beliebigen Zeitpunkt eine Karte ausspielen, aber nicht eine, die man in diesem Zug gekauft hat.</p>
-<p><b>Ritter (Klaus Störtebeker):</b> Schatzkiste auf ein anderes Feld versetzen. Danach nimmst du einer Person mit Siedlung oder Stadt an diesem Feld eine Rohstoffkarte weg.<br>
+<p><b>Pirat:</b> Schatzkiste auf ein anderes Feld versetzen. Danach nimmst du einer Person mit Siedlung oder Stadt an diesem Feld eine Rohstoffkarte weg.<br>
 <b>Straßenbau:</b> Sofort 2 Straßen kostenlos bauen.<br>
 <b>Erfindung:</b> 2 Rohstoffe nach Wahl aus dem Vorrat nehmen.<br>
 <b>Monopol:</b> Einen Rohstoff bestimmen, alle Mitspieler geben dir alle Karten davon.<br>
@@ -72,8 +72,8 @@ export const RULES_HTML = `
 <h3>Längste Handelsstraße</h3>
 <p>Wer zuerst einen zusammenhängenden Straßenzug aus mindestens 5 Straßen hat (Abzweigungen zählen nicht), erhält 2 Siegpunkte. Fremde Siedlungen unterbrechen den Straßenzug, Wahrzeichen und eigene Siedlungen nicht. Wer einen längeren Straßenzug baut, übernimmt die Karte.</p>
 
-<h3>Größte Rittermacht</h3>
-<p>Wer zuerst 3 Ritter ausgespielt hat, erhält 2 Siegpunkte. Wer später mehr Ritter ausspielt, übernimmt sie.</p>
+<h3>Größte Piratenmacht</h3>
+<p>Wer zuerst 3 Piraten ausgespielt hat, erhält 2 Siegpunkte. Wer später mehr Piraten ausspielt, übernimmt sie.</p>
 
 <h3>Stadtteile</h3>
 <p>Jeder Siedlungsplatz zeigt ein Bauwerk aus dem Stadtteil, z.B. Eppendorf das Holthusenbad. Tippe auf einen Stadtteil, um das Bild groß zu sehen.</p>

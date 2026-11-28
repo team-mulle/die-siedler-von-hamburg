@@ -1,0 +1,204 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}#s{width:600px;height:450px}</style></head><body><div id="s"></div>
+<script>
+// Eigene Hamburg-Motive für Entwicklungskarten, Sondertafeln und das Siegpunkt-Symbol.
+// Gezeichnet im Stil der Spielillustrationen: warme Farben, dunkle Tuschekonturen.
+const INK = '#3b2414';
+const st = (w = 3) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const defs = `<defs>
+  <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4a78"/><stop offset=".45" stop-color="#c9725a"/><stop offset=".75" stop-color="#f2b766"/><stop offset="1" stop-color="#f7d79a"/></linearGradient>
+  <linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb2d6"/><stop offset=".7" stop-color="#cfe3ea"/><stop offset="1" stop-color="#f3ead2"/></linearGradient>
+  <linearGradient id="elbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f7f8c"/><stop offset="1" stop-color="#28495a"/></linearGradient>
+  <linearGradient id="elbeD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5f7a"/><stop offset="1" stop-color="#2a3346"/></linearGradient>
+  <linearGradient id="brick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4543a"/><stop offset="1" stop-color="#8a3a27"/></linearGradient>
+  <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fc2a8"/><stop offset="1" stop-color="#4f8a72"/></linearGradient>
+  <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d3a3"/><stop offset="1" stop-color="#c9a76a"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d68a"/><stop offset=".5" stop-color="#c99a3c"/><stop offset="1" stop-color="#8a6320"/></linearGradient>
+  <pattern id="bricks" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="url(#brick)"/><path d="M0 8H16M8 0V4M0 4H16M0 4V8M16 4V8" stroke="#6e2c1c" stroke-width=".8" opacity=".55"/></pattern>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V6" stroke="${INK}" stroke-width="1" opacity=".25"/></pattern>
+  <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .35  0 0 0 0 .2  0 0 0 .10 0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="multiply"/></filter>
+</defs>`;
+const cloud = (x, y, s = 1, c = '#fbf1dc') => `<g transform="translate(${x} ${y}) scale(${s})" opacity=".95"><path d="M0 20 q5 -18 25 -14 q8 -16 30 -8 q18 -10 30 6 q20 0 18 16 z" fill="${c}" ${st(2)}/></g>`;
+const waves = (y0, y1, c = '#d8ecef', n = 14) => { let h = ''; for (let k = 0; k < n; k++) { const y = y0 + (y1 - y0) * (k / n) ** 1.2 + 6; const x = (k * 137) % 560; const w = 30 + (k % 4) * 12; h += `<path d="M${x} ${y} q${w / 4} -5 ${w / 2} 0 t${w / 2} 0" fill="none" stroke="${c}" stroke-width="2" opacity=".7"/>`; } return h; };
+const win = (x, y, w, h, cols, rows, gx, gy, c = '#f3d59a') => { let s = ''; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) s += `<rect x="${x + i * gx}" y="${y + j * gy}" width="${w}" height="${h}" rx="${w / 2.5}" fill="${c}" stroke="${INK}" stroke-width="1.5"/>`; return s; };
+const frame = (body, bg = 'url(#day)') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450">${defs}<g filter="url(#paper)"><rect width="600" height="450" fill="${bg}"/>${body}</g></svg>`;
+
+const S = {};
+// ---- Pirat: Kogge mit Totenkopfflagge auf der Elbe in der Abenddämmerung
+S.pirat = () => frame(`
+  <circle cx="420" cy="250" r="70" fill="#ffd27a" opacity=".85"/>
+  ${cloud(40, 60, 1.6, '#f5c9a4')}${cloud(380, 90, 1.2, '#f5c9a4')}
+  <path d="M0 300 q120 -22 250 -6 q140 16 350 -8 V450 H0z" fill="#3d5a4d" ${st(2)}/>
+  <rect y="318" width="600" height="132" fill="url(#elbeD)"/>${waves(320, 445, '#e7b98a', 18)}
+  <g transform="translate(330 222) scale(.32)" opacity=".75"><path d="M0 60 h160 l-20 30 h-120z" fill="#2c2330"/><path d="M78 60 V-60" stroke="#2c2330" stroke-width="6"/><path d="M80 -55 q50 50 0 105 q-12 -50 0 -105z" fill="#2c2330"/></g>
+  <g transform="translate(70 120)">
+    <path d="M178 -40 V185" stroke="${INK}" stroke-width="8"/>
+    <path d="M100 -18 H262 M108 120 H252" stroke="${INK}" stroke-width="5"/>
+    <path d="M106 -15 q74 -14 152 0 q16 70 -6 135 q-70 12 -140 0 q-24 -65 -6 -135z" fill="#efe1bf" ${st(3)}/>
+    <path d="M134 -12 q-8 66 2 128 M180 -16 v136 M226 -12 q10 66 -2 128" stroke="#b33a2a" stroke-width="9" opacity=".8" fill="none"/>
+    <path d="M180 -40 l60 10 l-14 14 l16 14 l-62 -6z" fill="#1d1717" ${st(2)}/>
+    <circle cx="203" cy="-24" r="6" fill="#f4ecd8"/><path d="M196 -16 l14 6 M210 -16 l-14 6" stroke="#f4ecd8" stroke-width="2.5"/>
+    <path d="M178 -40 L40 150 M178 -40 L320 150" stroke="${INK}" stroke-width="1.6" opacity=".7"/>
+    <path d="M0 160 q16 70 70 78 h220 q50 -8 74 -84 q-40 12 -70 10 h-210 q-40 2 -84 -4z" fill="#7a4a26" ${st(3)}/>
+    <path d="M16 182 q120 18 330 0 M30 205 q120 16 300 0" stroke="${INK}" stroke-width="2" fill="none" opacity=".6"/>
+    <path d="M4 158 v-44 h66 v46" fill="#8c5a30" ${st(3)}/><path d="M290 160 v-38 h70 v32" fill="#8c5a30" ${st(3)}/>
+    <path d="M4 114 h66 M290 122 h70" stroke="${INK}" stroke-width="5"/>
+    ${[12, 26, 40, 54].map((x) => `<rect x="${x}" y="100" width="7" height="14" fill="${INK}"/>`).join('')}${[298, 312, 326, 340].map((x) => `<rect x="${x}" y="108" width="7" height="14" fill="${INK}"/>`).join('')}
+    <circle cx="96" cy="200" r="7" fill="#2a1a0c"/><circle cx="150" cy="204" r="7" fill="#2a1a0c"/><circle cx="210" cy="204" r="7" fill="#2a1a0c"/><circle cx="264" cy="200" r="7" fill="#2a1a0c"/>
+  </g>
+  <path d="M40 368 q120 -10 260 2 q150 10 280 -4" stroke="#f2c590" stroke-width="3" fill="none" opacity=".6"/>`, 'url(#dusk)');
+
+// ---- Monopol: Hamburger „Pfeffersäcke“ – Gewürzsäcke, Waage und Kontor-Giebel
+S.monopol = () => frame(`
+  <path d="M0 40 h600 v260 h-600z" fill="url(#bricks)"/>
+  ${[0, 150, 300, 450].map((x) => `<path d="M${x} 300 V90 l38 -50 l37 50 l38 -50 l37 50 V300z" fill="url(#bricks)" ${st(3)}/>${win(x + 22, 110, 18, 30, 3, 4, 40, 45)}`).join('')}
+  <path d="M0 300 H600" ${st(4)}/>
+  <rect y="300" width="600" height="150" fill="#8a6a45"/><path d="M0 330 H600 M0 370 H600 M0 410 H600" stroke="#6b4f32" stroke-width="3"/>
+  ${[[60, 330, 1.1], [150, 345, 1], [100, 300, .95], [420, 340, 1.1], [500, 350, 1]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-46 0 q-10 -60 14 -88 q32 -10 64 0 q24 28 14 88 q-46 10 -92 0z" fill="#e2c995" ${st(3)}/><path d="M-26 -88 q26 -14 52 0 l-8 -12 q-18 -6 -36 0z" fill="#c9ab72" ${st(2)}/><path d="M-20 -90 q20 8 40 0" stroke="#7a4a26" stroke-width="5" fill="none"/><text x="0" y="-36" text-anchor="middle" font-family="Georgia,serif" font-size="18" font-weight="700" fill="#8e2a1f">HH</text></g>`).join('')}
+  <g transform="translate(300 160)">
+    <path d="M0 0 V200 M-40 200 h80" stroke="#6b4a18" stroke-width="10"/><path d="M0 0 V200 M-40 200 h80" stroke="url(#gold)" stroke-width="7"/>
+    <path d="M-110 10 H110" stroke="url(#gold)" stroke-width="8" ${''}/><circle cx="0" cy="-4" r="12" fill="url(#gold)" ${st(2)}/>
+    <path d="M-110 10 l-30 70 M-110 10 l30 70 M110 10 l-30 50 M110 10 l30 50" stroke="${INK}" stroke-width="1.6"/>
+    <path d="M-150 80 q40 26 80 0z" fill="url(#gold)" ${st(2.5)}/><path d="M70 60 q40 26 80 0z" fill="url(#gold)" ${st(2.5)}/>
+    ${[[-128, 72], [-112, 70], [-96, 73], [-120, 64], [-104, 63]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#3b2a1c"/>`).join('')}
+    <circle cx="96" cy="52" r="7" fill="#f2d070" ${st(1.5)}/><circle cx="112" cy="54" r="7" fill="#f2d070" ${st(1.5)}/><circle cx="104" cy="46" r="7" fill="#f2d070" ${st(1.5)}/>
+  </g>`);
+
+// ---- Erfindung: Heinrich-Hertz-Turm – der Hamburger Hertz entdeckte die Funkwellen
+S.erfindung = () => frame(`
+  ${cloud(50, 70, 1.4)}${cloud(420, 40, 1.1)}
+  ${[60, 100, 140, 180].map((r, k) => `<path d="M${300 - r} ${150 - r * .3} q${r} ${-r * .55} ${2 * r} 0" fill="none" stroke="#c0392b" stroke-width="${5 - k}" opacity="${.85 - k * .15}"/><path d="M${300 - r} ${150 + r * .3} q${r} ${r * .55} ${2 * r} 0" fill="none" stroke="#c0392b" stroke-width="${5 - k}" opacity="${.85 - k * .15}" transform="rotate(180 300 ${150 + r * .3})"/>`).join('')}
+  <path d="M0 360 q150 -30 300 -14 q160 16 300 -12 V450 H0z" fill="#6f9a52" ${st(2)}/>
+  <path d="M0 382 q160 -18 300 -2 q160 14 300 -6 V450 H0z" fill="#5a8444"/>
+  ${[30, 90, 470, 540].map((x) => `<g transform="translate(${x} 352)"><path d="M0 0 q-24 -18 -6 -44 q-4 -30 26 -30 q30 -2 28 30 q18 26 -8 44z" fill="#4c7a3b" ${st(2.5)}/><path d="M10 0 v18" ${st(4)}/></g>`).join('')}
+  <g transform="translate(300 0)">
+    <path d="M-2 18 V60" ${st(4)}/><path d="M-1 20 V110" stroke="#d9d4cc" stroke-width="6"/><path d="M-8 60 h16 M-6 80 h12" ${st(2)}/>
+    <path d="M-14 110 h28 l6 30 h-40z" fill="#e8e3da" ${st(2.5)}/>
+    <path d="M-36 140 h72 q6 10 0 20 h-72 q-6 -10 0 -20z" fill="#efe9e0" ${st(3)}/>${win(-30, 145, 6, 9, 7, 1, 9, 0, '#5e7f99')}
+    <path d="M-42 160 h84 l-6 12 h-72z" fill="#d6cfc4" ${st(2.5)}/>
+    <path d="M-30 172 h60 q4 8 0 14 h-60 q-4 -6 0 -14z" fill="#efe9e0" ${st(2.5)}/>
+    <path d="M-12 186 L-18 372 H18 L12 186z" fill="#ebe6de" ${st(3)}/>
+    <path d="M-4 190 V370" stroke="#c7c0b3" stroke-width="3"/>
+    <path d="M-30 372 h60 v8 h-60z" fill="#b8b0a2" ${st(2)}/>
+  </g>
+  <g transform="translate(120 290)"><circle r="40" fill="#ffe9a0" opacity=".5"/><path d="M-18 6 a24 24 0 1 1 36 0 q-6 8 -6 16 h-24 q0 -8 -6 -16z" fill="#ffe27a" ${st(2.5)}/><path d="M-11 24 h22 v6 h-22z M-9 30 h18 v6 h-18z" fill="#b8b0a2" ${st(2)}/><path d="M-6 18 l2 -16 l4 8 l4 -8 l2 16" fill="none" stroke="#c0392b" stroke-width="2.5"/>${[0, 1, 2, 3, 4].map((k) => { const a = -Math.PI * (0.15 + k * 0.175); return `<path d="M${36 * Math.cos(a)} ${36 * Math.sin(a) - 4} L${50 * Math.cos(a)} ${50 * Math.sin(a) - 4}" stroke="#e0a020" stroke-width="4" stroke-linecap="round"/>`; }).join('')}</g>`);
+
+// ---- Straßenbau: Köhlbrandbrücke über dem Hafen
+S.strassenbau = () => frame(`
+  ${cloud(30, 50, 1.3)}${cloud(440, 80, 1.2)}
+  <rect y="300" width="600" height="150" fill="url(#elbe)"/>${waves(305, 445)}
+  <path d="M0 300 h70 l10 -30 h60 l8 30 h30 v10 H0z" fill="#8a7e72" ${st(2)}/>
+  ${[[20, 236], [60, 250]].map(([x, h]) => `<path d="M${x} 270 v-${270 - h + 40} l40 0" stroke="#d1572f" stroke-width="6" fill="none"/>`).join('')}
+  <path d="M-20 262 Q300 170 620 262" stroke="#4d6b7a" stroke-width="18" fill="none"/><path d="M-20 262 Q300 170 620 262" stroke="#7fa6b8" stroke-width="12" fill="none"/>
+  <path d="M-20 256 Q300 164 620 256" stroke="${INK}" stroke-width="2.5" fill="none"/><path d="M-20 270 Q300 178 620 270" stroke="${INK}" stroke-width="2.5" fill="none"/>
+  ${[[190, 216], [410, 216]].map(([x, d]) => `<path d="M${x - 22} ${d + 60} L${x} 40 L${x + 22} ${d + 60}" stroke="#e8e4da" stroke-width="12" fill="none"/><path d="M${x - 22} ${d + 60} L${x} 40 L${x + 22} ${d + 60}" stroke="${INK}" stroke-width="2.5" fill="none"/><path d="M${x - 12} ${d - 10} h24" ${st(3)}/>
+    ${Array.from({ length: 9 }, (_, k) => { const t = 0.12 + k * 0.1; return `<path d="M${x} ${60 + k * 8} L${x - 40 - k * 20} ${d + 2 - (k * k) * .6}" stroke="${INK}" stroke-width="1.3" opacity=".8"/><path d="M${x} ${60 + k * 8} L${x + 40 + k * 20} ${d + 2 - (k * k) * .6}" stroke="${INK}" stroke-width="1.3" opacity=".8"/>`; }).join('')}`).join('')}
+  ${[100, 300, 500].map((x) => `<path d="M${x - 14} ${x === 300 ? 220 : 245} V310 M${x + 14} ${x === 300 ? 220 : 245} V310" stroke="#b9b2a5" stroke-width="10"/><path d="M${x - 14} ${x === 300 ? 220 : 245} V310 M${x + 14} ${x === 300 ? 220 : 245} V310" stroke="${INK}" stroke-width="1.5"/>`).join('')}
+  <g transform="translate(330 330)"><path d="M0 0 h170 l-14 26 h-146z" fill="#1f3c5a" ${st(2.5)}/>${['#c0392b', '#2e7d32', '#e07a12', '#1f4e9c', '#94661c', '#c0392b', '#6d4c2f'].map((c, k) => `<rect x="${14 + k * 20}" y="-16" width="18" height="16" fill="${c}" ${st(1.5)}/>`).join('')}<rect x="150" y="-34" width="16" height="34" fill="#eee" ${st(1.5)}/></g>`);
+
+// ---- Sondertafel Handelsstraße: Alter Elbtunnel – die Straße unter der Elbe
+S.handelsstrasse = () => { let rings = ''; for (let k = 0; k < 9; k++) { const s = 1 - k * 0.1; const w = 560 * s, h = 400 * s; rings += `<path d="M${300 - w / 2} ${430 - (430 - 250) * (k / 9)} V${250 - h * .35 + (k * 8)} Q${300} ${250 - h * .9 + k * 18} ${300 + w / 2} ${250 - h * .35 + k * 8} V${430 - (430 - 250) * (k / 9)}" fill="none" stroke="${k % 2 ? '#c9bfa8' : '#efe7d4'}" stroke-width="${26 * s}"/>`; } return frame(`
+  <rect width="600" height="450" fill="#3d3a33"/>
+  ${rings}
+  <path d="M300 250 L40 450 H560z" fill="#7d7468"/><path d="M300 250 L250 450 M300 250 L350 450" stroke="#f3e3b0" stroke-width="4" stroke-dasharray="18 14"/>
+  <path d="M300 250 L40 450 M300 250 L560 450" ${st(2)}/>
+  ${[0, 1, 2, 3, 4, 5].map((k) => { const t = 0.15 + k * 0.15; const y = 250 - (250 - 40) * (1 - t) * .55 - 10; return `<circle cx="300" cy="${130 + k * 4 - (6 - k) * 14}" r="${3 + k * 1.4}" fill="#ffe7a0"/>`; }).join('')}
+  <ellipse cx="300" cy="252" rx="56" ry="40" fill="#f6e2a8" opacity=".9"/>
+  <g transform="translate(220 330)"><path d="M0 40 v-26 q4 -20 30 -22 h60 q26 2 32 24 v24z" fill="#1f4e9c" ${st(3)}/><rect x="24" y="-2" width="26" height="18" fill="#cfe3ea" ${st(2)}/><rect x="60" y="-2" width="30" height="18" fill="#cfe3ea" ${st(2)}/><circle cx="26" cy="44" r="13" fill="#2a1a0c"/><circle cx="104" cy="44" r="13" fill="#2a1a0c"/><circle cx="26" cy="44" r="5" fill="#bbb"/><circle cx="104" cy="44" r="5" fill="#bbb"/></g>
+  <g transform="translate(390 330) scale(.9)"><path d="M0 50 h70 v-30 h-70z" fill="#8c5a30" ${st(3)}/><path d="M0 20 l10 -18 h50 l10 18" fill="#e2c995" ${st(2.5)}/><circle cx="14" cy="56" r="12" fill="#5a3a1c" ${st(2)}/><circle cx="58" cy="56" r="12" fill="#5a3a1c" ${st(2)}/><path d="M70 30 l40 -20" ${st(4)}/></g>`, '#3d3a33'); };
+
+// ---- Sondertafel Piratenmacht: Totenkopfflagge vor einer Flotte von Koggen
+S.piratenmacht = () => frame(`
+  <circle cx="470" cy="120" r="60" fill="#ffd27a" opacity=".8"/>
+  ${cloud(60, 50, 1.5, '#f5c9a4')}
+  <rect y="290" width="600" height="160" fill="url(#elbeD)"/>${waves(292, 445, '#e7b98a', 16)}
+  ${[[60, 250, .55], [380, 240, .5], [470, 262, .4]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 60 q10 34 50 40 h150 q34 -6 46 -40 q-30 8 -50 8 h-150 q-26 0 -46 -8z" fill="#5a3a22" ${st(4)}/><path d="M118 70 V-110" ${st(6)}/><path d="M60 -96 q60 -10 116 0 q12 70 -4 140 q-54 8 -108 0 q-16 -70 -4 -140z" fill="#e5d3ad" ${st(3)}/><path d="M118 -110 l46 8 l-10 10 l12 10 l-48 -4z" fill="#1d1717"/></g>`).join('')}
+  <g transform="translate(240 40)">
+    <path d="M6 0 V330" stroke="#5a3a22" stroke-width="12"/><path d="M6 0 V330" ${st(2)} fill="none"/><circle cx="6" cy="-4" r="9" fill="url(#gold)" ${st(2)}/>
+    <path d="M12 14 q70 -16 130 8 q50 20 98 2 v150 q-48 18 -98 -2 q-60 -24 -130 -8z" fill="#1d1717" ${st(3)}/>
+    <g transform="translate(126 92)" fill="#f4ecd8"><path d="M-30 -10 q0 -36 30 -36 q30 0 30 36 q0 16 -12 22 v10 h-36 v-10 q-12 -6 -12 -22z"/><circle cx="-11" cy="-8" r="8" fill="#1d1717"/><circle cx="11" cy="-8" r="8" fill="#1d1717"/><path d="M0 2 l-5 9 h10z" fill="#1d1717"/><path d="M-14 22 v10 M-4 22 v10 M6 22 v10" stroke="#1d1717" stroke-width="3"/>
+      <path d="M-62 40 l124 -34 M-62 6 l124 34" stroke="#f4ecd8" stroke-width="9" stroke-linecap="round"/></g>
+  </g>
+  <g transform="translate(300 360)"><path d="M-160 40 L150 -50" stroke="#c9ccd2" stroke-width="9"/><path d="M-160 40 L150 -50" ${st(2)}/><path d="M160 40 L-150 -50" stroke="#c9ccd2" stroke-width="9"/><path d="M160 40 L-150 -50" ${st(2)}/>
+    <path d="M-178 48 l22 -18 l10 14z M178 48 l-22 -18 l-10 14z" fill="url(#gold)" ${st(2)}/></g>`, 'url(#dusk)');
+
+// ---- Siegpunkte
+S.michel = () => frame(`
+  ${cloud(40, 60, 1.4)}${cloud(430, 90, 1.2)}
+  <path d="M0 400 h600 v50 h-600z" fill="#9a8a6c"/>
+  ${[[0, 300, 90], [90, 320, 70], [430, 310, 80], [510, 290, 90]].map(([x, y, w]) => `<path d="M${x} 400 V${y} l${w / 2} -40 l${w / 2} 40 V400z" fill="url(#bricks)" ${st(2.5)}/>${win(x + 12, y + 14, 10, 16, Math.floor(w / 26), 3, 24, 28)}`).join('')}
+  <g transform="translate(300 0)">
+    <path d="M-110 400 V250 h220 V400z" fill="url(#bricks)" ${st(3)}/>${win(-96, 270, 18, 50, 6, 2, 34, 66, '#d8c7a0')}
+    <path d="M-120 250 h240 l-20 -24 h-200z" fill="url(#copper)" ${st(3)}/>
+    <path d="M-38 226 V120 h76 V226z" fill="url(#bricks)" ${st(3)}/><rect x="-14" y="140" width="28" height="56" rx="14" fill="#d8c7a0" ${st(2)}/>
+    <circle cx="0" cy="110" r="16" fill="#f3e3b0" ${st(2)}/><path d="M0 98 v12 h8" ${st(2)}/>
+    <path d="M-42 126 h84 l-6 -16 h-72z" fill="url(#copper)" ${st(2.5)}/>
+    <path d="M-28 110 V72 h56 V110z" fill="url(#copper)" ${st(2.5)}/><path d="M-20 108 v-28 M-6 108 v-28 M8 108 v-28 M22 108 v-28" ${st(1.5)}/>
+    <path d="M-34 72 q34 -28 68 0z" fill="url(#copper)" ${st(2.5)}/>
+    <path d="M-18 52 V40 h36 V52z" fill="url(#copper)" ${st(2)}/><path d="M-22 40 q22 -22 44 0z" fill="url(#copper)" ${st(2)}/>
+    <path d="M0 18 V8 M-6 12 h12" ${st(3)}/>
+    <path d="M-12 400 v-60 q12 -18 24 0 v60z" fill="#5a3a22" ${st(2.5)}/>
+  </g>`);
+S.rathaus = () => frame(`
+  ${cloud(30, 40, 1.2)}${cloud(470, 60, 1.1)}
+  <rect y="370" width="600" height="80" fill="url(#elbe)"/>${waves(372, 445)}
+  <path d="M0 370 h600" ${st(3)}/>
+  <g transform="translate(300 0)">
+    <path d="M-280 370 V200 h560 V370z" fill="#d9c7a2" ${st(3)}/>${win(-262, 214, 18, 34, 14, 3, 38, 50, '#5e7f99')}
+    <path d="M-290 200 h580 l-30 -40 h-520z" fill="url(#copper)" ${st(3)}/>
+    ${[-200, -100, 100, 200].map((x) => `<path d="M${x - 16} 160 v-30 l16 -20 l16 20 v30" fill="url(#copper)" ${st(2)}/>`).join('')}
+    <path d="M-46 370 V150 h92 V370z" fill="#d9c7a2" ${st(3)}/>
+    <path d="M-40 150 V70 h80 V150z" fill="#d9c7a2" ${st(3)}/><circle cx="0" cy="104" r="16" fill="#f3e3b0" ${st(2)}/><path d="M0 94 v10 h8" ${st(2)}/>
+    <path d="M-48 72 h96 l-12 -20 h-72z" fill="url(#copper)" ${st(2.5)}/>
+    <path d="M-26 52 V30 h52 V52z" fill="url(#copper)" ${st(2.5)}/><path d="M-30 30 L0 -10 L30 30z" fill="url(#copper)" ${st(2.5)}/><path d="M0 -10 v-14" ${st(3)}/>
+    <path d="M-30 370 v-50 q30 -34 60 0 v50z" fill="#5a3a22" ${st(2.5)}/>
+    <g transform="translate(0 260)"><path d="M-22 -18 h44 v26 q-22 20 -44 0z" fill="#c0392b" ${st(2)}/><path d="M-10 -2 h20 v8 h-20z M-6 -10 h12 v8 h-12z" fill="#f4ecd8"/></g>
+  </g>`);
+S.chilehaus = () => frame(`
+  ${cloud(380, 50, 1.4)}
+  <path d="M0 400 h600 v50 h-600z" fill="#8a7e72"/>
+  <path d="M60 400 V140 L470 110 L560 60 L590 100 L520 140 V400z" fill="url(#bricks)" ${st(3)}/>
+  <path d="M60 140 L470 110 L560 60" stroke="#6e2c1c" stroke-width="8" fill="none"/>
+  ${Array.from({ length: 12 }, (_, k) => `<path d="M${80 + k * 36} ${400} V${140 - k * 2.4}" stroke="#6e2c1c" stroke-width="5"/>`).join('')}
+  ${Array.from({ length: 7 }, (_, k) => `<path d="M60 ${170 + k * 34} L${520} ${160 + k * 34 - (k < 2 ? 20 : 0)}" stroke="#f0d9a8" stroke-width="5" opacity=".9"/>`).join('')}
+  <path d="M520 400 V140 L590 100 V400z" fill="#9a4a32" ${st(3)}/>
+  ${Array.from({ length: 7 }, (_, k) => `<path d="M520 ${170 + k * 34} L590 ${140 + k * 36}" stroke="#f0d9a8" stroke-width="4" opacity=".8"/>`).join('')}
+  <path d="M60 400 H590" ${st(3)}/>`);
+S.alster = () => frame(`
+  ${cloud(60, 50, 1.3)}${cloud(400, 30, 1.1)}
+  <path d="M0 230 h600 v20 h-600z" fill="#7c8a6a"/>
+  ${[[20, 'Michel'], [120, 'k'], [210, 'k2'], [330, 'r'], [470, 'k3']].map(([x, t]) => `<path d="M${x} 232 V${t === 'Michel' ? 120 : t === 'r' ? 140 : 160} l${t === 'Michel' ? 14 : 12} -${t === 'Michel' ? 70 : 60} l${t === 'Michel' ? 14 : 12} ${t === 'Michel' ? 70 : 60} V232z" fill="url(#copper)" ${st(2)}/>`).join('')}
+  ${[[60, 190, 60], [150, 200, 60], [240, 186, 80], [360, 194, 100], [500, 190, 100]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${232 - y}" fill="#efe7d4" ${st(2)}/>${win(x + 6, y + 8, 6, 10, Math.floor(w / 14), 2, 14, 16, '#7a8e9a')}`).join('')}
+  <rect y="232" width="600" height="218" fill="url(#elbe)"/>${waves(240, 440, '#e8f2f2', 18)}
+  <path d="M0 232 h600" ${st(2)}/>
+  ${[[320, 330, 1.2], [180, 380, .9], [470, 300, .7]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-50 10 q-10 -30 30 -32 q40 -4 70 18 q6 20 -30 26 q-50 6 -70 -12z" fill="#fbfbf6" ${st(3)}/><path d="M-36 -10 q-30 -30 -6 -60 q12 -12 22 2 q-12 6 -10 20 q4 22 10 38" fill="none" stroke="#fbfbf6" stroke-width="12"/><path d="M-36 -10 q-30 -30 -6 -60 q12 -12 22 2" fill="none" ${st(3)}/><path d="M-20 -58 l14 4 l-12 6z" fill="#e07a12" ${st(1.5)}/><circle cx="-24" cy="-60" r="2.5" fill="${INK}"/><path d="M-30 4 q30 -4 60 4" fill="none" ${st(1.5)}/></g>`).join('')}`);
+S.dom = () => frame(`
+  <circle cx="300" cy="200" r="230" fill="#f7d79a" opacity=".35"/>
+  ${cloud(30, 40, 1.2, '#f5c9a4')}${cloud(470, 60, 1, '#f5c9a4')}
+  <path d="M0 380 h600 v70 h-600z" fill="#7a6a52"/>
+  <g transform="translate(300 200)">
+    <circle r="160" fill="none" stroke="#e8e4da" stroke-width="10"/><circle r="160" fill="none" ${st(2)}/><circle r="150" fill="none" ${st(1.5)}/><circle r="24" fill="url(#gold)" ${st(2.5)}/>
+    ${Array.from({ length: 16 }, (_, k) => { const a = k * Math.PI / 8; return `<path d="M0 0 L${160 * Math.cos(a)} ${160 * Math.sin(a)}" stroke="${INK}" stroke-width="2"/>`; }).join('')}
+    ${Array.from({ length: 12 }, (_, k) => { const a = k * Math.PI / 6; const x = 160 * Math.cos(a), y = 160 * Math.sin(a); const c = ['#c0392b', '#1f4e9c', '#e07a12', '#2e7d32'][k % 4]; return `<path d="M${x} ${y} v8" ${st(2)}/><path d="M${x - 16} ${y + 8} h32 v20 q-16 10 -32 0z" fill="${c}" ${st(2)}/>`; }).join('')}
+    <path d="M-10 0 L-90 180 M10 0 L90 180" stroke="#cfc9bd" stroke-width="12"/><path d="M-10 0 L-90 180 M10 0 L90 180" ${st(2)}/>
+  </g>
+  ${[[30, 300], [470, 296]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M0 84 V20 h100 V84z" fill="#efe7d4" ${st(2.5)}/><path d="M-10 20 l60 -36 l60 36z" fill="${x < 100 ? '#c0392b' : '#1f4e9c'}" ${st(2.5)}/>${Array.from({ length: 5 }, (_, k) => `<path d="M${k * 22 - 4} 20 q11 12 22 0" fill="#f4ecd8" ${st(1.5)}/>`).join('')}${win(14, 40, 14, 20, 3, 1, 28, 0, '#f3d59a')}</g>`).join('')}
+  ${Array.from({ length: 22 }, (_, k) => `<circle cx="${20 + k * 27}" cy="${376 + (k % 2) * 6}" r="4" fill="#ffe7a0" ${st(1)}/>`).join('')}`, 'url(#dusk)');
+
+// ---- Siegpunkt-Symbol nach Johannes' Vorlage: runde Plakette, Abendhimmel über goldenen Hügeln
+S.sp = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">${defs}
+  <defs><clipPath id="c"><circle cx="100" cy="100" r="80"/></clipPath><linearGradient id="spsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8321f"/><stop offset=".55" stop-color="#e2672c"/><stop offset="1" stop-color="#f7b24a"/></linearGradient></defs>
+  <circle cx="100" cy="100" r="96" fill="url(#gold)" stroke="${INK}" stroke-width="4"/>
+  <circle cx="100" cy="100" r="82" fill="#5a2a14"/>
+  <g clip-path="url(#c)"><rect width="200" height="200" fill="url(#spsky)"/><circle cx="100" cy="98" r="26" fill="#ffe29a" opacity=".9"/>
+    <path d="M10 120 q40 -26 80 -8 q40 -24 100 4 V200 H10z" fill="#e3b24f" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M10 140 q50 -22 100 -4 q40 -18 90 6 V200 H10z" fill="#c98f2f" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M10 160 q60 -20 120 0 q30 -10 70 4 V200 H10z" fill="#9e6b22" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M30 150 q20 -6 40 0 M110 132 q16 -5 32 0 M60 172 q24 -6 48 0" stroke="#7a4f12" stroke-width="2" fill="none"/>
+    <g transform="translate(130 98)"><path d="M-4 18 V-6 h8 V18z M-6 -6 h12 l-2 -6 h-8z M-3 -12 V-20 h6 V-12z M0 -20 V-32" fill="#5a2a14" stroke="#5a2a14" stroke-width="2"/></g>
+  </g>
+  <circle cx="100" cy="100" r="82" fill="none" stroke="${INK}" stroke-width="3"/>
+</svg>`;
+window.draw = (k) => { document.getElementById('s').innerHTML = S[k](); const svg = document.querySelector('#s svg'); document.getElementById('s').style.width = svg.getAttribute('width') + 'px'; document.getElementById('s').style.height = svg.getAttribute('height') + 'px'; };
+window.KEYS = Object.keys(S);
+window.ready = true;
+</script></body></html>

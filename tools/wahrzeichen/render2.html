@@ -44,7 +44,7 @@ window.renderModel = async (name, matName, opts = {}) => {
   geo.computeBoundingBox(); const bb = geo.boundingBox; const c = new THREE.Vector3(); bb.getCenter(c);
   geo.translate(-c.x, -c.y, -bb.min.z); geo.computeVertexNormals();
   const sz = bb.getSize(new THREE.Vector3()); window.lastSize = [sz.x, sz.y, sz.z];
-  if (opts.autoHalf) opts.fixedHalf = Math.max(sz.x, sz.y, sz.z) * 0.62;
+  if (opts.autoHalf) opts.fixedHalf = Math.max(Math.max(sz.x, sz.y) * 0.62, sz.z * 0.55 + sz.y * 0.5, sz.z * 0.62);
   shoot(new THREE.Mesh(geo, MATS[matName]()), opts); geo.dispose();
 };
 

@@ -25,6 +25,34 @@ export function loadPeer() {
   return loading;
 }
 
+// Ausweichweg, wenn keine direkte Verbindung zustande kommt (z.B. beide Geräte im Mobilfunk):
+// Nachrichten laufen dann über einen öffentlichen MQTT-Vermittler (WebSocket über HTTPS).
+const MQTT_JS = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const TOPIC = (code) => 'siedler-hh-2026/' + code;
+let mqttLoading = null;
+const FORCE_RELAY = /[?&]relay\b/.test(location.search); // nur zum Testen
+function loadMqtt() {
+  if (window.mqtt) return Promise.resolve();
+  if (!mqttLoading) mqttLoading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = MQTT_JS; s.onload = res; s.onerror = () => { mqttLoading = null; rej(new Error('Vermittler nicht erreichbar')); }; document.head.appendChild(s); });
+  return mqttLoading;
+}
+async function relayConnect() {
+  await loadMqtt();
+  for (const url of BROKERS) {
+    try {
+      const c = await new Promise((res, rej) => {
+        const cl = window.mqtt.connect(url, { connectTimeout: 7000, reconnectPeriod: 3000, clean: true, clientId: 'svh' + Math.random().toString(36).slice(2, 10) });
+        const t = setTimeout(() => { cl.end(true); rej(new Error('timeout')); }, 8000);
+        cl.once('connect', () => { clearTimeout(t); res(cl); });
+        cl.once('error', () => {});
+      });
+      return c;
+    } catch (_) {}
+  }
+  throw new Error('Kein Vermittler erreichbar');
+}
+
 export function randomCode() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)];
@@ -39,7 +67,7 @@ export class Host {
     return new Promise((res, rej) => {
       const peer = new window.Peer(PREFIX + this.code, PEER_OPTS);
       this.peer = peer;
-      peer.on('open', () => { this.status = 'on'; this.h.status?.('on'); res(); });
+      peer.on('open', () => { this.status = 'on'; this.h.status?.('on'); res(); this.startRelay(); });
       peer.on('error', (e) => {
         if (e.type === 'unavailable-id') rej(new Error('Raumcode belegt'));
         else { this.h.status?.('off', e); if (this.status !== 'on') rej(e); }
@@ -55,9 +83,26 @@ export class Host {
       });
     });
   }
+  async startRelay() {
+    if (this.relay) return;
+    try {
+      const cl = await relayConnect(); this.relay = cl; const base = TOPIC(this.code);
+      cl.subscribe(base + '/h', { qos: 1 });
+      cl.on('message', (_t, buf) => {
+        let w; try { w = JSON.parse(buf.toString()); } catch (_) { return; }
+        if (!w || !w.dev || !w.m) return;
+        const cur = this.conns.get(w.dev);
+        if (w.m.t === 'hello' || !cur) {
+          if (!cur || cur.relay || !cur.open) this.conns.set(w.dev, { relay: true, open: true, send: (msg) => cl.publish(base + '/c/' + w.dev, JSON.stringify(msg), { qos: 1 }) });
+        }
+        if (w.m.t === 'bye') { this.conns.delete(w.dev); this.h.leave?.(w.dev); return; }
+        this.h.message(w.dev, w.m);
+      });
+    } catch (e) { console.warn('Vermittler', e.message); }
+  }
   send(dev, msg) { const c = this.conns.get(dev); if (c && c.open) c.send(msg); }
   devices() { return [...this.conns.keys()]; }
-  stop() { try { this.peer?.destroy(); } catch (_) {} }
+  stop() { try { this.peer?.destroy(); } catch (_) {} try { this.relay?.end(true); } catch (_) {} }
 }
 
 // Mitspieler-Gerät
@@ -66,8 +111,10 @@ export class Client {
   async start() {
     await loadPeer();
     this.peer = new window.Peer(PEER_OPTS);
-    this.peer.on('open', () => this.connect());
-    this.peer.on('error', (e) => { this.h.status?.('off', e); if (e.type === 'peer-unavailable') this.retry(); });
+    this.peer.on('open', () => { if (FORCE_RELAY) this.startRelay(); else this.connect(); });
+    // Kommt die direkte Verbindung nicht schnell zustande, zusätzlich über den Vermittler verbinden
+    this._relayT = setTimeout(() => { if (!(this.conn && this.conn.open)) this.startRelay(); }, 7000);
+    this.peer.on('error', (e) => { if (!this.relayOn) this.h.status?.('off', e); if (e.type === 'peer-unavailable') this.retry(); else this.startRelay(); });
     this.peer.on('disconnected', () => { if (!this.closed) setTimeout(() => { try { this.peer.reconnect(); } catch (_) {} }, 2000); });
   }
   connect() {
@@ -76,11 +123,29 @@ export class Client {
     this.conn = conn;
     conn.on('open', () => { this.h.status?.('on'); conn.send({ t: 'hello', dev: this.dev, name: this.name }); });
     conn.on('data', (m) => this.h.message(m));
-    conn.on('close', () => { this.h.status?.('off'); this.retry(); });
-    conn.on('error', () => { this.h.status?.('off'); this.retry(); });
-    clearTimeout(this._open); this._open = setTimeout(() => { if (!conn.open && !this.closed) { try { conn.close(); } catch (_) {} this.h.status?.('off', { type: 'timeout' }); this.retry(); } }, 15000);
+    conn.on('close', () => { if (!this.relayOn) this.h.status?.('off'); this.retry(); });
+    conn.on('error', () => { if (!this.relayOn) this.h.status?.('off'); this.retry(); });
+    clearTimeout(this._open); this._open = setTimeout(() => { if (!conn.open && !this.closed) { try { conn.close(); } catch (_) {} if (!this.relayOn) this.h.status?.('off', { type: 'timeout' }); this.startRelay(); this.retry(); } }, 15000);
   }
-  retry() { if (this.closed) return; clearTimeout(this._t); this._t = setTimeout(() => this.connect(), 3000); }
-  send(msg) { if (this.conn && this.conn.open) { this.conn.send(msg); return true; } return false; }
-  stop() { this.closed = true; try { this.peer?.destroy(); } catch (_) {} }
+  retry() { if (this.closed) return; if (this.relayOn) return; clearTimeout(this._t); this._t = setTimeout(() => this.connect(), 3000); }
+  async startRelay() {
+    if (this.relay || this.closed) return;
+    this.h.status?.('off', { type: 'relay' });
+    try {
+      const cl = await relayConnect(); if (this.closed) { cl.end(true); return; }
+      this.relay = cl; const base = TOPIC(this.code);
+      cl.subscribe(base + '/c/' + this.dev, { qos: 1 });
+      cl.on('message', (_t, buf) => { let m; try { m = JSON.parse(buf.toString()); } catch (_) { return; } if (!this.relayOn) { this.relayOn = true; this.h.status?.('on'); } this.h.message(m); });
+      const hello = () => cl.publish(base + '/h', JSON.stringify({ dev: this.dev, m: { t: 'hello', dev: this.dev, name: this.name } }), { qos: 1 });
+      hello(); cl.on('connect', hello);
+      // falls der Gastgeber noch nicht da war: Hallo wiederholen, bis eine Antwort kommt
+      const again = setInterval(() => { if (this.relayOn || this.closed) return clearInterval(again); hello(); }, 4000);
+    } catch (e) { this.h.status?.('off', { type: 'norelay' }); }
+  }
+  send(msg) {
+    if (this.conn && this.conn.open) { this.conn.send(msg); return true; }
+    if (this.relay && this.relay.connected) { this.relay.publish(TOPIC(this.code) + '/h', JSON.stringify({ dev: this.dev, m: msg }), { qos: 1 }); return true; }
+    return false;
+  }
+  stop() { this.closed = true; clearTimeout(this._relayT); try { this.send({ t: 'bye' }); } catch (_) {} try { this.peer?.destroy(); } catch (_) {} try { this.relay?.end(); } catch (_) {} }
 }

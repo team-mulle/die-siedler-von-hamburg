@@ -27,6 +27,7 @@ html, body { margin: 0; background: transparent; }
 .dev .sub { font-family: Fell; font-size: 21px; letter-spacing: .06em; margin-bottom: 6px; color: var(--acc); }
 .dev .body { font-size: 16.5px; line-height: 1.28; }
 .dev .vp { font-family: Aleg; font-weight: 800; font-size: 60px; line-height: 1; margin-top: 4px; color: #2b1a0c; }
+.dev .spi { width: 86px; height: 86px; display: block; margin: -4px auto 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
 .dev .vpl { font-family: Fell; font-size: 25px; }
 .dev .place { font-size: 13px; font-style: italic; color: #6a5236; margin-top: 4px; }
 /* Sondertafel */
@@ -51,12 +52,12 @@ window.res = (r, name, acc) => {
 window.dev = (o) => {
   document.getElementById('stage').innerHTML = `<div class="card dev" style="--fs:${o.title.length > 13 ? 21 : o.title.length > 10 ? 24 : 27}px;--acc:${o.acc};--img:url(src/${o.img}.jpg);--pos:${o.pos || 'center'}">
     <div class="head"><span>${o.title}</span></div><div class="emb">${burg(o.acc)}</div><div class="pic"></div>
-    <div class="txt">${o.vp ? `<div class="vp">1</div><div class="vpl">Siegpunkt</div><div class="place">${o.place}</div>` : `<div class="sub">${o.sub}</div><div class="body">${o.text}</div>`}</div></div>`;
+    <div class="txt">${o.vp ? `<img class="spi" src="src/sp.png"><div class="vpl">1 Siegpunkt</div><div class="place">${o.place}</div>` : `<div class="sub">${o.sub}</div><div class="body">${o.text}</div>`}</div></div>`;
 };
 window.tile = (o) => {
   document.getElementById('stage').innerHTML = `<div class="card tile" style="--acc:${o.acc};--img:url(src/${o.img}.jpg);--pos:${o.pos || 'center'}">
     <div class="pic"></div><div class="crest">${burg(o.acc)}</div>
-    <div class="txt"><h1>${o.title}</h1><h2>2 Siegpunkte</h2><p>${o.text}</p></div>
+    <div class="txt"><h1>${o.title}</h1><h2><img src="src/sp.png" style="width:26px;height:26px;vertical-align:-6px"> <img src="src/sp.png" style="width:26px;height:26px;vertical-align:-6px"> 2 Siegpunkte</h2><p>${o.text}</p></div>
     <div class="corner" style="left:8px;top:228px"></div><div class="corner" style="right:8px;top:228px"></div><div class="corner" style="left:8px;bottom:8px"></div><div class="corner" style="right:8px;bottom:8px"></div></div>`;
 };
 window.ready = true;

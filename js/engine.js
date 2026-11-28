@@ -14,7 +14,7 @@ export const COST = {
 };
 export const COST_NAME = { road: 'Straße', settlement: 'Siedlung', city: 'Stadt', dev: 'Entwicklungskarte', landmark: 'Wahrzeichen' };
 
-export const DEV_NAME = { ritter: 'Ritter', sieg: 'Siegpunkt', erfindung: 'Erfindung', monopol: 'Monopol', strassenbau: 'Straßenbau' };
+export const DEV_NAME = { ritter: 'Pirat', sieg: 'Siegpunkt', erfindung: 'Erfindung', monopol: 'Monopol', strassenbau: 'Straßenbau' };
 export const DEV_TEXT = {
   ritter: 'Versetze die Schatzkiste. Danach nimmst du einer Person, die an diesem Feld baut, eine Rohstoffkarte weg.',
   sieg: 'Zählt 1 Siegpunkt. Bleibt geheim, bis du gewinnst.',
@@ -270,7 +270,7 @@ function updateArmy(s, i) {
   const k = s.players[i].knights;
   if (k < 3) return;
   if (s.army == null || (s.army !== i && k > s.players[s.army].knights)) {
-    s.army = i; log(s, pn(s, i) + ' hat jetzt die Größte Rittermacht.', i);
+    s.army = i; log(s, pn(s, i) + ' hat jetzt die Größte Piratenmacht.', i);
   }
 }
 
@@ -494,7 +494,7 @@ export function apply(state, actor, a) {
       if (a.card === 'ritter') {
         me.knights++; updateArmy(s, actor);
         s.pending = { robber: true, back: s.phase };
-        log(s, pn(s, actor) + ' spielt einen Ritter.', actor);
+        log(s, pn(s, actor) + ' spielt einen Piraten aus.', actor);
       } else if (a.card === 'erfindung') {
         if (!a.res || sum(a.res) !== 2) err('Wähle 2 Rohstoffe.');
         gain(s, me, a.res); log(s, pn(s, actor) + ' spielt Erfindung.', actor);

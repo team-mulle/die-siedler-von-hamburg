@@ -15,9 +15,10 @@ const LS = {
 let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
 const RES_IMG = (r) => `assets/res/${r}.jpg`;
+const VP_FOR = { settlement: 1, city: 2, landmark: 1 };
 const CARD_RES = (r) => `assets/karten/rohstoff_${r}.webp`;
 const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 + (k % 5)) : t}.webp`;
-const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_rittermacht.webp' };
+const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const DEV_ICON = { ritter: '🏴‍☠️', sieg: '🏆', erfindung: '💡', monopol: '💰', strassenbau: '🛤️' };
 const HEX_R = 545, HEX_W = 470.5;
@@ -25,10 +26,13 @@ const BOT_NAMES = ['Fiete', 'Hein', 'Jette', 'Klaas', 'Tine', 'Onno'];
 const CANVAS = { x: -1700, y: -1000, size: 11811 }; // ganzes Bild aus der Photoshop-Datei in Brett-Koordinaten
 const PIPS = (n) => (n ? 6 - Math.abs(7 - n) : 0);
 // Wahrzeichen-Figuren: Bildrechteck relativ zum Wahrzeichen-Punkt, so dass die Figur genau auf ihrem gedruckten Umriss steht
-const LM_FIG = {"flughafen": {"x": -215, "y": -216, "w": 441, "h": 374}, "fischmarkt": {"x": -227, "y": -221, "w": 458, "h": 206}, "hafen": {"x": -259, "y": -93, "w": 517, "h": 117}, "elbphilharmonie": {"x": -158, "y": -312, "w": 315, "h": 489}, "doveelbe": {"x": -233, "y": -98, "w": 465, "h": 118}, "kirchwerder": {"x": -192, "y": -259, "w": 382, "h": 361}, "museumsdorf": {"x": -193, "y": -265, "w": 386, "h": 315}, "leuchtturm": {"x": -75, "y": -286, "w": 150, "h": 323}, "galopprennbahn": {"x": -186, "y": -283, "w": 373, "h": 323}, "volksparkstadion": {"x": -224, "y": -240, "w": 447, "h": 366}, "planetarium": {"x": -153, "y": -311, "w": 312, "h": 450}, "moorguertel": {"x": -182, "y": -208, "w": 351, "h": 344}};
+// gedruckte Umrisse auf dem Brett: Mitte relativ zum Wahrzeichen-Punkt und Größe [dx, dy, w, h]
+const LM_OUT = {"flughafen": [0, -15, 450, 420], "fischmarkt": [0, -96, 480, 195], "hafen": [0, -15, 468, 120], "elbphilharmonie": [0, -24, 318, 465], "doveelbe": [0, -15, 450, 120], "kirchwerder": [0, -9, 390, 375], "museumsdorf": [0, -84, 390, 315], "leuchtturm": [0, -30, 150, 150], "galopprennbahn": [0, -114, 390, 345], "volksparkstadion": [0, -39, 450, 375], "planetarium": [0, 15, 300, 420], "moorguertel": [0, 15, 360, 360]};
+const LM_FIG = {"flughafen": {"x": -222, "y": -215, "w": 444, "h": 377}, "fischmarkt": {"x": -233, "y": -224, "w": 466, "h": 210}, "hafen": {"x": -264, "y": -94, "w": 527, "h": 119}, "elbphilharmonie": {"x": -158, "y": -401, "w": 316, "h": 576}, "doveelbe": {"x": -233, "y": -98, "w": 465, "h": 118}, "kirchwerder": {"x": -188, "y": -249, "w": 377, "h": 357}, "museumsdorf": {"x": -193, "y": -269, "w": 386, "h": 315}, "leuchtturm": {"x": -75, "y": -290, "w": 150, "h": 325}, "galopprennbahn": {"x": -189, "y": -287, "w": 379, "h": 327}, "volksparkstadion": {"x": -224, "y": -244, "w": 449, "h": 367}, "planetarium": {"x": -171, "y": -359, "w": 341, "h": 536}, "moorguertel": {"x": -183, "y": -188, "w": 366, "h": 357}};
 // Spielfeldrand: links die Lager der Spieler, rechts Kartenstapel und Wahrzeichen
-const SIDE = { lager: { x: -1350, y: 1050, w: 1550, h: 720 }, piles: { x: 8650, y: 650 }, lm: { x: 8650, y: 3150, w: 1650, h: 410 } };
+const SIDE = { lager: { x: -1400, y: 1050, w: 1130, h: 720 }, piles: { x: 8650, y: 650 }, lm: { x: 8650, y: 3150, w: 1650, h: 410 } };
 const TABLE = { x: -1500, y: -300, w: 11900, h: 9300 };
+const BG = { x: -2700, y: -1500, w: 14300, h: 11800 }; // großes Pergament unter dem Brett
 
 function toast(msg, err) {
   const t = document.createElement('div'); t.textContent = msg; if (err) t.className = 'err';
@@ -186,7 +190,7 @@ function startClient(code, name) {
       else if (m.t === 'err') toast(m.msg, true);
       else if (m.t === 'info') toast(m.msg);
     },
-    status: (s, e) => { app.net = s; if (e && e.type === 'peer-unavailable') app.netMsg = 'Gastgeber mit Code ' + code + ' nicht erreichbar, versuche erneut…'; else if (e && e.type === 'timeout') app.netMsg = 'Der Gastgeber ist gefunden, aber die Verbindung kommt nicht zustande. Ich versuche es über einen Umweg erneut… Tipp: Beide Geräte ins selbe WLAN, Gastgeber-Gerät nicht sperren.'; else app.netMsg = ''; render(); },
+    status: (s, e) => { app.net = s; if (e && e.type === 'peer-unavailable') app.netMsg = 'Gastgeber mit Code ' + code + ' nicht erreichbar, versuche erneut…'; else if (e && e.type === 'relay') app.netMsg = 'Direkte Verbindung klappt nicht, ich versuche es über einen Vermittler…'; else if (e && e.type === 'norelay') app.netMsg = 'Auch der Vermittler ist nicht erreichbar. Bitte Internetverbindung prüfen.'; else if (e && e.type === 'timeout') app.netMsg = 'Der Gastgeber ist gefunden, aber die Verbindung kommt nicht zustande. Ich versuche es über einen Umweg erneut… Tipp: Beide Geräte ins selbe WLAN, Gastgeber-Gerät nicht sperren.'; else app.netMsg = ''; render(); },
   });
   app.client.start().catch((e) => toast(e.message, true));
   render();
@@ -374,12 +378,18 @@ function buildLayout() {
         <mask id="mT" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fy)"/></mask>
         <linearGradient id="fyb" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <mask id="mB" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fyb)"/></mask>
-        <mask id="mFlash" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="14000" height="14000"><rect x="-2000" y="-2000" width="14000" height="14000" fill="#fff"/>${BOARD.vertices.filter((v) => v.kind !== 'cross').map((v) => { if (v.kind === 'settle') return `<circle cx="${v.x}" cy="${v.y - 43}" r="168" fill="#000"/><rect x="${v.x - 150}" y="${v.y + 40}" width="300" height="110" rx="30" fill="#000"/>`; const f = LM_FIG[v.landmark]; return f ? `<rect x="${v.x + f.x + 10}" y="${v.y + f.y + 10}" width="${f.w - 20}" height="${f.h - 20}" rx="40" fill="#000"/><rect x="${v.x - 230}" y="${v.y + 100}" width="460" height="130" rx="30" fill="#000"/>` : ''; }).join('')}</mask>
+        <linearGradient id="gCx" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".14" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="gCy" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".14" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <mask id="mCx" maskUnits="userSpaceOnUse" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}"><rect x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" fill="url(#gCx)"/></mask>
+        <mask id="mCy" maskUnits="userSpaceOnUse" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}"><rect x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" fill="url(#gCy)"/></mask>
+        <mask id="mFlash" maskUnits="userSpaceOnUse" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}"><image href="assets/glowmaske.png" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" preserveAspectRatio="none"/></mask>
       </defs>
       <rect x="-60000" y="-60000" width="130000" height="130000" fill="url(#perg)"/>
-      <image href="assets/brett_klein.jpg" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" preserveAspectRatio="none"/>
-      <g id="l-tiles"></g>
-      ${(() => { const F = 1500, X = CANVAS.x, Y = CANVAS.y, S = CANVAS.size; return `<rect x="${X - 2}" y="${Y}" width="${F}" height="${S}" fill="url(#perg)" mask="url(#mL)"/><rect x="${X + S - F + 2}" y="${Y}" width="${F}" height="${S}" fill="url(#perg)" mask="url(#mR)"/><rect x="${X}" y="${Y - 2}" width="${S}" height="${F}" fill="url(#perg)" mask="url(#mT)"/><rect x="${X}" y="${Y + S - F + 2}" width="${S}" height="${F}" fill="url(#perg)" mask="url(#mB)"/>`; })()}
+      <image href="assets/umgebung.jpg" x="${BG.x}" y="${BG.y}" width="${BG.w}" height="${BG.h}" preserveAspectRatio="none"/>
+      <g mask="url(#mCx)"><g mask="url(#mCy)">
+        <image href="assets/brett_klein.jpg" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" preserveAspectRatio="none"/>
+        <g id="l-tiles"></g>
+      </g></g>
       <g id="l-side"></g>
       <g id="l-chips"></g><g id="l-hexhit"></g>
       <g id="l-flash" mask="url(#mFlash)"></g><g id="l-spots"></g><g id="l-roads"></g><g id="l-pieces"></g><g id="l-targets"></g>
@@ -403,8 +413,12 @@ function setupBoard() {
   const fit = { x: Math.min(...xs) - 650, y: Math.min(...ys) - 700, w: Math.max(...xs) - Math.min(...xs) + 1300, h: Math.max(...ys) - Math.min(...ys) + 1400 };
   if (!app.ui.view) app.ui.view = { ...fit };
   const V = app.ui.view;
+  // sichtbarer Ausschnitt (das SVG zeigt bei abweichendem Seitenverhältnis mehr als die viewBox)
+  const vis = () => { const r = svg.getBoundingClientRect(); const ar = r.width && r.height ? r.width / r.height : V.w / V.h; return { w: Math.max(V.w, V.h * ar), h: Math.max(V.h, V.w / ar) }; };
   const clampV = () => {
-    const cx = Math.min(Math.max(V.x + V.w / 2, TABLE.x), TABLE.x + TABLE.w), cy = Math.min(Math.max(V.y + V.h / 2, TABLE.y), TABLE.y + TABLE.h);
+    const a = vis(); let cx = V.x + V.w / 2, cy = V.y + V.h / 2;
+    const lim = (c, half, lo, hi) => (hi - lo <= 2 * half ? (lo + hi) / 2 : Math.min(Math.max(c, lo + half), hi - half));
+    cx = lim(cx, a.w / 2, BG.x, BG.x + BG.w); cy = lim(cy, a.h / 2, BG.y, BG.y + BG.h);
     V.x = cx - V.w / 2; V.y = cy - V.h / 2;
   };
   const apply = () => { clampV(); svg.setAttribute('viewBox', `${V.x} ${V.y} ${V.w} ${V.h}`); scheduleTiles(); };
@@ -414,7 +428,7 @@ function setupBoard() {
   const zoom = (f, px, py) => {
     const r = svg.getBoundingClientRect(); if (px == null) { px = r.left + r.width / 2; py = r.top + r.height / 2; }
     const [sx, sy] = toSvg(px, py);
-    const nw = Math.min(Math.max(V.w * f, 1000), TABLE.w * 1.05); const ff = nw / V.w;
+    const a = vis(); const maxF = Math.min(BG.w / a.w, BG.h / a.h); const nw = Math.min(Math.max(V.w * f, 1000), V.w * Math.max(maxF, 1)); const ff = nw / V.w;
     V.x = sx - (sx - V.x) * ff; V.y = sy - (sy - V.y) * ff; V.w *= ff; V.h *= ff; apply();
   };
   $('#zin').onclick = () => zoom(1 / 1.35); $('#zout').onclick = () => zoom(1.35);
@@ -500,7 +514,7 @@ function onBoardTap(el) {
 }
 
 // Spielfiguren (gerenderte 3D-Figuren). Bildmitte = Fußpunkt der Figur.
-const PIECE = { settlement: 300, city: 360, road: 300 };
+const PIECE = { settlement: 300, city: 320, road: 300 };
 function roadKind(a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
   if (Math.abs(dx) < Math.abs(dy) * 0.3) return 'v';
@@ -523,7 +537,9 @@ function renderBoard() {
   const y = s.lastYield;
   // Leuchten nur im Zug des Würfelnden, beim nächsten Spieler erlischt es
   const glow = y && y.hexes && (y.turn == null || y.turn === s.turn);
-  $('#l-flash').innerHTML = glow ? y.hexes.map((id) => { const h = I.H[id]; const pts = hexPts(h, 0.95); return `<polygon class="hexglow ${id === y.robbed ? 'blocked' : ''}" points="${pts}"/><polygon class="hexpulse ${id === y.robbed ? 'blocked' : ''}" points="${pts}"/>`; }).join('') : '';
+  // Felder ohne Gebäude ringsum leuchten schwächer – dort hätte es etwas geben können
+  const busy = (h) => h.verts.some((v) => s.buildings[v]);
+  $('#l-flash').innerHTML = glow ? y.hexes.map((id) => { const h = I.H[id]; const pts = hexPts(h, 0.95); const c = id === y.robbed ? 'blocked' : busy(h) ? '' : 'weak'; return `<polygon class="hexglow ${c}" points="${pts}"/><polygon class="hexpulse ${c}" points="${pts}"/>`; }).join('') : '';
   // Straßen
   let roads = '';
   for (const [eid, o] of Object.entries(s.roads)) {
@@ -538,7 +554,7 @@ function renderBoard() {
   for (const [vid, b] of Object.entries(s.buildings)) {
     const v = I.V[vid]; const W = PIECE[b.type];
     // mittig auf dem Medaillon (Mitte 43 über der Kreuzung), das Namensband darunter bleibt frei
-    const top = b.type === 'city' ? v.y - 262 : v.y - 206;
+    const top = b.type === 'city' ? v.y - 232 : v.y - 206;
     items.push([v.y, `<image href="assets/pieces/${b.type}_${pc(b.owner)}.png" x="${v.x - W / 2}" y="${top}" width="${W}" height="${W}" data-info="${vid}"/>`]);
   }
   for (const vid of Object.keys(s.landmarks)) {
@@ -583,10 +599,10 @@ function renderSide() {
   let h = '';
   // Freie Sondertafeln oben links
   const L0 = SIDE.lager;
-  h += panel(L0.x, L0.y - 1050, L0.w, 960) + T(L0.x + 80, L0.y - 920, 'Sondertafeln', 110);
+  h += panel(L0.x, L0.y - 1050, 1550, 960) + T(L0.x + 80, L0.y - 920, 'Sondertafeln', 110);
   const slot = (k, x, holder, label) => holder == null ? tafel(k, x, L0.y - 860, 560)
     : `<rect x="${x}" y="${L0.y - 860}" width="560" height="648" rx="30" fill="none" stroke="#8b6a3e" stroke-width="6" stroke-dasharray="30 20"/>` + T(x + 280, L0.y - 580, label, 64, 'text-anchor="middle"') + T(x + 280, L0.y - 490, 'liegt bei ' + s.players[holder].name, 58, 'text-anchor="middle" opacity=".8"');
-  h += slot('longest', L0.x + 120, s.longest, 'Handelsstraße') + slot('army', L0.x + 870, s.army, 'Rittermacht');
+  h += slot('longest', L0.x + 120, s.longest, 'Handelsstraße') + slot('army', L0.x + 870, s.army, 'Piratenmacht');
   // Lager der Spieler
   s.players.forEach((p, i) => {
     const x = L0.x, y = L0.y + i * L0.h; const c = colorHex(p.color);
@@ -598,8 +614,9 @@ function renderSide() {
       h += `<image href="assets/pieces/${k === 'road' ? 'road_u' : k}_${p.color}.png" x="${px}" y="${py + (k === 'city' ? -20 : 0)}" width="${W}" height="${W}" opacity="${n ? 1 : .25}"/>`;
       h += T(px + 150, py + 380, '× ' + n, 100, 'text-anchor="middle"');
     });
-    if (s.longest === i) h += tafel('longest', x + 900, y + 60, 280);
-    if (s.army === i) h += tafel('army', x + (s.longest === i ? 1200 : 900), y + 60, 280);
+    // Sondertafeln liegen neben dem Rahmen des Spielers
+    if (s.longest === i) h += tafel('longest', x + L0.w + 40, y - 10, 250);
+    if (s.army === i) h += tafel('army', x + L0.w + 40, y - 10 + (s.longest === i ? 320 : 0), 250);
     h += '</g>';
   });
   // Kartenstapel: Rohstoffe offen, Entwicklungen verdeckt
@@ -634,8 +651,13 @@ function renderSide() {
     if (built == null) h += `<image href="assets/figuren/${v.landmark}.png" x="${cx - f.w * sc / 2}" y="${cy + 20 - f.h * sc * 0.62}" width="${f.w * sc}" height="${f.h * sc}" preserveAspectRatio="none" class="fig"/>`;
     else h += `<circle cx="${cx}" cy="${cy}" r="46" fill="${colorHex(s.players[built].color)}" stroke="#fff" stroke-width="8"/>`;
     h += T(x + 360, y + 110, (L.name.replace('Museumsdorf Volksdorf', 'Museumsdorf').replace('Leuchtturm Wittenbergen', 'Leuchtturm').replace('Kirchwerder Wiesen', 'Kirchwerder W.').replace('Hamburger Hafen', 'Hafen')), 74, 'data-fit="420"');
-    h += T(x + 360, y + 205, rewardText(L).replace('Entwicklungskarte', 'Entwicklung'), 62, 'opacity=".85" data-fit="420"');
-    h += T(x + 360, y + 300, built == null ? 'noch frei' : 'gebaut: ' + s.players[built].name, 56, `fill="${built == null ? '#6b5236' : '#8e2a1f'}"`);
+    // Belohnung als Symbole: Rohstoffkarten, Straße oder Entwicklungskarte, dazu der Siegpunkt
+    { let ix = x + 360; const card = (href) => { const t = `<image href="${href}" x="${ix}" y="${y + 135}" width="76" height="114"/>`; ix += 88; return t; };
+      if (L.reward.res) for (const r of E.RES) for (let n = 0; n < (L.reward.res[r] || 0); n++) h += card(CARD_RES(r));
+      if (L.reward.road) { h += `<image href="assets/pieces/road_u_braun.png" x="${ix - 20}" y="${y + 110}" width="150" height="150"/>`; ix += 130; }
+      if (L.reward.dev) h += card('assets/karten/rueckseite_entwicklung.png');
+      h += `<image href="assets/sp.png" x="${ix + 4}" y="${y + 144}" width="96" height="96"/>`; }
+    h += T(x + 360, y + 320, built == null ? 'noch frei' : 'gebaut: ' + s.players[built].name, 50, `fill="${built == null ? '#6b5236' : '#8e2a1f'}" data-fit="420"`);
     h += '</g>';
   });
   g.innerHTML = h;
@@ -683,8 +705,16 @@ function statusText() {
   return `${nm} ist am Zug${s.hasBuilt ? ' · Bauphase' : ''}`;
 }
 
+// Kosten und Belohnungen als kleine Kartenbilder
 function resChips(cost) {
-  return E.RES.filter((r) => cost[r]).map((r) => `<span class="rchip" style="background-image:url(${RES_IMG(r)})" title="${E.RES_NAME[r]}">${cost[r] > 1 ? `<span>${cost[r]}</span>` : ''}</span>`).join('');
+  return E.RES.filter((r) => cost[r]).map((r) => Array.from({ length: cost[r] }, () => `<span class="ccard" style="background-image:url(${CARD_RES(r)})" title="${E.RES_NAME[r]}"></span>`).join('')).join('');
+}
+function rewardIcons(L) {
+  let h = '';
+  if (L.reward.res) h += resChips(L.reward.res);
+  if (L.reward.road) h += `<span class="ricon" title="1 Straße gratis" style="background-image:url(assets/pieces/road_u_braun.png)"></span>`;
+  if (L.reward.dev) h += `<span class="ccard" title="1 Entwicklungskarte" style="background-image:url(assets/karten/rueckseite_entwicklung.png)"></span>`;
+  return h + `<span class="vpicon" title="1 Siegpunkt">+1 SP</span>`;
 }
 
 function renderGame() {
@@ -707,16 +737,17 @@ function renderGame() {
   // Spielerliste
   $('#players').innerHTML = s.players.map((p) => {
     const hc = p.res ? E.handSize(p) : p.handCount; const dc = p.dev ? p.dev.length : p.devCount;
-    const vp = E.vpPublic(s, p.i) + (p.dev && mine.includes(p.i) ? p.dev.filter((d) => d.type === 'sieg').length : 0);
+    // Siegpunktkarten zählen nur in der eigenen Ansicht mit, die anderen sollen sie nicht sehen
+    const vp = E.vpPublic(s, p.i) + (p.dev && p.i === viewer ? p.dev.filter((d) => d.type === 'sieg').length : 0);
     const devName = app.lobby.devices[p.device]?.name;
     return `<div class="pcard ${p.i === s.current ? 'cur' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span>${esc(p.name)}<span class="vp" title="Siegpunkte">${vp}</span></div>
-      <div class="stats"><span title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Ritter">⚔️ ${p.knights}</span><span title="Längste Straße">🛤️ ${E.longestRoad(s, p.i)}</span></div>
-      <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Rittermacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}</div></div>`;
+      <div class="stats"><span title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">🏴‍☠️ ${p.knights}</span><span title="Längste Straße">🛤️ ${E.longestRoad(s, p.i)}</span></div>
+      <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Piratenmacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}</div></div>`;
   }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${esc(l.t)}</div>`).join('')}</div>`;
 
   $('#players').querySelectorAll('[data-tafel]').forEach((b) => (b.onclick = () => tafelDialog(b.dataset.tafel)));
   // Baukosten
-  $('#costs').innerHTML = `<h3>Baukosten</h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${E.COST_NAME[k]}<small>${k === 'road' ? '' : k === 'city' ? '2 SP' : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : '1 SP'}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
+  $('#costs').innerHTML = `<h3>Baukosten</h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${E.COST_NAME[k]}<small>${VP_FOR[k] ? `<span class="vpicon">+${VP_FOR[k]} SP</span>` : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : ''}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
 
   // Hand
   renderHand(viewer, isCur);
@@ -726,6 +757,34 @@ function renderGame() {
   notify();
   pendingDialogs(viewer);
   handover(viewer);
+  showNewCards(viewer);
+}
+
+// Neue Karten groß zeigen und in die eigene Hand fliegen lassen:
+// gezogene Entwicklungskarten sofort, Rohstoffe, die man zwischen den eigenen Zügen bekommen hat, beim Übergeben des Geräts
+function showNewCards(viewer) {
+  const s = app.state; if (viewer == null || $('#handover')) return;
+  const P = s.players[viewer]; if (!P.res) return;
+  app.ui.seen = app.ui.seen || {}; const key = s.log[0]?.t + s.players.length;
+  const prev = app.ui.seen[viewer]; const cur = { key, res: { ...P.res }, dev: (P.dev || []).length };
+  const switched = app.ui.lastShownViewer !== viewer; app.ui.lastShownViewer = viewer; app.ui.seen[viewer] = cur;
+  if (!prev || prev.key !== key) return;
+  const cards = [];
+  if (cur.dev > prev.dev) for (const d of P.dev.slice(prev.dev)) cards.push({ img: CARD_DEV(d.type, viewer), big: true, t: E.DEV_NAME[d.type] });
+  if (switched) for (const r of E.RES) for (let n = 0; n < Math.min(6, cur.res[r] - prev.res[r]); n++) cards.push({ img: CARD_RES(r), t: E.RES_NAME[r] });
+  if (!cards.length) return;
+  document.querySelector('.newcards')?.remove();
+  const resN = cards.filter((c) => !c.big).length;
+  const title = cards.some((c) => c.big) && !resN ? `${esc(P.name)} zieht: ${cards.filter((c) => c.big).map((c) => c.t).join(', ')}` : `Neu für ${esc(P.name)}: ${cards.length} Karte${cards.length > 1 ? 'n' : ''}`;
+  document.body.insertAdjacentHTML('beforeend', `<div class="newcards"><div class="t">${title}</div><div class="row">${cards.map((c, k) => `<div class="nc ${c.big ? 'big' : ''}" style="background-image:url(${c.img});animation-delay:${k * 0.08}s"></div>`).join('')}</div></div>`);
+  const w = document.querySelector('.newcards');
+  const fly = () => {
+    if (!w.isConnected || w.classList.contains('out')) return; w.classList.add('out');
+    const t = rectOf($('#hand .cards')) || rectOf($('#hand'));
+    w.querySelectorAll('.nc').forEach((el, k) => { const r = el.getBoundingClientRect(); el.style.animation = 'none'; if (t) el.style.transform = `translate(${t.left + t.width / 2 - r.left - r.width / 2}px, ${t.top + t.height / 2 - r.top - r.height / 2}px) scale(.3)`; el.style.transition = `transform .7s cubic-bezier(.5,0,.7,1) ${k * 0.06}s, opacity .25s ${0.55 + k * 0.06}s`; el.style.opacity = '0'; });
+    setTimeout(() => w.remove(), 1300);
+  };
+  w.onclick = fly; setTimeout(fly, cards.some((c) => c.big) ? 1900 : 1500);
 }
 
 function renderHand(viewer, isCur) {
@@ -748,10 +807,12 @@ function renderHand(viewer, isCur) {
     else if (s.phase === 'main' && !pend) {
       if (s.freeRoads) A += `<button class="btn" data-a="skipfree">Freie Straße auslassen</button>`;
       else {
-        A += `<button class="btn" data-a="trade" ${s.hasBuilt ? 'disabled' : ''}>⇄ Handeln</button>`;
-        const bb = (k, lbl, ok) => `<button class="btn ${app.ui.build === k ? 'on' : ''}" data-b="${k}" ${ok ? '' : 'disabled'}>${lbl}</button>`;
+        // Ausgegraute Knöpfe bleiben antippbar und erklären, warum es gerade nicht geht
+        A += `<button class="btn ${s.hasBuilt ? 'off' : ''}" data-a="trade" ${s.hasBuilt ? `data-why="${esc(whyNot(viewer, 'trade'))}"` : ''}>⇄ Handeln</button>`;
+        const bb = (k, lbl, ok) => `<button class="btn ${app.ui.build === k ? 'on' : ''} ${ok ? '' : 'off'}" data-b="${k}" ${ok ? '' : `data-why="${esc(whyNot(viewer, k))}"`}>${lbl}</button>`;
         A += bb('road', '🛤️ Straße', L.roads.length) + bb('settlement', '🏠 Siedlung', L.settlements.length) + bb('city', '🏰 Stadt', L.cities.length) + bb('landmark', '🗼 Wahrzeichen', L.landmarks.length);
-        A += `<button class="btn" data-a="buydev" ${E.canAfford(s.players[viewer], E.COST.dev) && s.deck.length ? '' : 'disabled'}>📜 Entwicklung</button>`;
+        const devOk = E.canAfford(s.players[viewer], E.COST.dev) && s.deck.length;
+        A += `<button class="btn ${devOk ? '' : 'off'}" data-a="buydev" ${devOk ? '' : `data-why="${esc(whyNot(viewer, 'dev'))}"`}>📜 Entwicklung</button>`;
         A += `<button class="btn primary" data-a="endturn">Zug beenden ➜</button>`;
       }
     }
@@ -759,9 +820,22 @@ function renderHand(viewer, isCur) {
   }
   html += `<div class="actions">${A}</div>`;
   h.innerHTML = html;
-  h.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => handAction(b.dataset.a, viewer)));
-  h.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => { app.ui.build = app.ui.build === b.dataset.b ? null : b.dataset.b; renderGame(); }));
+  h.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => (b.dataset.why ? toast(b.dataset.why, true) : handAction(b.dataset.a, viewer))));
+  h.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => { if (b.dataset.why) return toast(b.dataset.why, true); app.ui.build = app.ui.build === b.dataset.b ? null : b.dataset.b; renderGame(); }));
   h.querySelectorAll('[data-dev]').forEach((b) => (b.onclick = () => devDialog(viewer, b.dataset.dev, !!b.dataset.neu)));
+}
+
+// Warum ist ein Knopf ausgegraut?
+function whyNot(seat, k) {
+  const s = app.state; const P = s.players[seat];
+  const miss = (cost) => E.RES.filter((r) => (P.res[r] || 0) < (cost[r] || 0)).map((r) => `${cost[r] - (P.res[r] || 0)} ${E.RES_NAME[r]}`).join(', ');
+  if (k === 'trade') return 'Nach dem Bauen darf in diesem Zug nicht mehr gehandelt werden.';
+  if (k === 'dev') return !s.deck.length ? 'Der Stapel mit Entwicklungskarten ist leer.' : 'Dir fehlt: ' + miss(E.COST.dev) + '.';
+  if (k === 'road') { if (P.left.road <= 0) return 'Du hast alle 15 Straßen verbaut.'; if (!E.canAfford(P, E.COST.road)) return 'Dir fehlt: ' + miss(E.COST.road) + '.'; return 'Es gibt keinen freien Weg, der an deine Straßen oder Gebäude anschließt.'; }
+  if (k === 'settlement') { if (P.left.settlement <= 0) return 'Alle 5 Siedlungen stehen schon auf dem Brett. Baue eine davon zur Stadt aus, dann wird eine Siedlung wieder frei.'; if (!E.canAfford(P, E.COST.settlement)) return 'Dir fehlt: ' + miss(E.COST.settlement) + '.'; return 'Kein freier Stadtteil liegt an deinen Straßen. Baue zuerst eine Straße zu einem freien Stadtteil.'; }
+  if (k === 'city') { if (P.left.city <= 0) return 'Du hast alle 4 Städte gebaut.'; if (!E.canAfford(P, E.COST.city)) return 'Dir fehlt: ' + miss(E.COST.city) + '.'; return 'Du hast keine Siedlung, die du zur Stadt ausbauen kannst.'; }
+  if (k === 'landmark') { if (!E.canAfford(P, E.COST.landmark)) return 'Dir fehlt: ' + miss(E.COST.landmark) + '.'; return 'Kein freies Wahrzeichen liegt an deinen Straßen. Baue zuerst eine Straße dorthin.'; }
+  return '';
 }
 
 function handAction(a, seat) {
@@ -814,7 +888,7 @@ function notify() {
   if (!app.ui.stealInit) { app.ui.stealInit = true; app.ui.lastSteal = s.lastSteal?.seq || 0; }
   if (app.ui.lastLog > s.log.length || app.ui.logGame !== s.log[0]?.t + s.players.length) { app.ui.lastLog = s.log.length; app.ui.logGame = s.log[0]?.t + s.players.length; }
   const fresh = s.log.slice(app.ui.lastLog); app.ui.lastLog = s.log.length;
-  for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Rittermacht|Monopol|Nicht genug/.test(l.t)) toast(l.t);
+  for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug/.test(l.t)) toast(l.t);
   const st = s.lastSteal;
   if (st && st.seq !== app.ui.lastSteal) {
     app.ui.lastSteal = st.seq;
@@ -1034,7 +1108,7 @@ function infoDialog(vid) {
     const L = E.LANDMARKS[v.landmark]; const built = s.landmarks[vid];
     const rw = L.reward.res ? E.RES.filter((r) => L.reward.res[r]).map((r) => E.RES_NAME[r]).join(' + ') : L.reward.road ? 'eine kostenlose Straße' : 'eine Entwicklungskarte';
     const m = modal(`<h2>${esc(L.name)}</h2><div class="place-info"><div class="view3d" id="v3d"><img src="assets/figuren/${v.landmark}.png" alt=""><span class="v3hint">Wird geladen…</span></div><div>
-      <p>Kosten: 2 Stahl, 1 Getreide · 1 Siegpunkt</p><p>Belohnung: <b>${rw}</b></p>
+      <p class="iconrow"><span>Kosten</span>${resChips(E.COST.landmark)}</p><p class="iconrow"><span>Belohnung</span>${rewardIcons(L)}</p>
       <p>${built != null ? `Errichtet von <b>${esc(s.players[built].name)}</b>. Alle dürfen jetzt darüber hinweg bauen.` : 'Noch nicht gebaut. Straßen enden hier, bis das Wahrzeichen steht.'}</p>
       <p>Angrenzende Felder: ${neighborText(s, vid)}</p>
       <img src="${v.img}" alt="" style="max-width:160px"></div></div>`, { kind: 'info', wide: true });
@@ -1049,7 +1123,7 @@ function hexDialog(hid) {
   const tl = towns.map((v) => { const b = s.buildings[v.id]; const nm = v.kind === 'settle' ? v.name : E.LANDMARKS[v.landmark]?.name; return `<li>${esc(nm)}${b ? ` – ${b.type === 'city' ? 'Stadt' : 'Siedlung'} von <b>${esc(s.players[b.owner].name)}</b>` : ''}</li>`; }).join('');
   const robTxt = rob ? '<p>🧰 <b>Die Schatzkiste steht auf der Zahl.</b> Solange sie hier steht, bringt dieses Feld keinen Ertrag.</p>' : '';
   if (H.type === 'wueste') {
-    modal(`<h2>🏜️ Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Ritter (Störtebeker) ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
+    modal(`<h2>🏜️ Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Pirat ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
     return;
   }
   const p = PIPS(H.number);
@@ -1100,7 +1174,7 @@ function cardsDialog() {
   modal(`<h2>🃏 Karten</h2>
     <h3>Rohstoffkarten</h3><div class="cgrid">${E.RES.map((r) => img(CARD_RES(r), E.RES_NAME[r])).join('')}</div>
     <h3>Entwicklungskarten</h3><div class="cgrid">${['ritter', 'monopol', 'erfindung', 'strassenbau'].map((t) => img(CARD_DEV(t), E.DEV_NAME[t])).join('')}${[0, 1, 2, 3, 4].map((k) => img(CARD_DEV('sieg', k), 'Siegpunkt')).join('')}</div>
-    <h3>Sondertafeln</h3><div class="cgrid tafeln">${img(TAFEL.longest, 'Längste Handelsstraße')}${img(TAFEL.army, 'Größte Rittermacht')}</div>
+    <h3>Sondertafeln</h3><div class="cgrid tafeln">${img(TAFEL.longest, 'Längste Handelsstraße')}${img(TAFEL.army, 'Größte Piratenmacht')}</div>
     <h3>Rückseiten</h3><div class="cgrid">${img('assets/karten/rueckseite_rohstoff.png', 'Rohstoff')}${img('assets/karten/rueckseite_entwicklung.png', 'Entwicklung')}</div>`, { wide: true, kind: 'cards' });
 }
 function tafelDialog(k) { modal(`<div style="text-align:center"><img src="${TAFEL[k]}" alt="" style="width:min(380px,100%)"></div>`, { kind: 'tafel' }); }
@@ -1112,24 +1186,22 @@ function storeFeedback(fb) {
   LS.set('svh-feedback', list.slice(-300));
 }
 function feedbackText(list) {
-  return list.map((f) => `[${new Date(f.at).toLocaleString('de-DE')}] ${f.vote === 'up' ? '👍 ' : f.vote === 'down' ? '👎 ' : ''}${f.kind}${f.name ? ' von ' + f.name : ''}${f.device ? ' (' + f.device + ')' : ''}\n${f.text}`).join('\n\n');
+  return list.map((f) => `[${new Date(f.at).toLocaleString('de-DE')}] ${f.kind}${f.up || f.down ? ` (👍 ${f.up || 0} · 👎 ${f.down || 0})` : ''}${f.name ? ' von ' + f.name : ''}${f.device ? ' (' + f.device + ')' : ''}\n${f.text}`).join('\n\n');
 }
 function feedbackDialog() {
   const cl = LS.get('svh-client');
   const m = modal(`<h2>💬 Feedback</h2><p>Was gefällt dir, was stört, was fehlt? Jede Idee hilft, das Spiel besser zu machen.</p>
     <div class="tabs" id="fk">${['Idee', 'Fehler', 'Regelfrage', 'Lob'].map((k, i) => `<button class="btn ${i === 0 ? 'on' : ''}" data-k="${k}">${k}</button>`).join('')}</div>
-    <div class="thumbs" id="fv"><span>Wie gefällt dir das Spiel?</span><button class="btn" data-v="up" title="Gefällt mir">👍</button><button class="btn" data-v="down" title="Gefällt mir nicht">👎</button></div>
     <textarea id="ft" rows="6" placeholder="Zum Beispiel: Beim Handeln wäre es praktisch, wenn …" style="width:100%;margin-top:8px"></textarea>
     <input id="fn" placeholder="Dein Name (freiwillig)" value="${esc(LS.get('svh-fbname', ''))}" style="width:100%;margin-top:8px">
     <p class="muted">${app.mode === 'client' ? 'Dein Feedback wird an das Gerät des Gastgebers geschickt.' : 'Das Feedback wird auf diesem Gerät gespeichert und kann unter „Gesammeltes Feedback“ gelesen und weitergeschickt werden.'}</p>
     <div class="foot"><button class="btn" id="fl">Gesammeltes Feedback</button><button class="btn primary" id="fs">Absenden</button></div>`, { kind: 'feedback' });
-  let kind = 'Idee', vote = null;
-  m.querySelectorAll('#fv [data-v]').forEach((b) => (b.onclick = () => { vote = vote === b.dataset.v ? null : b.dataset.v; m.querySelectorAll('#fv [data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === vote)); }));
+  let kind = 'Idee';
   m.querySelectorAll('#fk [data-k]').forEach((b) => (b.onclick = () => { kind = b.dataset.k; m.querySelectorAll('#fk [data-k]').forEach((x) => x.classList.toggle('on', x === b)); }));
   $('#fs', m).onclick = () => {
-    const text = $('#ft', m).value.trim(); if (text.length < 3 && !vote) return toast('Bitte gib einen Daumen oder schreib kurz, worum es geht.', true);
+    const text = $('#ft', m).value.trim(); if (text.length < 3) return toast('Bitte schreib kurz, worum es geht.', true);
     const name = $('#fn', m).value.trim().slice(0, 40); LS.set('svh-fbname', name);
-    const fb = { kind, vote, text: text.slice(0, 4000), name, state: app.state ? { phase: app.state.phase, turn: app.state.turn } : null };
+    const fb = { kind, text: text.slice(0, 4000), name, state: app.state ? { phase: app.state.phase, turn: app.state.turn } : null };
     if (app.mode === 'client' && app.client) { if (!app.client.send({ t: 'feedback', fb })) { storeFeedback(fb); toast('Keine Verbindung – auf diesem Gerät gespeichert.'); } }
     else { storeFeedback({ ...fb, device: 'dieses Gerät' }); toast('Danke für dein Feedback!'); }
     closeModal();
@@ -1137,11 +1209,20 @@ function feedbackDialog() {
   $('#fl', m).onclick = feedbackList;
 }
 function feedbackList() {
-  const list = LS.get('svh-feedback', []);
+  const list = LS.get('svh-feedback', []); const mv = LS.get('svh-fbvotes', {});
   const m = modal(`<h2>Gesammeltes Feedback (${list.length})</h2>
-    <div class="rules" style="max-height:50vh">${list.length ? list.slice().reverse().map((f) => `<div class="fbitem"><div class="muted">${esc(new Date(f.at).toLocaleString('de-DE'))} · ${f.vote === 'up' ? '👍 ' : f.vote === 'down' ? '👎 ' : ''}<b>${esc(f.kind)}</b>${f.name ? ' · ' + esc(f.name) : ''}${f.device ? ' · ' + esc(f.device) : ''}</div><div>${esc(f.text).replace(/\n/g, '<br>')}</div></div>`).join('') : '<p class="muted">Noch kein Feedback auf diesem Gerät.</p>'}</div>
+    <div class="rules" style="max-height:50vh">${list.length ? list.slice().reverse().map((f) => `<div class="fbitem"><div class="muted">${esc(new Date(f.at).toLocaleString('de-DE'))} · <b>${esc(f.kind)}</b>${f.name ? ' · ' + esc(f.name) : ''}${f.device ? ' · ' + esc(f.device) : ''}</div><div>${esc(f.text).replace(/\n/g, '<br>')}</div>
+      <div class="fbvote"><button class="btn small ${mv[f.at] === 'up' ? 'on' : ''}" data-fv="up" data-at="${esc(f.at)}" title="Finde ich auch">👍 ${f.up || 0}</button><button class="btn small ${mv[f.at] === 'down' ? 'on' : ''}" data-fv="down" data-at="${esc(f.at)}" title="Finde ich nicht">👎 ${f.down || 0}</button></div></div>`).join('') : '<p class="muted">Noch kein Feedback auf diesem Gerät.</p>'}</div>
     <div class="foot">${list.length ? '<button class="btn ghost" id="fdel">Alle löschen</button><button class="btn" id="fcopy">Kopieren</button><button class="btn primary" id="fshare">Teilen / Senden</button>' : ''}<button class="btn" data-close>Schließen</button></div>`, { kind: 'feedback', wide: true });
   const txt = 'Feedback zu „Die Siedler von Hamburg“\n\n' + feedbackText(list);
+  // Daumen hoch/runter für vorhandenes Feedback (eine Stimme pro Gerät, erneutes Tippen nimmt sie zurück)
+  m.querySelectorAll('[data-fv]').forEach((b) => (b.onclick = () => {
+    const L2 = LS.get('svh-feedback', []); const it = L2.find((f) => f.at === b.dataset.at); if (!it) return;
+    const v = LS.get('svh-fbvotes', {}); const old = v[it.at]; const nv = b.dataset.fv;
+    if (old) it[old] = Math.max(0, (it[old] || 0) - 1);
+    if (old === nv) delete v[it.at]; else { it[nv] = (it[nv] || 0) + 1; v[it.at] = nv; }
+    LS.set('svh-feedback', L2); LS.set('svh-fbvotes', v); feedbackList();
+  }));
   if ($('#fcopy', m)) $('#fcopy', m).onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('In die Zwischenablage kopiert.'); } catch (_) { toast('Kopieren nicht möglich.', true); } };
   if ($('#fshare', m)) $('#fshare', m).onclick = async () => {
     if (navigator.share) { try { await navigator.share({ title: 'Feedback Siedler von Hamburg', text: txt }); } catch (_) {} }
