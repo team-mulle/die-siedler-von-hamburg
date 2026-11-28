@@ -161,8 +161,7 @@ label.chk input { width: 22px; height: 22px; }
 .rchip.big { width: 34px; height: 34px; vertical-align: middle; }
 .nb { display: inline-flex; align-items: center; gap: 4px; background: #fff7e2; border: 1px solid var(--paper3); border-radius: 14px; padding: 2px 8px 2px 3px; margin: 2px; }
 .backs { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0; }
-.cardback { width: 70px; height: 100px; border-radius: 10px; border: 3px solid #f3e3bd; padding: 0; background: radial-gradient(circle at 50% 50%, #f3e3bd 0 22px, transparent 23px), repeating-linear-gradient(45deg, #5a2a12 0 8px, #6e3618 8px 16px); box-shadow: 0 0 0 2px var(--c), 0 4px 10px rgba(0,0,0,.35); display: grid; place-items: center; cursor: pointer; transition: transform .2s; }
-.cardback span { font-family: 'IM Fell English SC', serif; color: #5a2a12; font-size: 15px; }
+.cardback { width: 76px; height: 112px; border-radius: 9px; border: 0; padding: 0; background: url(../assets/karten/rueckseite_rohstoff.png) center / cover; box-shadow: 0 0 0 3px var(--c), 0 4px 10px rgba(0,0,0,.35); cursor: pointer; transition: transform .2s; }
 .cardback:hover { transform: translateY(-4px); }
 .cardback.picked { transform: translateY(-14px) scale(1.12); box-shadow: 0 0 0 4px var(--gold), 0 10px 20px rgba(0,0,0,.5); }
 .view3d { position: relative; width: 100%; aspect-ratio: 1; min-height: 240px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #fff6df, #d9bf8c); border: 1px solid var(--ink2); overflow: hidden; display: grid; place-items: center; touch-action: none; }
@@ -242,3 +241,7 @@ textarea { font: inherit; border-radius: 10px; border: 1px solid var(--wood); pa
   .log { display: none; }
   .cost .cn small { display: none; }
 }
+
+.mini { display: inline-block; width: 12px; height: 17px; border-radius: 2px; background: center / cover; vertical-align: -3px; margin-right: 3px; box-shadow: 0 0 0 1px #0004; }
+.mini.rk { background-image: url(../assets/karten/rueckseite_rohstoff.png); }
+.mini.ek { background-image: url(../assets/karten/rueckseite_entwicklung.png); }

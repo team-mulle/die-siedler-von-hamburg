@@ -1,0 +1,170 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Spielfiguren nach Johannes' Fotos: Stadt, Siedlung, Straße (3D-Druck-Optik mit Schichtkanten)
+import * as THREE from 'three';
+import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const S = 1024;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(S, S); renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+// deterministischer Zufall
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const noise = (x, y, z) => Math.sin(x * 1.7 + y * 0.9) * 0.5 + Math.sin(y * 2.3 - z * 1.3 + x * 0.4) * 0.3 + Math.sin(z * 3.1 + x * 2.2) * 0.2;
+
+function blob(rx, ry, k, phase = 0) {
+  const pts = [];
+  for (let i = 0; i < 72; i++) {
+    const t = (i / 72) * Math.PI * 2;
+    const r = 1 + k * (0.6 * Math.sin(2 * t + phase) + 0.4 * Math.sin(3 * t + phase * 1.7));
+    pts.push(new THREE.Vector2(Math.cos(t) * rx * r, Math.sin(t) * ry * r));
+  }
+  return pts;
+}
+// Sockel aus übereinander liegenden Schichten mit runden Kanten (wie gedruckt)
+function terraced(outline, h, n, shrink = 0.03, z0 = 0) {
+  const parts = [];
+  for (let k = 0; k < n; k++) {
+    const sc = 1 - shrink * k;
+    const sh = new THREE.Shape(outline.map((p) => p.clone().multiplyScalar(sc)));
+    const lh = h / n;
+    const g = new THREE.ExtrudeGeometry(sh, { depth: lh * 0.7, bevelEnabled: true, bevelThickness: lh * 0.15, bevelSize: lh * 0.22, bevelSegments: 2, curveSegments: 6 });
+    g.translate(0, 0, z0 + k * lh + lh * 0.15);
+    parts.push(g);
+  }
+  return parts;
+}
+const box = (w, d, h, x, y, z) => { const g = new THREE.BoxGeometry(w, d, h); g.translate(x, y, z + h / 2); return g; };
+// Satteldach, Giebel zeigt nach vorne (-y)
+function gable(w, d, h, roof, x, y, z, over = 0.35) {
+  const s = new THREE.Shape(); s.moveTo(-w / 2 - over, 0); s.lineTo(w / 2 + over, 0); s.lineTo(0, roof); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: d + over * 2, bevelEnabled: false });
+  g.rotateX(Math.PI / 2); g.translate(x, y + (d + over * 2) / 2, z + h);
+  return g;
+}
+// Fachwerk/Fensterrahmen auf der Vorderseite
+function timber(w, h, x, y, z, rows = 2, cols = 2) {
+  const P = []; const t = 0.36, dz = 0.4;
+  const fy = y - dz / 2;
+  P.push(box(w, dz, t, x, fy, z + h - t)); P.push(box(w, dz, t, x, fy, z));
+  for (let r = 1; r < rows; r++) P.push(box(w, dz, t, x, fy, z + (h * r) / rows));
+  for (let c = 0; c <= cols; c++) P.push(box(t, dz, h, x - w / 2 + (w * c) / cols, fy, z));
+  // Fensterkreuze
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const cx = x - w / 2 + (w * (c + 0.5)) / cols, cz = z + (h * r) / rows + h / rows / 2;
+    P.push(box(0.16, dz, h / rows * 0.55, cx, fy - 0.05, cz - h / rows * 0.275));
+    P.push(box(w / cols * 0.5, dz, 0.16, cx, fy - 0.05, cz - 0.08));
+  }
+  return P;
+}
+function house(w, d, h, roof, x, y, z, opt = {}) {
+  const P = [box(w, d, h, x, y, z), gable(w, d, h, roof, x, y, z)];
+  P.push(...timber(w * 0.9, h * 0.92, x, y - d / 2, z + 0.1, opt.rows || 2, opt.cols || 2));
+  // Giebelfeld: kleiner Rahmen
+  P.push(box(0.2, 0.2, roof * 0.55, x, y - d / 2 - 0.25, z + h + 0.1));
+  if (opt.chimney) P.push(box(0.9, 0.9, roof * 0.9, x + w * 0.22, y + d * 0.15, z + h + roof * 0.35));
+  // Firstkappe
+  P.push(box(0.45, d + 0.7, 0.35, x, y, z + h + roof - 0.15));
+  return P;
+}
+
+function displaceTop(g, amp, f, zmin) {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (z > zmin) p.setZ(i, z + amp * (noise(x * f, y * f, 1) + 0.6) * Math.min(1, (z - zmin) / 1.5));
+  }
+  p.needsUpdate = true;
+}
+
+function settlement() {
+  seed = 11;
+  const P = [];
+  P.push(...terraced(blob(11, 7, 0.09, 0.6), 3.6, 8, 0.03));
+  // Hügel unter den Häusern
+  P.push(...terraced(blob(4.6, 3.6, 0.1, 2), 1.6, 3, 0.07, 3.3).map((g) => g.translate(-4.8, 0.8, 0)));
+  P.push(...terraced(blob(5, 4, 0.1, 1), 1.2, 2, 0.07, 3.3).map((g) => g.translate(4.3, 1.2, 0)));
+  P.push(...house(5.4, 5.4, 5.8, 4.6, -4.8, 0.6, 4.6, { chimney: true }));
+  P.push(...house(6, 6, 6.8, 5, 4.3, 1.2, 4.3, { chimney: true }));
+  // Schuppen mit Tor
+  P.push(box(3.2, 3.6, 2.8, -0.2, -1.2, 3.4), gable(3.2, 3.6, 2.8, 2, -0.2, -1.2, 3.4, 0.25));
+  P.push(box(1.6, 0.25, 2.0, -0.2, -3.1, 3.4));
+  return P;
+}
+function city() {
+  seed = 5;
+  const P = [];
+  P.push(...terraced(blob(13, 10.5, 0.03, 0.3), 3.6, 7, 0.012));
+  // Treppe rechts vorne
+  for (let k = 0; k < 4; k++) P.push(box(3.2, 1.0, 0.45, 6.5, -8.2 + k * 0.9, 3.4 + k * 0.45));
+  // hoher Block hinten (Speicher/Kontor)
+  P.push(box(18, 6.5, 9.5, 1.5, 4.5, 3.4));
+  P.push(box(18.6, 7.1, 0.7, 1.5, 4.5, 12.7));
+  for (let k = 0; k < 9; k++) P.push(box(0.55, 0.5, 9, -7 + k * 2.1, 1.1, 3.6)); // Lisenen
+  for (let k = 0; k < 3; k++) P.push(box(17.6, 0.5, 0.4, 1.5, 1.1, 6 + k * 2.4));
+  // linker Kopfbau mit Dach
+  P.push(box(8.5, 7, 8.5, -6.8, 2.4, 3.4), gable(8.5, 7, 8.5, 3.4, -6.8, 2.4, 3.4, 0.3));
+  P.push(...timber(8, 3, -6.8, -1.1, 8.6, 1, 4));
+  // Reihe schmaler Giebelhäuser vorne
+  const xs = [-6.9, -3.2, 0.5, 4.2];
+  xs.forEach((x, i) => P.push(...house(3.5, 4.6, 6.6 + (i % 2) * 0.4, 3.4, x, -3.6, 3.4, { rows: 3, cols: 2 })));
+  return P;
+}
+function road(L) {
+  seed = 3;
+  // gewellter, leicht gebogener Wall
+  const pts = []; const n = 48, W = 3.6;
+  for (let i = 0; i <= n; i++) { const t = i / n; const x = (t - 0.5) * L; const bend = Math.sin(t * Math.PI) * 0.7; pts.push(new THREE.Vector2(x, bend + W / 2 * (1 + 0.12 * Math.sin(t * 9)))); }
+  for (let i = n; i >= 0; i--) { const t = i / n; const x = (t - 0.5) * L; const bend = Math.sin(t * Math.PI) * 0.7; pts.push(new THREE.Vector2(x, bend - W / 2 * (1 + 0.1 * Math.sin(t * 7 + 1)))); }
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 1.6, bevelEnabled: true, bevelThickness: 0.9, bevelSize: 0.8, bevelSegments: 4, curveSegments: 4, steps: 1 });
+  g.translate(0, -0.35, 0.9);
+  const t = g.toNonIndexed();
+  // Kuppen wie auf dem Foto: an den Enden höher, Mitte wellig
+  const p = t.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    if (z > 1.5) { const u = x / L + 0.5; const hump = 0.9 * Math.exp(-((u - 0.18) ** 2) / 0.01) + 0.6 * Math.exp(-((u - 0.85) ** 2) / 0.006) + 0.35 * Math.sin(u * 30); p.setZ(i, z + hump * (z - 1.5) / 1.8 + 0.2); }
+  }
+  const knobs = [];
+  for (let i = 0; i < 38; i++) {
+    const u = 0.04 + 0.92 * rnd(); const x = (u - 0.5) * L; const y = Math.sin(u * Math.PI) * 0.7 - 0.35 + (rnd() - 0.5) * 2.2;
+    const hump = 0.9 * Math.exp(-((u - 0.18) ** 2) / 0.01) + 0.6 * Math.exp(-((u - 0.85) ** 2) / 0.006) + 0.35 * Math.sin(u * 30);
+    const r = 0.7 + rnd() * 0.6;
+    const k = new THREE.IcosahedronGeometry(r, 1); k.scale(1, 1, 0.7); k.translate(x, y, 3.2 + hump * 1.05 + 0.25);
+    knobs.push(k.toNonIndexed());
+  }
+  return [t, ...knobs];
+}
+
+function shoot(obj, fixedHalf) {
+  const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = 0.55;
+  scene.add(obj);
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x6a5040, 0.9));
+  const d = new THREE.DirectionalLight(0xfff8ee, 2.6); d.position.set(-1.6, -2.4, 2.6); scene.add(d);
+  const d2 = new THREE.DirectionalLight(0xffeedd, 0.7); d2.position.set(2.5, 0.5, 1.2); scene.add(d2);
+  const el = 55 * Math.PI / 180, az = -90 * Math.PI / 180;
+  const cam = new THREE.OrthographicCamera(-fixedHalf, fixedHalf, fixedHalf, -fixedHalf, 0.1, 1000); cam.up.set(0, 0, 1);
+  cam.position.set(Math.cos(az) * Math.cos(el) * 100, Math.sin(az) * Math.cos(el) * 100, Math.sin(el) * 100); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+  renderer.render(scene, cam);
+}
+
+window.renderPiece = (kind, color, angle = 0) => {
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.0 });
+  let parts;
+  if (kind === 'settlement') parts = settlement();
+  if (kind === 'city') parts = city();
+  if (kind === 'road') { const el = 55 * Math.PI / 180; const L = 22 / Math.sqrt(Math.cos(angle) ** 2 + Math.sin(angle) ** 2 * Math.sin(el) ** 2); parts = road(L); }
+  const geo = BGU.mergeGeometries(parts.map((p) => { const q = p.index ? p.toNonIndexed() : p; if (q.attributes.uv) q.deleteAttribute('uv'); return q; }));
+  if (kind === 'road') geo.rotateZ(angle);
+  geo.computeVertexNormals();
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(geo, mat));
+  grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), new THREE.LineBasicMaterial({ color: 0x140a03, transparent: true, opacity: 0.28 })));
+  shoot(grp, { settlement: 14, city: 18, road: 13.5 }[kind]);
+};
+window.ready = true;
+</script></body></html>

@@ -458,7 +458,7 @@ function onBoardTap(el) {
 }
 
 // Spielfiguren (gerenderte 3D-Figuren). Bildmitte = Fußpunkt der Figur.
-const PIECE = { settlement: 540, city: 540, road: 440 };
+const PIECE = { settlement: 430, city: 590, road: 528 };
 function roadKind(a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
   if (Math.abs(dx) < Math.abs(dy) * 0.3) return 'v';
@@ -493,7 +493,7 @@ function renderBoard() {
   const items = [];
   for (const [vid, b] of Object.entries(s.buildings)) {
     const v = I.V[vid]; const W = PIECE[b.type];
-    items.push([v.y, `<image href="assets/pieces/${b.type}_${pc(b.owner)}.png" x="${v.x - W / 2}" y="${v.y + 42 - W / 2}" width="${W}" height="${W}" data-info="${vid}"/>`]);
+    items.push([v.y, `<image href="assets/pieces/${b.type}_${pc(b.owner)}.png" x="${v.x - W / 2}" y="${v.y - 20 - W / 2}" width="${W}" height="${W}" data-info="${vid}"/>`]);
   }
   for (const vid of Object.keys(s.landmarks)) {
     const v = I.V[vid]; const W = 470;
@@ -589,12 +589,12 @@ function renderGame() {
     const vp = E.vpPublic(s, p.i) + (p.dev && mine.includes(p.i) ? p.dev.filter((d) => d.type === 'sieg').length : 0);
     const devName = app.lobby.devices[p.device]?.name;
     return `<div class="pcard ${p.i === s.current ? 'cur' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span>${esc(p.name)}<span class="vp" title="Siegpunkte">${vp}</span></div>
-      <div class="stats"><span title="Rohstoffkarten">🂠 ${hc}</span><span title="Entwicklungskarten">📜 ${dc}</span><span title="Ausgespielte Ritter">⚔️ ${p.knights}</span><span title="Längste Straße">🛤️ ${E.longestRoad(s, p.i)}</span></div>
+      <div class="stats"><span title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Ritter">⚔️ ${p.knights}</span><span title="Längste Straße">🛤️ ${E.longestRoad(s, p.i)}</span></div>
       <div class="badges">${s.longest === p.i ? '<span class="badge">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge">Rittermacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}</div></div>`;
   }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${esc(l.t)}</div>`).join('')}</div>`;
 
   // Baukosten
-  $('#costs').innerHTML = `<h3>Baukosten</h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${E.COST_NAME[k]}<small>${k === 'road' ? '' : k === 'city' ? '2 SP' : k === 'dev' ? '' : '1 SP'}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
+  $('#costs').innerHTML = `<h3>Baukosten</h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${E.COST_NAME[k]}<small>${k === 'road' ? '' : k === 'city' ? '2 SP' : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : '1 SP'}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
 
   // Hand
   renderHand(viewer, isCur);
@@ -773,7 +773,7 @@ function stealDialog(victim) {
   }
   const n = cnt(victim); const P = s.players[victim];
   const m = modal(`<h2>Karte von ${esc(P.name)} ziehen</h2><p>Die Karten liegen verdeckt und gemischt. Tippe eine an.</p>
-    <div class="backs">${Array.from({ length: n }, (_, k) => `<button class="cardback" data-k="${k}" style="--c:${colorHex(P.color)}"><span>SvH</span></button>`).join('')}</div>
+    <div class="backs">${Array.from({ length: n }, (_, k) => `<button class="cardback" data-k="${k}" style="--c:${colorHex(P.color)}"></button>`).join('')}</div>
     ${s.pending.steal.length > 1 ? '<div class="foot"><button class="btn" id="other">Anderen Spieler wählen</button></div>' : ''}`, { noClose: true, kind: 'steal' });
   m.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { b.classList.add('picked'); setTimeout(() => { closeModal(); act(s.current, { type: 'steal', victim, pick: +b.dataset.k }); }, 350); }));
   if ($('#other', m)) $('#other', m).onclick = () => stealDialog(null);
