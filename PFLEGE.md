@@ -43,8 +43,8 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | --- | --- | --- |
 | `js/einstellungen.js` | **Alle Spielwerte:** Baukosten, Figuren, Kartenanzahl, Siegpunkte zum Gewinnen, Tausch 3:1, Handlimit, Sondertafeln, Farben, Wahrzeichen-Belohnungen | Ja, dafür ist sie da |
 | `js/texte.js` | Texte der Entwicklungskarten und „Wissenswertes“ hinter dem Info-Punkt (i) auf Karten und Tafeln | Ja |
-| `js/places.js` | Wissenswertes zu den Stadtteil-Bildern | Ja |
-| `js/rules.js` | Spielregeln im Menü und die Kurz-Einführung. Zahlen in `${...}` kommen automatisch aus `einstellungen.js` | Ja, Text schon; `${...}` stehen lassen |
+| `js/places.js` | Wissenswertes hinter dem Info-Punkt (i) an den Stadtteil-Bildern, ein Eintrag pro Stadtteil; Absätze mit `\n\n` trennen | Ja |
+| `js/rules.js` | Spielregeln im Menü und die Kurz-Einführung. Zahlen in `${...}` kommen automatisch aus `einstellungen.js`. Rohstoffe, Entwicklungskarten, Gebäude, Siegpunkte und Sondertafeln werden beim Anzeigen automatisch als Bilder dargestellt – einfach das Wort schreiben (z. B. „2 Stahl“, „Entwicklungskarte“) | Ja, Text schon; `${...}` stehen lassen |
 | `js/changelog.js` | Versionsverlauf (wird von `tools/neue_version.py` ergänzt) | Selten von Hand |
 | `js/engine.js` | Spielregeln als Programm (was ist erlaubt, wer bekommt was) | Nur mit Vorsicht |
 | `js/main.js` | Alles, was man sieht und antippt; `VERSION` steht oben | Nur mit Vorsicht |
@@ -108,9 +108,9 @@ node tools/rauchtest.cjs
 
 1. Auf github.com das Repository öffnen, dann `js/einstellungen.js` (oder `js/texte.js`, `js/places.js`, `js/rules.js`).
 2. Auf das Stift-Symbol tippen, Wert ändern.
-3. Dann `js/main.js` öffnen und oben bei `const VERSION = '1.0.16'` die letzte Zahl um eins erhöhen.
+3. Dann `js/main.js` öffnen und oben bei `const VERSION = '1.0.18'` (Beispiel, steht dort die aktuelle Nummer) die letzte Zahl um eins erhöhen.
 4. `js/changelog.js` öffnen und unter `export const CHANGELOG = [` eine Zeile einfügen, nach dem Muster der anderen:
-   `{ v: '1.0.17', d: '2026-12-01 18:30', items: ['Stadt kostet jetzt 2 Stahl'] },`
+   `{ v: '1.0.19', d: '2026-12-01 18:30', items: ['Stadt kostet jetzt 2 Stahl'] },`
 5. Jeweils unten „Commit changes“. Die Prüfung erzeugt den Offline-Speicher dann selbst neu.
 6. 3–5 Minuten warten, App schließen und neu öffnen. Sie holt sich die neue Version selbst.
 
