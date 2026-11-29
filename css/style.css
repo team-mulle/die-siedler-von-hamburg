@@ -462,3 +462,7 @@ body .flycard { z-index: 400; }
 /* iPhone-Web-App: Seite füllt den ganzen Bildschirm, kein heller Streifen unter der Leiste */
 html { background: #2f1c0e; }
 body { position: fixed; inset: 0; height: auto; }
+/* 1.0.15: Infopunkt am Siedlungsbild */
+.icard.pl > img { box-shadow: none; border-radius: 12px; }
+.icard.pl .idot { right: 8px; top: 8px; }
+@media (max-width: 900px), (orientation: portrait) { .icard.pl { max-width: 220px; margin: 0 auto; } .icard.pl > img { max-width: none; } }

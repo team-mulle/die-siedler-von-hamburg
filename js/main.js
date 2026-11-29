@@ -4,6 +4,7 @@ import { RULES_HTML, TUTORIAL } from './rules.js';
 import { Host, Client, randomCode } from './net.js';
 import { botAct, botFallback } from './bot.js';
 import { CHANGELOG } from './changelog.js';
+import { PLACE_INFO } from './places.js';
 
 // ---------- Hilfen ----------
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -22,7 +23,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.14';
+const VERSION = '1.0.15';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -1393,7 +1394,7 @@ function infoDialog(vid) {
   const s = app.state; const v = E.idx(s).V[vid];
   if (v.kind === 'settle') {
     const b = s.buildings[vid];
-    modal(`<h2>${esc(v.name)}</h2><div class="place-info"><img src="${v.img}" alt=""><div><p style="font-size:20px"><b>${esc(v.bild)}</b></p>
+    modal(`<h2>${esc(v.name)}</h2><div class="place-info"><span class="icard pl"><img src="${v.img}" alt="">${infoDot('pl:' + v.name)}</span><div><p style="font-size:20px"><b>${esc(v.bild)}</b></p>
       <p>${b ? `${b.type === 'city' ? 'Stadt' : 'Siedlung'} von <b>${esc(s.players[b.owner].name)}</b>` : 'Noch frei.'}</p>
       <p>Angrenzende Felder:</p><p>${neighborText(s, vid)}</p></div></div>`, { kind: 'info' });
   } else {
@@ -1474,13 +1475,14 @@ const CARD_INFO = {
   longest: { t: 'Hamburg, Stadt des Handels', x: 'Hamburg wurde durch den Handel groß. Im Mittelalter war es eine wichtige Stadt der Hanse, eines Bundes von Kaufmannsstädten an Nord- und Ostsee. Über einen Landweg nach Lübeck kamen Waren von der Nordsee zur Ostsee, ohne dass Schiffe um ganz Dänemark segeln mussten. Auf solchen Straßen zogen Fuhrwerke mit Fässern, Kisten und Säcken. Bis heute nennt sich Hamburg „Tor zur Welt“, und sein Hafen ist der größte Deutschlands.' },
   army: { t: 'Die Vitalienbrüder', x: 'Die Vitalienbrüder waren eine Gruppe von Seeräubern um 1400. Ihr Name kommt von „Viktualien“, also Lebensmitteln: Zuerst versorgten sie die belagerte Stadt Stockholm mit Nahrung, später kaperten sie auf eigene Rechnung Handelsschiffe. Ihre bekanntesten Anführer waren Klaus Störtebeker und Gödeke Michels. Die Hanse und vor allem Hamburg schickten Kriegsschiffe gegen sie. 1401 wurden die Anführer gefangen und in Hamburg hingerichtet.' },
 };
+for (const [k, v] of Object.entries(PLACE_INFO)) CARD_INFO['pl:' + k] = v;
 function infoKey(type, k) { return type === 'sieg' ? 'sieg' + (1 + (k % 5)) : type; }
-function infoDot(key) { return CARD_INFO[key] ? `<button class="idot" data-info="${key}" title="Wissenswertes" aria-label="Wissenswertes">i</button>` : ''; }
+function infoDot(key) { return CARD_INFO[key] ? `<button class="idot" data-info="${esc(key)}" title="Wissenswertes" aria-label="Wissenswertes">i</button>` : ''; }
 function cardWithInfo(src, key, cls = '') { return `<span class="icard ${cls} ${key === 'longest' || key === 'army' ? 'tf' : ''}"><img src="${src}" alt="" loading="lazy">${infoDot(key)}</span>`; }
 function infoPop(key) {
   const I = CARD_INFO[key]; if (!I) return;
   document.querySelector('.infopop')?.remove();
-  document.body.insertAdjacentHTML('beforeend', `<div class="infopop"><div class="ipbox"><h3><span class="idot static">i</span>${esc(I.t)}</h3><p>${esc(I.x)}</p><button class="btn primary">OK</button></div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="infopop"><div class="ipbox"><h3><span class="idot static">i</span>${esc(I.t)}</h3>${I.x.split(/\n\n/).map((q) => `<p>${esc(q)}</p>`).join('')}<button class="btn primary">OK</button></div></div>`);
   const w = document.querySelector('.infopop');
   w.querySelector('button').onclick = () => w.remove(); w.onclick = (e) => { if (e.target === w) w.remove(); };
 }
@@ -1644,4 +1646,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 }
 render();
-window.__app = app; app.__testAct = (seat, a) => act(seat, a); app.__render = () => render(); // für Tests
+window.__app = app; app.__testAct = (seat, a) => act(seat, a); app.__render = () => render(); app.__info = (v) => infoDialog(v); // für Tests

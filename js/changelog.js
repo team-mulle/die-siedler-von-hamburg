@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.15', d: '2026-11-29 22:10', items: ['Info-Punkt am Bild jeder Siedlung mit Wissenswertem zum Motiv', 'Eigene Texte für Achternfelde, Richeystraße, Alpenrosenweg und Holthusenbad'] },
   { v: '1.0.14', d: '2026-11-29 20:14', items: ['Endwertung nach Platzierung sortiert, mit Platz vor dem Namen', 'Startaufstellung: Siedlung und Straße erst vormerken, dann bestätigen oder anders wählen', 'Bau-Hinweis verschwindet nach dem Bauen', 'Symbol der Entwicklungskarte in den Baukosten wieder da', 'Auf den Boberger Dünen wird nicht mehr geraubt, Dünen-Regeln in den Spielregeln', 'Kein heller Streifen mehr unten in der iPhone-Web-App'] },
   { v: '1.0.13', d: '2026-11-29 19:04', items: ['Feedback kommt jetzt per E-Mail beim Entwickler an und bleibt zusätzlich auf dem Gerät gespeichert'] },
   { v: '1.0.12', d: '2026-11-29 17:39', items: ['Versionsverlauf hinter dem Info-Zeichen neben der Versionsnummer', 'Feedback per E-Mail vorbereitet', 'Schatzkiste in kräftigerer Farbe, das Leuchten um ihr Feld in derselben Farbe'] },
