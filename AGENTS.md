@@ -42,3 +42,5 @@ Fehlermeldungen der App landen in `FEHLER` (localStorage `svh-fehler`, letzte 10
 
 `window.__app` ist der App-Zustand; `__app.__testAct(seat, action)` führt eine Aktion aus, `__app.__render()` zeichnet neu.
 Beispiele für Browser-Tests: `tools/rauchtest.cjs`, ältere in `tools/uitest*.cjs`.
+
+Fehler und Ideen sammelt der Besitzer als GitHub-Issues (Vorlagen in `.github/ISSUE_TEMPLATE/`). Bei Commits, die ein Issue erledigen, `fixes #<Nummer>` in die Beschreibung schreiben.
