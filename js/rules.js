@@ -74,10 +74,8 @@ ${Object.values(LANDMARKS).map((L) => `<tr><td>${L.name}</td><td>${belohnung(L.r
 <b>Siegpunkt:</b> Bleibt geheim und zählt 1 Punkt. Aufgedeckt wird beim Sieg.</p>
 
 <h3>Die 7 und die Schatzkiste</h3>
-<p>Bei einer 7 gibt es keine Erträge. Wer mehr als ${HANDLIMIT} Karten hat, gibt die Hälfte ab (abgerundet, z.B. 4 von 9). Dann versetzt der Spieler die Schatzkiste auf ein anderes Feld und raubt einem Mitspieler an diesem Feld eine Karte. Solange die Schatzkiste auf einem Feld steht, bringt es keine Erträge.</p>
-
-<h3>Die Schatzkiste auf den Boberger Dünen</h3>
 <p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Hier startet die Schatzkiste.</p>
+<p><b>Bei einer 7</b> gibt es keine Erträge. Wer mehr als ${HANDLIMIT} Karten hat, gibt die Hälfte ab (abgerundet, z.B. 4 von 9). Dann versetzt der Spieler die Schatzkiste auf ein anderes Feld und raubt einem Mitspieler an diesem Feld eine Karte. Solange die Schatzkiste auf einem Feld steht, bringt es keine Erträge.</p>
 <p><b>Zurück auf die Dünen:</b> Wer die Schatzkiste von einem Rohstofffeld zurück auf die Boberger Dünen stellt, nimmt sich 1 Rohstoff dieses Feldes aus dem Vorrat (solange dort noch Karten liegen).</p>
 <p><b>Kein Raub auf den Dünen:</b> Steht die Schatzkiste auf den Dünen, darf man den Siedlungen dort (z.B. Lohbrügge) keine Karte wegnehmen.</p>
 

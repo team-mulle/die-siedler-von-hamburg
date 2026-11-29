@@ -466,3 +466,9 @@ body { position: fixed; inset: 0; height: auto; }
 .icard.pl > img { box-shadow: none; border-radius: 12px; }
 .icard.pl .idot { right: 8px; top: 8px; }
 @media (max-width: 900px), (orientation: portrait) { .icard.pl { max-width: 220px; margin: 0 auto; } .icard.pl > img { max-width: none; } }
+/* 1.0.17: Als App vom Home-Bildschirm war der sichtbare Bereich um die Höhe der Statusleiste zu kurz,
+   unten blieb ein leerer Streifen. In der App-Ansicht deshalb die volle Bildschirmhöhe nehmen. */
+@media (display-mode: standalone) {
+  html, body { height: 100vh; }
+  body { bottom: auto; }
+}

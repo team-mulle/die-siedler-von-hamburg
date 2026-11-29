@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.17', d: '2026-11-29 23:26', items: ["Handelsfenster zeigt nach dem Tausch sofort die neuen Kartenzahlen", "Als App am Handy kein leerer Streifen mehr unten", "Regeln: alles zur Schatzkiste in einem Abschnitt", "Neue und korrigierte Texte zu Schulterblatt, Viscompark, Richeystraße und Achternfelde"] },
   { v: '1.0.16', d: '2026-11-29 22:23', items: ["Versteckter Entwicklermodus zum Testen (5-mal auf die Versionsnummer tippen)", "Alle Spielwerte stehen jetzt in einer Einstellungsdatei, Regeln und Hinweise passen sich automatisch an", "Pflege-Handbuch und automatische Prüfung vor jeder Veröffentlichung"] },
   { v: '1.0.15', d: '2026-11-29 22:10', items: ['Info-Punkt am Bild jeder Siedlung mit Wissenswertem zum Motiv', 'Eigene Texte für Achternfelde, Richeystraße, Alpenrosenweg und Holthusenbad'] },
   { v: '1.0.14', d: '2026-11-29 20:14', items: ['Endwertung nach Platzierung sortiert, mit Platz vor dem Namen', 'Startaufstellung: Siedlung und Straße erst vormerken, dann bestätigen oder anders wählen', 'Bau-Hinweis verschwindet nach dem Bauen', 'Symbol der Entwicklungskarte in den Baukosten wieder da', 'Auf den Boberger Dünen wird nicht mehr geraubt, Dünen-Regeln in den Spielregeln', 'Kein heller Streifen mehr unten in der iPhone-Web-App'] },

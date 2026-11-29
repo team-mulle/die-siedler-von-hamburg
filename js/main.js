@@ -24,7 +24,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.16';
+const VERSION = '1.0.17';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -254,6 +254,7 @@ function render() {
   if (!app.mode) return renderStart();
   if (!app.state) return renderLobby();
   renderGame();
+  if (tradeRefresh && $('#modal-root')?.dataset.kind === 'trade' && $('#modal-root .modal')) tradeRefresh();
 }
 
 function renderStart() {
@@ -1336,9 +1337,9 @@ function stealDialog(victim) {
 }
 
 function tradeDialog(seat) {
-  const s = app.state; const P = s.players[seat];
   const m = modal(`<h2>Handeln</h2><div class="tabs"><button class="btn on" data-tab="bank">Vorrat ${E.VORRAT_TAUSCH}:1</button><button class="btn" data-tab="p">Mitspieler</button></div><div id="tb"></div>`, { kind: 'trade' });
   const show = (tab) => {
+    const s = app.state; const P = s.players[seat]; // immer den aktuellen Stand lesen (nach einem Tausch neu)
     m.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
     const tb = $('#tb', m);
     if (tab === 'bank') {
@@ -1350,7 +1351,7 @@ function tradeDialog(seat) {
       if (!E.RES.some((r) => P.res[r] >= E.VORRAT_TAUSCH)) tb.insertAdjacentHTML('afterbegin', `<p class="muted">Du hast von keinem Rohstoff ${E.VORRAT_TAUSCH} Karten.</p>`);
       tb.querySelectorAll('#g [data-r]').forEach((b) => (b.onclick = () => { const r = b.dataset.r; if (P.res[r] < E.VORRAT_TAUSCH) return toast(`Für den Tausch mit dem Vorrat brauchst du ${E.VORRAT_TAUSCH} ${E.RES_NAME[r]}, du hast ${P.res[r] || 'keins'}.`, true); give = r; upd(); }));
       tb.querySelectorAll('#r [data-r]').forEach((b) => (b.onclick = () => { const r = b.dataset.r; if (!s.bank[r]) return toast(`Im Vorrat ist kein ${E.RES_NAME[r]} mehr.`, true); if (r === give) return toast('Du kannst nicht denselben Rohstoff zurücktauschen.', true); get = r; upd(); }));
-      $('#go', tb).onclick = () => { act(seat, { type: 'bank', give, get }); setTimeout(() => show('bank'), 150); };
+      $('#go', tb).onclick = () => { const sig = () => JSON.stringify([app.state.players[seat].res, app.state.bank]); let last = sig(); tradeRefresh = null; act(seat, { type: 'bank', give, get }); tradeRefresh = () => { if (sig() !== last) { last = sig(); show('bank'); } }; setTimeout(() => tradeRefresh?.(), 150); };
     } else {
       tb.innerHTML = `<h3>Ich gebe</h3><div id="g"></div><h3 style="margin-top:10px">Ich möchte</h3><div id="r"></div>
         <div class="row" style="margin-top:10px">An: <select id="to"><option value="">alle</option>${s.players.filter((p) => p.i !== seat).map((p) => `<option value="${p.i}">${esc(p.name)}</option>`).join('')}</select></div>
@@ -1361,8 +1362,11 @@ function tradeDialog(seat) {
     }
   };
   m.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => show(b.dataset.tab)));
+  tradeRefresh = null;
   show('bank');
 }
+// Nach einem Vorrat-Tausch zeigt das offene Handelsfenster die neuen Kartenzahlen, auch wenn der Stand erst über das Netz kommt.
+let tradeRefresh = null;
 
 function devDialog(seat, type, neu) {
   const s = app.state; const isCur = seat === s.current;
@@ -1715,3 +1719,15 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 render();
 window.__app = app; app.__testAct = (seat, a) => act(seat, a); app.__render = () => render(); app.__info = (v) => infoDialog(v); // für Tests
+
+// 1.0.17: iPhone/iPad als App vom Home-Bildschirm: falls der Browser eine zu kleine Höhe meldet,
+// die volle Bildschirmhöhe nehmen, damit unten kein leerer Streifen bleibt.
+function fitStandalone() {
+  if (!navigator.standalone) return;
+  const portrait = matchMedia('(orientation: portrait)').matches;
+  const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  const b = document.body;
+  b.style.height = window.innerHeight < full ? full + 'px' : '';
+  if (window.innerHeight < full) { b.style.bottom = 'auto'; document.documentElement.style.height = full + 'px'; }
+}
+fitStandalone(); addEventListener('resize', fitStandalone); addEventListener('orientationchange', () => setTimeout(fitStandalone, 300));
