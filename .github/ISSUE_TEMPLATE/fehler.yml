@@ -1,0 +1,32 @@
+name: Fehler
+description: Etwas im Spiel funktioniert nicht richtig
+title: "Fehler: "
+labels: ["Fehler"]
+body:
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert?
+      description: Kurz beschreiben, was du gemacht hast und was dann schiefging.
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Was hättest du erwartet?
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Steht unten auf dem Startbildschirm, z. B. 1.0.19
+  - type: input
+    id: geraet
+    attributes:
+      label: Gerät
+      description: z. B. iPad, iPhone, Mac – und wie viele Geräte im Spiel waren
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Aus der Feedback-Mail (falls vorhanden)
+      description: Fehlermeldungen oder Spielstand aus der Mail hier einfügen. Damit lässt sich der Fehler im Entwicklermodus nachstellen.
+      render: text

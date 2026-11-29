@@ -156,6 +156,17 @@ im Zweifel GitHub Desktop nehmen.
 - **Einfach:** neues Bild mit genau gleichem Namen und gleicher Größe in `assets/…` ablegen, dann Ablauf B.
 - **Kartenbilder neu erzeugen:** siehe `tools/karten/LIESMICH.md`.
 
+### F. Fehler und Ideen sammeln (Merkliste auf GitHub)
+
+Damit nichts verloren geht, sammelst du Fehler und Ideen als „Issues“ im Repository. Das ist eine kostenlose To-do-Liste direkt neben dem Code.
+
+1. Auf github.com das Repository öffnen, Reiter „Issues“, dann „New issue“.
+2. Vorlage „Fehler“ oder „Idee“ wählen und ausfüllen. Bei Fehlern die Felder aus der Feedback-Mail mit hineinkopieren.
+3. Wenn du die Änderung machst, schreibe in die Commit-Beschreibung `fixes #12` (mit der Nummer des Issues; GitHub versteht dafür nur englische Wörter wie fixes oder closes). Dann schließt GitHub das Issue von selbst.
+4. Einer KI kannst du einfach den Text des Issues mitgeben, zusammen mit `AGENTS.md`.
+
+Die Vorlagen liegen in `.github/ISSUE_TEMPLATE/` und lassen sich dort anpassen.
+
 ---
 
 ## 7. Der Entwicklermodus

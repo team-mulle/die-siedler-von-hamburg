@@ -1,0 +1,16 @@
+name: Idee
+description: Ein Vorschlag, wie das Spiel besser wird
+title: "Idee: "
+labels: ["Idee"]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Was ist die Idee?
+    validations:
+      required: true
+  - type: textarea
+    id: warum
+    attributes:
+      label: Warum wäre das besser?
+      description: Wem hilft es, was macht es einfacher oder schöner?
