@@ -1,60 +1,18 @@
 // Spiellogik "Die Siedler von Hamburg" – reine Funktionen, kein DOM.
 // Der Host wendet Aktionen an und verteilt den Zustand an alle Geräte.
 
+import { COST, LIMITS, BANK_PER_RES, ENTWICKLUNGSKARTEN, ZIEL, VORRAT_TAUSCH, HANDLIMIT, HANDELSSTRASSE_MIN, PIRATENMACHT_MIN, TAFEL_PUNKTE, MAX_PLAYERS, SBP_FROM, COLORS, LANDMARKS } from './einstellungen.js';
+export { COST, LIMITS, BANK_PER_RES, ENTWICKLUNGSKARTEN, ZIEL, VORRAT_TAUSCH, HANDLIMIT, HANDELSSTRASSE_MIN, PIRATENMACHT_MIN, TAFEL_PUNKTE, MAX_PLAYERS, SBP_FROM, COLORS, LANDMARKS };
+
 export const RES = ['holz', 'lehm', 'wolle', 'getreide', 'stahl'];
 export const RES_NAME = { holz: 'Holz', lehm: 'Lehm', wolle: 'Wolle', getreide: 'Getreide', stahl: 'Stahl' };
 export const HEX_NAME = { holz: 'Holz', lehm: 'Lehm', wolle: 'Wolle', getreide: 'Getreide', stahl: 'Stahl', wueste: 'Boberger Dünen' };
 
-export const COST = {
-  road: { holz: 1, lehm: 1 },
-  settlement: { holz: 1, lehm: 1, wolle: 1, getreide: 1 },
-  city: { stahl: 3, getreide: 2 },
-  dev: { getreide: 1, wolle: 1, stahl: 1 },
-  landmark: { stahl: 2, getreide: 1 },
-};
 export const COST_NAME = { road: 'Straße', settlement: 'Siedlung', city: 'Stadt', dev: 'Entwicklungskarte', landmark: 'Wahrzeichen' };
 
-export const DEV_NAME = { ritter: 'Pirat', sieg: 'Siegpunkt', erfindung: 'Erfindung', monopol: 'Monopol', strassenbau: 'Straßenbau' };
-export const DEV_TEXT = {
-  ritter: 'Versetze die Schatzkiste. Danach nimmst du einer Person, die an diesem Feld eine Siedlung oder Stadt hat, eine Rohstoffkarte weg.',
-  sieg: 'Zählt 1 Siegpunkt. Bleibt geheim, bis du gewinnst.',
-  erfindung: 'Nimm dir 2 Rohstoffkarten deiner Wahl aus dem Vorrat.',
-  monopol: 'Bestimme einen Rohstoff. Alle Mitspieler geben dir alle Karten dieses Rohstoffs.',
-  strassenbau: 'Baue sofort 2 Straßen kostenlos.',
-};
+export { DEV_NAME, DEV_TEXT } from './texte.js';
 
-// Belohnungen der Wahrzeichen laut Spielregel. "Erz" in der Regel = Stahl.
-export const LANDMARKS = {
-  flughafen: { name: 'Flughafen', reward: { res: { wolle: 1, lehm: 1 } }, img: 'flugzeug' },
-  planetarium: { name: 'Planetarium', reward: { res: { stahl: 1, lehm: 1 } }, img: 'planetarium' },
-  museumsdorf: { name: 'Museumsdorf Volksdorf', reward: { dev: 1 }, img: 'museumsdorf' },
-  volksparkstadion: { name: 'Volksparkstadion', reward: { res: { holz: 1, getreide: 1 } }, img: 'volksparkstadion' },
-  leuchtturm: { name: 'Leuchtturm Wittenbergen', reward: { res: { lehm: 1, getreide: 1 } }, img: 'leuchtturm' },
-  fischmarkt: { name: 'Fischmarkt', reward: { road: 1 }, img: 'fischauktionshalle' },
-  galopprennbahn: { name: 'Galopprennbahn', reward: { res: { holz: 1, wolle: 1 } }, img: 'hufeisen' },
-  elbphilharmonie: { name: 'Elbphilharmonie', reward: { road: 1 }, img: 'elbphilharmonie' },
-  hafen: { name: 'Hamburger Hafen', reward: { res: { holz: 1, getreide: 1 } }, img: 'containerschiff' },
-  doveelbe: { name: 'Dove-Elbe', reward: { road: 1 }, img: 'kanu' },
-  moorguertel: { name: 'Moorgürtel', reward: { dev: 1 }, img: 'baumstumpf' },
-  kirchwerder: { name: 'Kirchwerder Wiesen', reward: { dev: 2 }, img: 'vogelnest' },
-};
-
-export const COLORS = [
-  { id: 'rot', name: 'Rot', hex: '#b3261e' },
-  { id: 'blau', name: 'Blau', hex: '#1f4e9c' },
-  { id: 'weiss', name: 'Weiß', hex: '#f2efe6' },
-  { id: 'orange', name: 'Orange', hex: '#e07a12' },
-  { id: 'gruen', name: 'Grün', hex: '#2e7d32' },
-  { id: 'braun', name: 'Braun', hex: '#6d4c2f' },
-  { id: 'lila', name: 'Lila', hex: '#6a3d9a' },
-  { id: 'tuerkis', name: 'Türkis', hex: '#138d90' },
-];
-export const MAX_PLAYERS = 8;
-// Sonderbauphase: nach jedem Zug dürfen alle anderen der Reihe nach bauen (ab so vielen Personen)
-export const SBP_FROM = 6;
-
-export const LIMITS = { road: 15, settlement: 5, city: 4 };
-export const BANK_PER_RES = 24;
+// Alle Spielwerte (Kosten, Karten, Ziele, Wahrzeichen, Farben) stehen in einstellungen.js.
 
 // ---------- Hilfen ----------
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -68,7 +26,7 @@ function gain(s, p, res) { for (const k of RES) { const n = Math.min(res[k] || 0
 function shuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const d6 = () => 1 + Math.floor(Math.random() * 6);
 
-export function targetVP(n) { return n <= 3 ? 12 : 10; }
+export function targetVP(n) { return n <= ZIEL.wenigeSpieler ? ZIEL.punkteWenige : ZIEL.punkteViele; }
 
 // ---------- Brett-Index ----------
 // board: { hexes:[{id,type,number,verts:[vid*6]}], vertices:[{id,x,y,kind:'cross'|'settle'|'landmark',name?,image?,landmark?}], edges:[{id,a,b}] }
@@ -89,9 +47,7 @@ export function idx(s) { let i = _idxCache.get(s.board); if (!i) { i = indexBoar
 export function newGame(board, players, opts = {}) {
   const rnd = Math.random;
   const deck = [];
-  for (let i = 0; i < 20; i++) deck.push('ritter');
-  for (let i = 0; i < 5; i++) deck.push('sieg');
-  for (let i = 0; i < 3; i++) deck.push('erfindung', 'monopol', 'strassenbau');
+  for (const [typ, n] of Object.entries(ENTWICKLUNGSKARTEN)) for (let i = 0; i < n; i++) deck.push(typ);
   shuffle(deck, rnd);
   if (opts.randomNumbers) board = shuffleNumbers(board, rnd);
   const desert = board.hexes.find((h) => h.type === 'wueste');
@@ -165,8 +121,8 @@ export function vpPublic(s, i) {
   let vp = 0;
   for (const b of Object.values(s.buildings)) if (b.owner === i) vp += b.type === 'city' ? 2 : 1;
   vp += s.players[i].landmarks;
-  if (s.longest === i) vp += 2;
-  if (s.army === i) vp += 2;
+  if (s.longest === i) vp += TAFEL_PUNKTE;
+  if (s.army === i) vp += TAFEL_PUNKTE;
   return vp;
 }
 export function vpTotal(s, i) { return vpPublic(s, i) + s.players[i].dev.filter((d) => d.type === 'sieg').length; }
@@ -263,7 +219,7 @@ function updateLongest(s) {
   const holder = s.longest;
   const holderLen = holder != null ? lens[holder] : 0;
   let max = Math.max(...lens);
-  if (max < 5) { if (holder != null) log(s, pn(s, holder) + ' verliert die Längste Handelsstraße.'); s.longest = null; s.longestLen = 0; return; }
+  if (max < HANDELSSTRASSE_MIN) { if (holder != null) log(s, pn(s, holder) + ' verliert die Längste Handelsstraße.'); s.longest = null; s.longestLen = 0; return; }
   if (holder != null && holderLen === max) { s.longestLen = max; return; }
   const cands = lens.map((l, k) => (l === max ? k : -1)).filter((k) => k >= 0);
   if (cands.length === 1) {
@@ -275,7 +231,7 @@ function updateLongest(s) {
 }
 function updateArmy(s, i) {
   const k = s.players[i].knights;
-  if (k < 3) return;
+  if (k < PIRATENMACHT_MIN) return;
   if (s.army == null || (s.army !== i && k > s.players[s.army].knights)) {
     s.army = i; log(s, pn(s, i) + ' hat jetzt die Größte Piratenmacht.', i);
   }
@@ -417,7 +373,7 @@ export function apply(state, actor, a) {
       if (t === 7) {
         s.lastYield = { roll: 7, seq: ++s.seq, hexes: [], want: null, turn: s.turn };
         const dis = {};
-        for (const p of s.players) { const n = handSize(p); if (n > 7) dis[p.i] = Math.floor(n / 2); }
+        for (const p of s.players) { const n = handSize(p); if (n > HANDLIMIT) dis[p.i] = Math.floor(n / 2); }
         s.pending = { robber: true };
         if (Object.keys(dis).length) { s.pending.discard = dis; log(s, 'Eine 7! ' + Object.keys(dis).map((k) => pn(s, +k) + ' gibt ' + dis[k] + ' ab').join(', ') + '.'); }
         else log(s, 'Eine 7! Versetze die Schatzkiste.');
@@ -461,10 +417,10 @@ export function apply(state, actor, a) {
       if (s.phase !== 'main' || !isCur || s.pending) err('Gerade nicht möglich.');
       if (s.hasBuilt) err('Nach dem Bauen darf nicht mehr gehandelt werden.');
       if (!RES.includes(a.give) || !RES.includes(a.get) || a.give === a.get) err('Ungültig');
-      if (me.res[a.give] < 3) err('Du brauchst 3 gleiche Karten.');
+      if (me.res[a.give] < VORRAT_TAUSCH) err('Du brauchst ' + VORRAT_TAUSCH + ' gleiche Karten.');
       if (s.bank[a.get] < 1) err('Vorrat leer.');
-      me.res[a.give] -= 3; s.bank[a.give] += 3; me.res[a.get]++; s.bank[a.get]--;
-      log(s, pn(s, actor) + ' tauscht 3 ' + RES_NAME[a.give] + ' gegen 1 ' + RES_NAME[a.get] + ' (Vorrat).', actor);
+      me.res[a.give] -= VORRAT_TAUSCH; s.bank[a.give] += VORRAT_TAUSCH; me.res[a.get]++; s.bank[a.get]--;
+      log(s, pn(s, actor) + ' tauscht ' + VORRAT_TAUSCH + ' ' + RES_NAME[a.give] + ' gegen 1 ' + RES_NAME[a.get] + ' (Vorrat).', actor);
       break;
     }
     case 'offer': { // nur der aktive Spieler bietet an

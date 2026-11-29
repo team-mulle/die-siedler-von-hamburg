@@ -86,7 +86,7 @@ function tradeFor(P, cost) {
   const need = E.RES.filter((k) => (P.res[k] || 0) < (cost[k] || 0));
   if (!need.length) return null;
   const missing = need.reduce((a, k) => a + cost[k] - P.res[k], 0);
-  const spare = E.RES.map((k) => [k, Math.floor(Math.max(0, P.res[k] - (cost[k] || 0)) / 3)]);
+  const spare = E.RES.map((k) => [k, Math.floor(Math.max(0, P.res[k] - (cost[k] || 0)) / E.VORRAT_TAUSCH)]);
   if (spare.reduce((a, [, n]) => a + n, 0) < missing) return null;
   spare.sort((a, b) => P.res[b[0]] - P.res[a[0]]);
   const give = spare.find(([, n]) => n > 0)[0];
@@ -194,7 +194,7 @@ export function botAct(s, i) {
     return { type: 'place', kind: 'road', id: bestRoad(s, i, L.roads).id };
   }
   // Entwicklungskarten
-  if (playable('ritter') && P.knights + 1 >= 3 && (s.army == null || (s.army !== i && P.knights + 1 > s.players[s.army].knights))) return { type: 'playdev', card: 'ritter' };
+  if (playable('ritter') && P.knights + 1 >= E.PIRATENMACHT_MIN && (s.army == null || (s.army !== i && P.knights + 1 > s.players[s.army].knights))) return { type: 'playdev', card: 'ritter' };
   const w = wantedRes(s, i);
   if (playable('erfindung') && w) {
     const res = Object.fromEntries(E.RES.map((k) => [k, 0]));

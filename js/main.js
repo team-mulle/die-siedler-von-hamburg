@@ -5,6 +5,7 @@ import { Host, Client, randomCode } from './net.js';
 import { botAct, botFallback } from './bot.js';
 import { CHANGELOG } from './changelog.js';
 import { PLACE_INFO } from './places.js';
+import { CARD_INFO } from './texte.js';
 
 // ---------- Hilfen ----------
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -23,7 +24,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.15';
+const VERSION = '1.0.16';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -150,7 +151,13 @@ const UNDO_LABEL = { place: 'Bauen', bank: 'Tausch mit dem Vorrat' };
 function runAction(seat, a) {
   try {
     const before = app.state;
-    const next = E.apply(before, seat, a);
+    let st = before;
+    if (app.entwWurf && a.type === 'roll') { // Entwicklermodus: festgelegter Wurf
+      const w = app.entwWurf; app.entwWurf = null; const d1 = Math.min(6, w - 1);
+      a = { ...a, dice: [d1, w - d1] }; st = { ...before, realDice: true };
+    }
+    const next = E.apply(st, seat, a);
+    if (st !== before) next.realDice = before.realDice;
     const human = app.lobby.players[seat]?.device !== 'bot';
     const ok = human && UNDO_LABEL[a.type] && seat === before.current && next.phase !== 'gameover' && next.deck.length === before.deck.length && !next.pending;
     app.undo = ok ? { state: before, seat, label: UNDO_LABEL[a.type], seq: next.seq + ':' + next.log.length } : null;
@@ -264,6 +271,7 @@ function renderStart() {
         <button class="btn ghost" id="rules">📜 Spielregeln</button>
         <button class="btn ghost" id="tut">🎓 Kurz-Einführung</button>
         <button class="btn ghost" id="fb">💬 Feedback</button>
+        ${LS.get('svh-entw', false) ? '<button class="btn ghost" id="entw">🛠 Entwicklermodus</button>' : ''}
       </div>
     </div>
     <div class="version">Version ${VERSION} <button class="vinfo" id="vinfo" title="Versionsverlauf" aria-label="Versionsverlauf">i</button></div>
@@ -292,6 +300,8 @@ function renderStart() {
   $('#tut').onclick = () => { app.ui.tutorial = 0; renderTutorial(); };
   $('#fb').onclick = () => feedbackDialog();
   $('#vinfo').onclick = () => changelogDialog();
+  $('.version').onclick = entwTap;
+  if ($('#entw')) $('#entw').onclick = entwDialog;
   const q = new URLSearchParams(location.search).get('join');
   if (q && !app._joinShown) { app._joinShown = true; joinDialog(q); return; }
   // Nach einem Neuladen (z. B. Update) automatisch ins laufende Spiel zurück.
@@ -1058,9 +1068,9 @@ function whyNot(seat, k) {
   const miss = (cost) => E.RES.filter((r) => (P.res[r] || 0) < (cost[r] || 0)).map((r) => `${cost[r] - (P.res[r] || 0)} ${E.RES_NAME[r]}`).join(', ');
   if (k === 'trade') return 'Nach dem Bauen darf in diesem Zug nicht mehr gehandelt werden.';
   if (k === 'dev') return !s.deck.length ? 'Der Stapel mit Entwicklungskarten ist leer.' : 'Dir fehlt: ' + miss(E.COST.dev) + '.';
-  if (k === 'road') { if (P.left.road <= 0) return 'Du hast alle 15 Straßen verbaut.'; if (!E.canAfford(P, E.COST.road)) return 'Dir fehlt: ' + miss(E.COST.road) + '.'; return 'Es gibt keinen freien Weg, der an deine Straßen oder Gebäude anschließt.'; }
-  if (k === 'settlement') { if (P.left.settlement <= 0) return 'Alle 5 Siedlungen stehen schon auf dem Brett. Baue eine davon zur Stadt aus, dann wird eine Siedlung wieder frei.'; if (!E.canAfford(P, E.COST.settlement)) return 'Dir fehlt: ' + miss(E.COST.settlement) + '.'; return 'Kein freier Stadtteil liegt an deinen Straßen. Baue zuerst eine Straße zu einem freien Stadtteil.'; }
-  if (k === 'city') { if (P.left.city <= 0) return 'Du hast alle 4 Städte gebaut.'; if (!E.canAfford(P, E.COST.city)) return 'Dir fehlt: ' + miss(E.COST.city) + '.'; return 'Du hast keine Siedlung, die du zur Stadt ausbauen kannst.'; }
+  if (k === 'road') { if (P.left.road <= 0) return 'Du hast alle ' + E.LIMITS.road + ' Straßen verbaut.'; if (!E.canAfford(P, E.COST.road)) return 'Dir fehlt: ' + miss(E.COST.road) + '.'; return 'Es gibt keinen freien Weg, der an deine Straßen oder Gebäude anschließt.'; }
+  if (k === 'settlement') { if (P.left.settlement <= 0) return 'Alle ' + E.LIMITS.settlement + ' Siedlungen stehen schon auf dem Brett. Baue eine davon zur Stadt aus, dann wird eine Siedlung wieder frei.'; if (!E.canAfford(P, E.COST.settlement)) return 'Dir fehlt: ' + miss(E.COST.settlement) + '.'; return 'Kein freier Stadtteil liegt an deinen Straßen. Baue zuerst eine Straße zu einem freien Stadtteil.'; }
+  if (k === 'city') { if (P.left.city <= 0) return 'Du hast alle ' + E.LIMITS.city + ' Städte gebaut.'; if (!E.canAfford(P, E.COST.city)) return 'Dir fehlt: ' + miss(E.COST.city) + '.'; return 'Du hast keine Siedlung, die du zur Stadt ausbauen kannst.'; }
   if (k === 'landmark') { if (!E.canAfford(P, E.COST.landmark)) return 'Dir fehlt: ' + miss(E.COST.landmark) + '.'; return 'Kein freies Wahrzeichen liegt an deinen Straßen. Baue zuerst eine Straße dorthin.'; }
   return '';
 }
@@ -1282,7 +1292,7 @@ function pendingDialogs(viewer) {
   if (need && (app.ui.revealed === viewer || !(app.lobby.opts?.privacy && mine.length > 1))) {
     if (kind === 'discard-' + viewer) return;
     const P = s.players[viewer];
-    const m = modal(`<h2>${esc(P.name)}: ${need} Karten abgeben</h2><p>Eine 7 wurde gewürfelt und du hast mehr als 7 Karten. Wähle ${need} Karten, die du zurücklegst.</p><div id="pk"></div>
+    const m = modal(`<h2>${esc(P.name)}: ${need} Karten abgeben</h2><p>Eine 7 wurde gewürfelt und du hast mehr als ${E.HANDLIMIT} Karten. Wähle ${need} Karten, die du zurücklegst.</p><div id="pk"></div>
       <div class="foot"><span class="muted" id="cnt"></span><button class="btn primary" id="ok" disabled>Abgeben</button></div>`, { noClose: true, kind: 'discard-' + viewer });
     const val = stepperPicker($('#pk', m), P.res, (v) => { const n = sumR(v); $('#cnt').textContent = n + ' / ' + need; $('#ok').disabled = n !== need; });
     $('#ok').onclick = () => { closeModal(); act(viewer, { type: 'discard', res: { ...val } }); };
@@ -1327,18 +1337,18 @@ function stealDialog(victim) {
 
 function tradeDialog(seat) {
   const s = app.state; const P = s.players[seat];
-  const m = modal(`<h2>Handeln</h2><div class="tabs"><button class="btn on" data-tab="bank">Vorrat 3:1</button><button class="btn" data-tab="p">Mitspieler</button></div><div id="tb"></div>`, { kind: 'trade' });
+  const m = modal(`<h2>Handeln</h2><div class="tabs"><button class="btn on" data-tab="bank">Vorrat ${E.VORRAT_TAUSCH}:1</button><button class="btn" data-tab="p">Mitspieler</button></div><div id="tb"></div>`, { kind: 'trade' });
   const show = (tab) => {
     m.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
     const tb = $('#tb', m);
     if (tab === 'bank') {
       let give = null, get = null;
-      tb.innerHTML = `<p>Gib 3 gleiche Karten ab und nimm dir 1 Karte deiner Wahl.</p><h3>Ich gebe 3×</h3><div class="picker" id="g">${E.RES.map((r) => `<button class="tcard ${P.res[r] >= 3 ? '' : 'off'}" data-r="${r}" style="background-image:url(${CARD_RES(r)})"><span class="n">${P.res[r]}</span></button>`).join('')}</div>
+      tb.innerHTML = `<p>Gib ${E.VORRAT_TAUSCH} gleiche Karten ab und nimm dir 1 Karte deiner Wahl.</p><h3>Ich gebe ${E.VORRAT_TAUSCH}×</h3><div class="picker" id="g">${E.RES.map((r) => `<button class="tcard ${P.res[r] >= E.VORRAT_TAUSCH ? '' : 'off'}" data-r="${r}" style="background-image:url(${CARD_RES(r)})"><span class="n">${P.res[r]}</span></button>`).join('')}</div>
         <h3 style="margin-top:10px">Ich bekomme 1×</h3><div class="picker" id="r">${E.RES.map((r) => `<button class="tcard ${s.bank[r] ? '' : 'off'}" data-r="${r}" style="background-image:url(${CARD_RES(r)})"></button>`).join('')}</div>
         <div class="foot"><button class="btn primary" id="go" disabled>Tauschen</button></div>`;
       const upd = () => { tb.querySelectorAll('#g [data-r]').forEach((b) => (b.style.outline = b.dataset.r === give ? '4px solid #c8963e' : '')); tb.querySelectorAll('#r [data-r]').forEach((b) => (b.style.outline = b.dataset.r === get ? '4px solid #c8963e' : '')); $('#go', tb).disabled = !give || !get || give === get; };
-      if (!E.RES.some((r) => P.res[r] >= 3)) tb.insertAdjacentHTML('afterbegin', '<p class="muted">Du hast von keinem Rohstoff 3 Karten.</p>');
-      tb.querySelectorAll('#g [data-r]').forEach((b) => (b.onclick = () => { const r = b.dataset.r; if (P.res[r] < 3) return toast(`Für den Tausch mit dem Vorrat brauchst du 3 ${E.RES_NAME[r]}, du hast ${P.res[r] || 'keins'}.`, true); give = r; upd(); }));
+      if (!E.RES.some((r) => P.res[r] >= E.VORRAT_TAUSCH)) tb.insertAdjacentHTML('afterbegin', `<p class="muted">Du hast von keinem Rohstoff ${E.VORRAT_TAUSCH} Karten.</p>`);
+      tb.querySelectorAll('#g [data-r]').forEach((b) => (b.onclick = () => { const r = b.dataset.r; if (P.res[r] < E.VORRAT_TAUSCH) return toast(`Für den Tausch mit dem Vorrat brauchst du ${E.VORRAT_TAUSCH} ${E.RES_NAME[r]}, du hast ${P.res[r] || 'keins'}.`, true); give = r; upd(); }));
       tb.querySelectorAll('#r [data-r]').forEach((b) => (b.onclick = () => { const r = b.dataset.r; if (!s.bank[r]) return toast(`Im Vorrat ist kein ${E.RES_NAME[r]} mehr.`, true); if (r === give) return toast('Du kannst nicht denselben Rohstoff zurücktauschen.', true); get = r; upd(); }));
       $('#go', tb).onclick = () => { act(seat, { type: 'bank', give, get }); setTimeout(() => show('bank'), 150); };
     } else {
@@ -1461,20 +1471,6 @@ async function view3d(el, name) {
 }
 
 
-// Wissenswertes zu den Kartenmotiven: der kleine Info-Punkt auf jeder Karte
-const CARD_INFO = {
-  ritter: { t: 'Klaus Störtebeker', x: 'Um 1400 war Klaus Störtebeker der bekannteste Seeräuber in Nord- und Ostsee. Er gehörte zu den Vitalienbrüdern, die sich auch „Likedeeler“ nannten, „Gleichteiler“, weil sie ihre Beute gerecht teilten. Sie überfielen vor allem Handelsschiffe der Hanse. Mit Koggen wie auf dem Bild, den typischen Hanse-Schiffen, segelten sie über die Meere. 1401 stellte eine Hamburger Flotte Störtebeker vor Helgoland. Er wurde auf dem Grasbrook in Hamburg hingerichtet. Heute erinnert ein Denkmal in der HafenCity an ihn.' },
-  monopol: { t: 'Die Hamburger Pfeffersäcke', x: '„Pfeffersäcke“ ist ein alter Spitzname für die reichen Hamburger Kaufleute. Gewürze wie Pfeffer waren lange sehr kostbar, und wer mit ihnen handelte, konnte ein Vermögen machen. In der Speicherstadt lagerten Kaffee, Tee, Gewürze und Teppiche. Sie wurde ab 1883 gebaut und ist der größte auf Eichenpfählen gegründete Lagerhauskomplex der Welt. Seit 2015 ist sie zusammen mit dem Kontorhausviertel UNESCO-Welterbe. Wer wie auf der Karte einen Rohstoff ganz für sich hat, besitzt ein Monopol und kann den Preis bestimmen.' },
-  erfindung: { t: 'Heinrich Hertz', x: 'Heinrich Hertz wurde 1857 in Hamburg geboren. Als Physiker in Karlsruhe wies er 1886 bis 1888 als Erster nach, dass es elektromagnetische Wellen gibt. Damit legte er den Grundstein für Radio, Fernsehen, Handy und WLAN. Nach ihm ist die Einheit Hertz (Hz) benannt, die angibt, wie oft etwas pro Sekunde schwingt. In Hamburg trägt der Fernsehturm seinen Namen: Der Heinrich-Hertz-Turm ist 279 Meter hoch und wurde 1968 fertig.' },
-  strassenbau: { t: 'Die Köhlbrandbrücke', x: 'Die Köhlbrandbrücke überspannt den Köhlbrand, einen Arm der Elbe mitten im Hamburger Hafen. Sie wurde 1974 eröffnet und ist mit ihren Rampen rund 3,6 Kilometer lang. Damit ist sie eine der längsten Brücken Deutschlands. Ihre Fahrbahn hängt an schräg gespannten Stahlseilen, die an zwei hohen Pylonen befestigt sind. Unter ihr fahren große Containerschiffe hindurch, und sie verbindet die Hafengebiete auf beiden Seiten. So wie die Brücke Straßen über das Wasser führt, baust du mit dieser Karte zwei Straßen auf einmal.' },
-  sieg1: { t: 'Der Michel', x: 'Die Hauptkirche St. Michaelis, kurz „Michel“, ist das bekannteste Wahrzeichen Hamburgs. Ihr Turm ist 132 Meter hoch, und die Turmuhr ist die größte Kirchturmuhr Deutschlands: Jedes Zifferblatt hat 8 Meter Durchmesser. Nach einem großen Brand 1906 wurde die Kirche wieder aufgebaut. Für viele Seeleute war der Michel früher das erste Zeichen dafür, dass sie wieder zu Hause sind. Jeden Tag bläst ein Türmer vom Turm einen Choral in alle vier Himmelsrichtungen.' },
-  sieg2: { t: 'Das Rathaus', x: 'Das Hamburger Rathaus wurde von 1886 bis 1897 aus Sandstein gebaut. Es hat 647 Räume und einen 112 Meter hohen Turm. Weil der Boden an der Alster weich ist, steht es auf rund 4.000 Holzpfählen aus Eiche. Hier arbeiten der Senat, also die Landesregierung, und die Bürgerschaft, das Parlament Hamburgs. Davor liegt der Rathausmarkt, auf dem Märkte und Feste stattfinden.' },
-  sieg3: { t: 'Das Chilehaus', x: 'Das Chilehaus im Kontorhausviertel wurde 1922 bis 1924 nach Plänen des Architekten Fritz Höger gebaut. Der Bauherr Henry B. Sloman war durch den Handel mit Salpeter aus Chile reich geworden, daher der Name. Mit seiner spitzen Ecke sieht das Haus aus wie der Bug eines Schiffes. Für die Fassade wurden fast 5 Millionen dunkle Klinkersteine verbaut. Seit 2015 gehört es zum UNESCO-Welterbe.' },
-  sieg4: { t: 'Binnenalster und Alsterschwäne', x: 'Die Alster ist ein Fluss, der mitten in Hamburg zu zwei Seen aufgestaut ist, der Binnen- und der Außenalster. Am Jungfernstieg an der Binnenalster flanierten schon vor über hundert Jahren die Hamburger. Die Alsterschwäne stehen seit Jahrhunderten unter dem Schutz der Stadt, und ein „Schwanenvater“ kümmert sich um sie. Im Winter bringt er sie in ein geschütztes Winterquartier. Ein alter Spruch sagt: Solange es Schwäne auf der Alster gibt, bleibt Hamburg eine freie Stadt.' },
-  sieg5: { t: 'Der Hamburger Dom', x: 'Der Hamburger Dom ist kein Gebäude, sondern das größte Volksfest im Norden. Er findet dreimal im Jahr auf dem Heiligengeistfeld statt, als Frühlings-, Sommer- und Winterdom. Der Name kommt vom alten Mariendom: Im Mittelalter durften Händler, Gaukler und Quacksalber bei schlechtem Wetter in dieser Kirche ihre Stände aufbauen. Die Kirche wurde Anfang des 19. Jahrhunderts abgerissen, das Fest mit dem Namen „Dom“ blieb.' },
-  longest: { t: 'Hamburg, Stadt des Handels', x: 'Hamburg wurde durch den Handel groß. Im Mittelalter war es eine wichtige Stadt der Hanse, eines Bundes von Kaufmannsstädten an Nord- und Ostsee. Über einen Landweg nach Lübeck kamen Waren von der Nordsee zur Ostsee, ohne dass Schiffe um ganz Dänemark segeln mussten. Auf solchen Straßen zogen Fuhrwerke mit Fässern, Kisten und Säcken. Bis heute nennt sich Hamburg „Tor zur Welt“, und sein Hafen ist der größte Deutschlands.' },
-  army: { t: 'Die Vitalienbrüder', x: 'Die Vitalienbrüder waren eine Gruppe von Seeräubern um 1400. Ihr Name kommt von „Viktualien“, also Lebensmitteln: Zuerst versorgten sie die belagerte Stadt Stockholm mit Nahrung, später kaperten sie auf eigene Rechnung Handelsschiffe. Ihre bekanntesten Anführer waren Klaus Störtebeker und Gödeke Michels. Die Hanse und vor allem Hamburg schickten Kriegsschiffe gegen sie. 1401 wurden die Anführer gefangen und in Hamburg hingerichtet.' },
-};
 for (const [k, v] of Object.entries(PLACE_INFO)) CARD_INFO['pl:' + k] = v;
 function infoKey(type, k) { return type === 'sieg' ? 'sieg' + (1 + (k % 5)) : type; }
 function infoDot(key) { return CARD_INFO[key] ? `<button class="idot" data-info="${esc(key)}" title="Wissenswertes" aria-label="Wissenswertes">i</button>` : ''; }
@@ -1578,9 +1574,12 @@ function menuDialog() {
     <button class="btn" id="m-cards">🃏 Karten ansehen</button>
     <button class="btn" id="m-voice">${LS.get('svh-voice', true) ? '🔊 Würfelansage ausschalten' : '🔈 Würfelansage einschalten'}</button>
     <button class="btn" id="m-fb">💬 Feedback geben</button>
+    ${LS.get('svh-entw', false) ? '<button class="btn" id="m-entw">🛠 Entwicklermodus</button>' : ''}
     <button class="btn" id="m-leave">🚪 Zum Startbildschirm${isHost ? ' (Spiel bleibt gespeichert)' : ''}</button>
   </div><div class="version">Version ${VERSION} <button class="vinfo" id="m-vinfo" title="Versionsverlauf" aria-label="Versionsverlauf">i</button></div>`, { kind: 'menu' });
   $('#m-vinfo', m).onclick = changelogDialog;
+  $('.version', m).onclick = entwTap;
+  if ($('#m-entw', m)) $('#m-entw', m).onclick = entwDialog;
   $('#m-rules', m).onclick = rulesDialog;
   $('#m-tut', m).onclick = () => { closeModal(); app.ui.tutorial = 0; renderTutorial(); };
   $('#m-log', m).onclick = () => modal(`<h2>Spielverlauf</h2><div class="rules">${app.state.log.slice().reverse().map((l) => `<div style="border-bottom:1px dotted #d8bf8c;padding:3px 0">${logHTML(l.t)}</div>`).join('')}</div>`, { wide: true });
@@ -1589,6 +1588,75 @@ function menuDialog() {
   $('#m-voice', m).onclick = () => { const on = !LS.get('svh-voice', true); LS.set('svh-voice', on); closeModal(); toast(on ? 'Die gewürfelte Zahl wird angesagt.' : 'Würfelansage ist aus.'); if (on) sayRoll(8); };
   $('#m-cards', m).onclick = cardsDialog;
   $('#m-leave', m).onclick = () => leave();
+}
+
+// ---------- Entwicklermodus ----------
+// Zum Testen: 5-mal schnell auf "Version ..." tippen schaltet ihn ein oder aus.
+// Danach gibt es im Menü (☰) und auf dem Startbildschirm den Knopf "Entwicklermodus".
+let entwTaps = [];
+function entwTap(e) {
+  if (e.target.closest('.vinfo')) return;
+  const t = Date.now(); entwTaps = entwTaps.filter((x) => t - x < 3000); entwTaps.push(t);
+  if (entwTaps.length < 5) return;
+  entwTaps = []; const on = !LS.get('svh-entw', false); LS.set('svh-entw', on);
+  toast(on ? 'Entwicklermodus ist an. Du findest ihn im Menü (☰).' : 'Entwicklermodus ist aus.');
+  if ($('#modal-root').dataset.kind === 'menu') menuDialog(); else if (!app.state) render();
+}
+function entwChange(text, fn) {
+  const s = JSON.parse(JSON.stringify(app.state)); fn(s);
+  s.logN = (s.logN || s.log.length) + 1; s.log.push({ t: '🛠 Entwicklermodus: ' + text, p: null, n: s.logN });
+  app.state = s; app.undo = null; syncAll(); toast(text);
+}
+function entwDialog() {
+  const s = app.state; const isHost = app.mode === 'host' && !!s;
+  const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(t)}</option>`;
+  const m = modal(`<h2>🛠 Entwicklermodus</h2>
+    <p class="muted">Nur zum Testen. Version ${VERSION}${s ? `, Zug ${s.turn}, Phase „${esc(s.phase)}“` : ''}. Änderungen am Spiel stehen im Spielverlauf.</p>
+    ${isHost ? `<h3>Spiel verändern</h3><div class="menu-list">
+      <div class="row">Für <select id="e-p">${s.players.map((p) => opt(p.i, p.name, p.i === s.current)).join('')}</select></div>
+      <button class="btn" id="e-res">+5 von jedem Rohstoff</button>
+      <div class="row"><select id="e-dk">${Object.keys(E.DEV_NAME).map((k) => opt(k, E.DEV_NAME[k])).join('')}</select><button class="btn" id="e-dev">Entwicklungskarte geben</button></div>
+      <div class="row"><select id="e-w">${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => opt(n, n, n === 7)).join('')}</select><button class="btn" id="e-roll">Nächsten Wurf festlegen</button></div>
+    </div>` : app.mode === 'client' ? '<p class="muted">Das Spiel verändern geht nur am Gerät des Gastgebers.</p>' : ''}
+    <h3>Spielstand</h3><div class="menu-list">
+      ${s ? '<button class="btn" id="e-copy">Spielstand kopieren</button>' : ''}
+      <textarea id="e-txt" rows="3" placeholder="Kopierten Spielstand hier einfügen"></textarea>
+      <button class="btn" id="e-load">Spielstand laden (alle Plätze an diesem Gerät)</button>
+    </div>
+    <h3>App</h3><div class="menu-list">
+      <button class="btn" id="e-cache">Offline-Speicher leeren und neu laden</button>
+      <button class="btn" id="e-off">Entwicklermodus ausschalten</button>
+    </div>`, { kind: 'entw', wide: true });
+  const who = () => +$('#e-p', m).value;
+  if (isHost) {
+    $('#e-res', m).onclick = () => { const i = who(); entwChange(s.players[i].name + ' bekommt +5 von jedem Rohstoff.', (n) => { for (const r of E.RES) { const k = Math.min(5, n.bank[r]); n.players[i].res[r] += k; n.bank[r] -= k; } }); };
+    $('#e-dev', m).onclick = () => {
+      const i = who(); const t = $('#e-dk', m).value;
+      if (!s.deck.includes(t)) return toast('Diese Karte liegt nicht mehr im Stapel.', true);
+      entwChange(s.players[i].name + ' bekommt die Karte ' + E.DEV_NAME[t] + '.', (n) => { n.deck.splice(n.deck.indexOf(t), 1); n.players[i].dev.push({ type: t, turn: -1 }); });
+    };
+    $('#e-roll', m).onclick = () => { app.entwWurf = +$('#e-w', m).value; closeModal(); toast('Der nächste Wurf ist eine ' + app.entwWurf + '.'); };
+  }
+  if ($('#e-copy', m)) $('#e-copy', m).onclick = () => {
+    const txt = JSON.stringify({ version: VERSION, lobby: app.lobby, state: app.state });
+    const show = () => { $('#e-txt', m).value = txt; $('#e-txt', m).select(); toast('Spielstand steht im Feld, bitte selbst kopieren.'); };
+    try { navigator.clipboard.writeText(txt).then(() => toast('Spielstand kopiert.'), show); } catch (_) { show(); }
+  };
+  $('#e-load', m).onclick = () => {
+    let d; try { d = JSON.parse($('#e-txt', m).value); } catch (_) { return toast('Das ist kein gültiger Spielstand.', true); }
+    if (!d?.state?.players || !d.lobby?.players) return toast('Das ist kein gültiger Spielstand.', true);
+    if (app.client) return toast('Bitte zuerst zum Startbildschirm und dann laden.', true);
+    const lobby = d.lobby; lobby.devices = { [DEV]: { name: 'Gastgeber', online: true } }; lobby.netOn = false;
+    for (const p of lobby.players) if (p.device !== 'bot') p.device = DEV;
+    for (const p of d.state.players) if (p.device !== 'bot') p.device = DEV;
+    app.mode = 'host'; app.lobby = lobby; app.state = d.state; app.undo = null;
+    closeModal(); saveHost(); render(); scheduleBots(); toast('Spielstand geladen.');
+  };
+  $('#e-cache', m).onclick = async () => {
+    try { for (const r of (await navigator.serviceWorker?.getRegistrations?.()) || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (_) {}
+    location.reload();
+  };
+  $('#e-off', m).onclick = () => { LS.set('svh-entw', false); closeModal(); toast('Entwicklermodus ist aus.'); if (!app.state) render(); };
 }
 
 function devicesDialog() {
