@@ -420,3 +420,19 @@ body .flycard { z-index: 400; }
 
 .pcard .pn { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 500px) { .mc-row { gap: 8px; } .mc-row .tcard { width: 50px; } .mc-row .tcard.dev { width: 46px; } }
+/* Info-Punkt auf Karten */
+.icard { position: relative; display: block; }
+.icard > img { width: 100%; display: block; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+.icard.bigcard { box-shadow: none; } .icard.bigcard > img { border-radius: 10px; }
+.icard.bigtafel { display: inline-block; width: min(380px, 100%); }
+.idot { position: absolute; right: 9%; top: 57%; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff6df; background: #2f6b78; color: #fff; font: italic 700 18px Georgia, serif; display: grid; place-items: center; padding: 0; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.5); animation: idot 2.4s ease-in-out 3; }
+.cg .idot { width: 24px; height: 24px; font-size: 14px; }
+.idot.static { position: static; display: inline-grid; width: 24px; height: 24px; font-size: 14px; vertical-align: -5px; margin-right: 8px; animation: none; }
+@keyframes idot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.infopop { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; background: rgba(20, 12, 6, .5); animation: fadein .2s; padding: 16px; }
+.ipbox { background: #fbf2dc; border: 2px solid var(--gold); border-radius: 14px; box-shadow: var(--shadow); max-width: 460px; width: 100%; max-height: 85vh; overflow: auto; padding: 16px 18px; color: var(--ink); }
+.ipbox h3 { margin: 0 0 8px; font-family: var(--head); color: var(--red); display: flex; align-items: center; }
+.ipbox p { margin: 0 0 12px; line-height: 1.45; font-size: 16px; }
+.ipbox .btn { display: block; margin-left: auto; }
+.icard.tf .idot { right: 7%; top: 50%; }
+.idot { transform-origin: center; }

@@ -21,7 +21,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.9';
+const VERSION = '1.0.10';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -1311,7 +1311,7 @@ function devDialog(seat, type, neu) {
   else if (neu) why = 'Diese Karte hast du in diesem Zug gekauft, du kannst sie ab dem nächsten Zug spielen.';
   else if (s.devPlayed) why = 'Du hast in diesem Zug schon eine Entwicklungskarte gespielt.';
   else if (type === 'strassenbau' && s.phase !== 'main') why = 'Erst würfeln, dann Straßen bauen.';
-  const m = modal(`<h2>${DEV_ICON[type]} ${E.DEV_NAME[type]}</h2><div class="devinfo"><img class="bigcard" src="${CARD_DEV(type, seat)}" alt=""><div><p>${E.DEV_TEXT[type]}</p>${why ? `<p class="muted">${why}</p>` : ''}</div></div><div id="dx"></div>
+  const m = modal(`<h2>${DEV_ICON[type]} ${E.DEV_NAME[type]}</h2><div class="devinfo">${cardWithInfo(CARD_DEV(type, seat), infoKey(type, seat), 'bigcard')}<div><p>${E.DEV_TEXT[type]}</p>${why ? `<p class="muted">${why}</p>` : ''}</div></div><div id="dx"></div>
     <div class="foot"><button class="btn" data-close>Schließen</button>${can ? '<button class="btn primary" id="play">Ausspielen</button>' : ''}</div>`, { kind: 'dev' });
   if (!can) return;
   let val = null, mono = null;
@@ -1408,16 +1408,43 @@ async function view3d(el, name) {
   }
 }
 
+
+// Wissenswertes zu den Kartenmotiven: der kleine Info-Punkt auf jeder Karte
+const CARD_INFO = {
+  ritter: { t: 'Klaus Störtebeker', x: 'Um 1400 war Klaus Störtebeker der bekannteste Seeräuber in Nord- und Ostsee. Er gehörte zu den Vitalienbrüdern, die sich auch „Likedeeler“ nannten, „Gleichteiler“, weil sie ihre Beute gerecht teilten. Sie überfielen vor allem Handelsschiffe der Hanse. Mit Koggen wie auf dem Bild, den typischen Hanse-Schiffen, segelten sie über die Meere. 1401 stellte eine Hamburger Flotte Störtebeker vor Helgoland. Er wurde auf dem Grasbrook in Hamburg hingerichtet. Heute erinnert ein Denkmal in der HafenCity an ihn.' },
+  monopol: { t: 'Die Hamburger Pfeffersäcke', x: '„Pfeffersäcke“ ist ein alter Spitzname für die reichen Hamburger Kaufleute. Gewürze wie Pfeffer waren lange sehr kostbar, und wer mit ihnen handelte, konnte ein Vermögen machen. In der Speicherstadt lagerten Kaffee, Tee, Gewürze und Teppiche. Sie wurde ab 1883 gebaut und ist der größte zusammenhängende Lagerhauskomplex der Welt. Seit 2015 ist sie zusammen mit dem Kontorhausviertel UNESCO-Welterbe. Wer wie auf der Karte einen Rohstoff ganz für sich hat, besitzt ein Monopol und kann den Preis bestimmen.' },
+  erfindung: { t: 'Heinrich Hertz', x: 'Heinrich Hertz wurde 1857 in Hamburg geboren. Als Physiker in Karlsruhe wies er 1886 bis 1888 als Erster nach, dass es elektromagnetische Wellen gibt. Damit legte er den Grundstein für Radio, Fernsehen, Handy und WLAN. Nach ihm ist die Einheit Hertz (Hz) benannt, die angibt, wie oft etwas pro Sekunde schwingt. In Hamburg trägt der Fernsehturm seinen Namen: Der Heinrich-Hertz-Turm ist 279 Meter hoch und wurde 1968 fertig.' },
+  strassenbau: { t: 'Die Köhlbrandbrücke', x: 'Die Köhlbrandbrücke überspannt den Köhlbrand, einen Arm der Elbe mitten im Hamburger Hafen. Sie wurde 1974 eröffnet und ist mit ihren Rampen rund 3,6 Kilometer lang. Damit ist sie eine der längsten Brücken Deutschlands. Ihre Fahrbahn hängt an schräg gespannten Stahlseilen, die an zwei hohen Pylonen befestigt sind. Unter ihr fahren große Containerschiffe hindurch, und sie verbindet die Hafengebiete auf beiden Seiten. So wie die Brücke Straßen über das Wasser führt, baust du mit dieser Karte zwei Straßen auf einmal.' },
+  sieg1: { t: 'Der Michel', x: 'Die Hauptkirche St. Michaelis, kurz „Michel“, ist das bekannteste Wahrzeichen Hamburgs. Ihr Turm ist 132 Meter hoch, und die Turmuhr ist die größte Kirchturmuhr Deutschlands: Jedes Zifferblatt hat 8 Meter Durchmesser. Nach einem großen Brand 1906 wurde die Kirche wieder aufgebaut. Für viele Seeleute war der Michel früher das erste Zeichen dafür, dass sie wieder zu Hause sind. Jeden Tag bläst ein Türmer vom Turm einen Choral in alle vier Himmelsrichtungen.' },
+  sieg2: { t: 'Das Rathaus', x: 'Das Hamburger Rathaus wurde von 1886 bis 1897 aus Sandstein gebaut. Es hat 647 Räume und einen 112 Meter hohen Turm. Weil der Boden an der Alster weich ist, steht es auf rund 4.000 Holzpfählen aus Eiche. Hier arbeiten der Senat, also die Landesregierung, und die Bürgerschaft, das Parlament Hamburgs. Davor liegt der Rathausmarkt, auf dem Märkte und Feste stattfinden.' },
+  sieg3: { t: 'Das Chilehaus', x: 'Das Chilehaus im Kontorhausviertel wurde 1922 bis 1924 nach Plänen des Architekten Fritz Höger gebaut. Der Bauherr Henry B. Sloman war durch den Handel mit Salpeter aus Chile reich geworden, daher der Name. Mit seiner spitzen Ecke sieht das Haus aus wie der Bug eines Schiffes. Für die Fassade wurden fast 5 Millionen dunkle Klinkersteine verbaut. Seit 2015 gehört es zum UNESCO-Welterbe.' },
+  sieg4: { t: 'Binnenalster und Alsterschwäne', x: 'Die Alster ist ein Fluss, der mitten in Hamburg zu zwei Seen aufgestaut ist, der Binnen- und der Außenalster. Am Jungfernstieg an der Binnenalster flanierten schon vor über hundert Jahren die Hamburger. Die Alsterschwäne stehen seit Jahrhunderten unter dem Schutz der Stadt, und ein „Schwanenvater“ kümmert sich um sie. Im Winter bringt er sie in ein geschütztes Winterquartier. Ein alter Spruch sagt: Solange es Schwäne auf der Alster gibt, bleibt Hamburg eine freie Stadt.' },
+  sieg5: { t: 'Der Hamburger Dom', x: 'Der Hamburger Dom ist kein Gebäude, sondern das größte Volksfest im Norden. Er findet dreimal im Jahr auf dem Heiligengeistfeld statt, als Frühlings-, Sommer- und Winterdom. Der Name kommt vom alten Mariendom: Im Mittelalter durften Händler, Gaukler und Quacksalber bei schlechtem Wetter in dieser Kirche ihre Stände aufbauen. Die Kirche wurde Anfang des 19. Jahrhunderts abgerissen, das Fest mit dem Namen „Dom“ blieb.' },
+  longest: { t: 'Hamburg, Stadt des Handels', x: 'Hamburg wurde durch den Handel groß. Im Mittelalter war es eine wichtige Stadt der Hanse, eines Bundes von Kaufmannsstädten an Nord- und Ostsee. Über einen Landweg nach Lübeck kamen Waren von der Nordsee zur Ostsee, ohne dass Schiffe um ganz Dänemark segeln mussten. Auf solchen Straßen zogen Fuhrwerke mit Fässern, Kisten und Säcken. Bis heute nennt sich Hamburg „Tor zur Welt“, und sein Hafen ist der größte Deutschlands.' },
+  army: { t: 'Die Vitalienbrüder', x: 'Die Vitalienbrüder waren eine Gruppe von Seeräubern um 1400. Ihr Name kommt von „Viktualien“, also Lebensmitteln: Zuerst versorgten sie die belagerte Stadt Stockholm mit Nahrung, später kaperten sie auf eigene Rechnung Handelsschiffe. Ihre bekanntesten Anführer waren Klaus Störtebeker und Gödeke Michels. Die Hanse und vor allem Hamburg schickten Kriegsschiffe gegen sie. 1401 wurden die Anführer gefangen und in Hamburg hingerichtet.' },
+};
+function infoKey(type, k) { return type === 'sieg' ? 'sieg' + (1 + (k % 5)) : type; }
+function infoDot(key) { return CARD_INFO[key] ? `<button class="idot" data-info="${key}" title="Wissenswertes" aria-label="Wissenswertes">i</button>` : ''; }
+function cardWithInfo(src, key, cls = '') { return `<span class="icard ${cls} ${key === 'longest' || key === 'army' ? 'tf' : ''}"><img src="${src}" alt="" loading="lazy">${infoDot(key)}</span>`; }
+function infoPop(key) {
+  const I = CARD_INFO[key]; if (!I) return;
+  document.querySelector('.infopop')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div class="infopop"><div class="ipbox"><h3><span class="idot static">i</span>${esc(I.t)}</h3><p>${esc(I.x)}</p><button class="btn primary">OK</button></div></div>`);
+  const w = document.querySelector('.infopop');
+  w.querySelector('button').onclick = () => w.remove(); w.onclick = (e) => { if (e.target === w) w.remove(); };
+}
+document.addEventListener('click', (e) => { const b = e.target.closest?.('.idot[data-info]'); if (b) { e.preventDefault(); e.stopPropagation(); infoPop(b.dataset.info); } }, true);
+
 // Alle Kartenmotive und die beiden Sondertafeln
 function cardsDialog() {
-  const img = (src, t) => `<figure class="cg"><img src="${src}" alt="" loading="lazy"><figcaption>${t}</figcaption></figure>`;
+  const img = (src, t, key) => `<figure class="cg">${key ? cardWithInfo(src, key) : `<img src="${src}" alt="" loading="lazy">`}<figcaption>${t}</figcaption></figure>`;
   modal(`<h2>🃏 Karten</h2>
     <h3>Rohstoffkarten</h3><div class="cgrid">${E.RES.map((r) => img(CARD_RES(r), E.RES_NAME[r])).join('')}</div>
-    <h3>Entwicklungskarten</h3><div class="cgrid">${['ritter', 'monopol', 'erfindung', 'strassenbau'].map((t) => img(CARD_DEV(t), E.DEV_NAME[t])).join('')}${[0, 1, 2, 3, 4].map((k) => img(CARD_DEV('sieg', k), 'Siegpunkt')).join('')}</div>
-    <h3>Sondertafeln</h3><div class="cgrid tafeln">${img(TAFEL.longest, 'Längste Handelsstraße')}${img(TAFEL.army, 'Größte Piratenmacht')}</div>
+    <h3>Entwicklungskarten</h3><div class="cgrid">${['ritter', 'monopol', 'erfindung', 'strassenbau'].map((t) => img(CARD_DEV(t), E.DEV_NAME[t], t)).join('')}${[0, 1, 2, 3, 4].map((k) => img(CARD_DEV('sieg', k), 'Siegpunkt', infoKey('sieg', k))).join('')}</div>
+    <h3>Sondertafeln</h3><div class="cgrid tafeln">${img(TAFEL.longest, 'Längste Handelsstraße', 'longest')}${img(TAFEL.army, 'Größte Piratenmacht', 'army')}</div>
     <h3>Rückseiten</h3><div class="cgrid">${img('assets/karten/rueckseite_rohstoff.png', 'Rohstoff')}${img('assets/karten/rueckseite_entwicklung.png', 'Entwicklung')}</div>`, { wide: true, kind: 'cards' });
 }
-function tafelDialog(k) { modal(`<div style="text-align:center"><img src="${TAFEL[k]}" alt="" style="width:min(380px,100%)"></div>`, { kind: 'tafel' }); }
+function tafelDialog(k) { modal(`<div style="text-align:center">${cardWithInfo(TAFEL[k], k, 'bigtafel')}</div><p class="muted" style="text-align:center">Tippe auf das <span class="idot static">i</span>, um mehr über das Bild zu erfahren.</p>`, { kind: 'tafel' }); }
 
 // ---------- Feedback ----------
 function storeFeedback(fb) {
