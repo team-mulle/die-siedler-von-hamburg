@@ -1,12 +1,17 @@
-# Erzeugt sw.js mit der Liste der vorab zu speichernden Dateien. Aufruf: python3 tools/mksw.py v2
-import os, sys, json
-ver = sys.argv[1]
+# Erzeugt sw.js mit der Liste der vorab zu speichernden Dateien.
+# Aufruf:  python3 tools/mksw.py
+# Die Cache-Version ist die App-Version aus js/main.js (VERSION). Neue Version = neuer Cache,
+# dadurch holen sich alle Geräte die neuen Dateien. Normalerweise ruft tools/neue_version.py das auf.
+import os, sys, json, re
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+ver = sys.argv[1] if len(sys.argv) > 1 else re.search(r"const VERSION = '([^']+)'", open('js/main.js', encoding='utf-8').read()).group(1)
 skip = ('assets/t1/', 'assets/t2/', 'assets/modelle/')
 files = ['./']
 for root in ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets']:
     if os.path.isfile(root): files.append('./' + root); continue
     for d, _, fs in os.walk(root):
         for f in sorted(fs):
+            if f.startswith('.'): continue  # z. B. .DS_Store vom Mac nicht mitnehmen
             p = os.path.join(d, f).replace('\\', '/')
             if not p.startswith(skip): files.append('./' + p)
 files = sorted(set(files))
@@ -30,5 +35,5 @@ self.addEventListener('fetch', (e) => {{
   }}
 }});
 """
-open('sw.js', 'w').write(sw)
-print(len(files), 'Dateien')
+open('sw.js', 'w', encoding='utf-8').write(sw)
+print('sw.js erzeugt: Cache', 'siedler-hh-' + ver + ',', len(files), 'Dateien')

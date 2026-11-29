@@ -1,0 +1,63 @@
+# Automatische Prüfung und Veröffentlichung (siehe PFLEGE.md, Abschnitt 5)
+# Bei jedem Hochladen auf main: prüfen, und nur wenn alles grün ist, die App auf GitHub Pages veröffentlichen.
+# Voraussetzung (einmalig): Settings -> Pages -> Source = "GitHub Actions".
+name: Prüfen und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    name: Prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Offline-Speicher (sw.js) zur aktuellen Version erzeugen
+        run: python3 tools/mksw.py
+      - name: Einstellungen, Versionsverlauf und 21 ganze Spiele prüfen
+        run: node tools/pruefen.mjs
+      - name: Test-Browser installieren
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: App im Browser durchklicken (iPhone und iPad)
+        run: |
+          python3 -m http.server 8080 > /dev/null 2>&1 &
+          sleep 2
+          node tools/rauchtest.cjs
+
+  veroeffentlichen:
+    name: Veröffentlichen
+    needs: pruefen
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offline-Speicher (sw.js) zur aktuellen Version erzeugen
+        run: python3 tools/mksw.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4

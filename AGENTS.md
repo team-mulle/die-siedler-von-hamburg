@@ -1,0 +1,40 @@
+# Anleitung für KI-Helfer (Copilot, Gemini, Claude, ChatGPT …)
+
+Projekt: „Die Siedler von Hamburg“, eine Hamburg-Variante eines Siedler-Brettspiels als Web-App (PWA) für iPad und iPhone.
+Der Besitzer ist kein Profi-Entwickler und schreibt Deutsch. **Antworte auf Deutsch, in einfacher Sprache,
+erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch für Menschen ist `PFLEGE.md`.
+
+## Aufbau
+
+- Reines HTML/CSS/JavaScript (ES-Module), **kein Build-Schritt, kein Framework, kein npm-Paket zur Laufzeit.**
+  Bitte so lassen: keine Frameworks, keine Bundler, kein TypeScript einführen.
+- Gehostet auf GitHub Pages; Veröffentlichung über `.github/workflows/pruefung.yml` (Prüfung, dann Deploy).
+- `index.html` lädt `js/main.js`. Externe Bibliotheken kommen von unpkg.com (three.js per importmap, PeerJS, MQTT, QR-Code).
+
+| Datei | Inhalt |
+| --- | --- |
+| `js/einstellungen.js` | Alle Spielwerte (Kosten, Limits, Kartenzahlen, Ziele, Farben, Wahrzeichen). Werte hier ändern, nicht in engine.js |
+| `js/engine.js` | Spiellogik, reine Funktionen ohne DOM. `newGame`, `apply(state, seat, action)`, `legal`. Exportiert die Einstellungen weiter |
+| `js/main.js` | Oberfläche (eine große Datei). `VERSION` oben. Gastgeber hält den Zustand (`app.state`), `runAction` wendet Aktionen an, `syncAll` verteilt |
+| `js/net.js` | Mehrgeräte (PeerJS/WebRTC, MQTT-Ausweichweg). Heikel, nur mit gutem Grund ändern |
+| `js/bot.js` | Computer-Gegner (`botAct`, `botFallback`) |
+| `js/texte.js`, `js/places.js`, `js/rules.js` | Texte; `rules.js` nutzt Template-Strings mit Werten aus `einstellungen.js` |
+| `js/changelog.js` | Versionsverlauf, neueste Version zuerst |
+| `js/board.js` | Generiert aus der Photoshop-Datei – nie von Hand ändern |
+| `sw.js` | Service Worker, generiert mit `python3 tools/mksw.py` – nie von Hand ändern |
+
+## Regeln für Änderungen
+
+1. Jede veröffentlichte Änderung braucht eine neue Version: `python3 tools/neue_version.py "Text für Spieler"`.
+   Das erhöht `VERSION` in `js/main.js`, ergänzt `js/changelog.js` (deutsche Zeit) und erzeugt `sw.js` neu (Cache-Name = `siedler-hh-<VERSION>`).
+2. Neue Dateien in `js/`, `css/` oder `assets/` landen nur über `tools/mksw.py` im Offline-Speicher.
+3. Vor dem Hochladen: `node tools/pruefen.mjs` (Konsistenz + 21 Bot-Spiele) und mit `python3 -m http.server 8080` dann `node tools/rauchtest.cjs` (Playwright).
+4. Neue Regel oder Einstellung: Wert in `einstellungen.js`, Logik in `engine.js`, Text in `rules.js` (mit `${...}`), ggf. Prüfung in `tools/pruefen.mjs`.
+5. Texte für Spieler auf Deutsch, Du-Form, kurze Sätze. Rohstoffe heißen Holz, Lehm, Wolle, Getreide, Stahl (nicht Erz). Der Räuber heißt Schatzkiste, der Ritter Pirat, die Wüste Boberger Dünen.
+6. Spielzustand ist JSON-serialisierbar und wird über das Netz verschickt; keine Funktionen oder Klassen in den Zustand legen.
+7. Der Entwicklermodus (5-mal auf die Versionsnummer tippen) gibt Rohstoffe, Karten, feste Würfe und kann Spielstände laden – nützlich zum Nachstellen von Fehlern.
+
+## Testhilfen
+
+`window.__app` ist der App-Zustand; `__app.__testAct(seat, action)` führt eine Aktion aus, `__app.__render()` zeichnet neu.
+Beispiele für Browser-Tests: `tools/rauchtest.cjs`, ältere in `tools/uitest*.cjs`.
