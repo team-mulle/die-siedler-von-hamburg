@@ -3,6 +3,7 @@ import { BOARD } from './board.js';
 import { RULES_HTML, TUTORIAL } from './rules.js';
 import { Host, Client, randomCode } from './net.js';
 import { botAct, botFallback } from './bot.js';
+import { CHANGELOG } from './changelog.js';
 
 // ---------- Hilfen ----------
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -21,7 +22,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.11';
+const VERSION = '1.0.12';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -264,7 +265,7 @@ function renderStart() {
         <button class="btn ghost" id="fb">💬 Feedback</button>
       </div>
     </div>
-    <div class="version">Version ${VERSION}</div>
+    <div class="version">Version ${VERSION} <button class="vinfo" id="vinfo" title="Versionsverlauf" aria-label="Versionsverlauf">i</button></div>
   </div></div>`;
   $('#new').onclick = () => {
     if (saved?.state && saved.state.phase !== 'gameover' && !$('#new').dataset.sure) {
@@ -289,6 +290,7 @@ function renderStart() {
   $('#rules').onclick = () => rulesDialog();
   $('#tut').onclick = () => { app.ui.tutorial = 0; renderTutorial(); };
   $('#fb').onclick = () => feedbackDialog();
+  $('#vinfo').onclick = () => changelogDialog();
   const q = new URLSearchParams(location.search).get('join');
   if (q && !app._joinShown) { app._joinShown = true; joinDialog(q); return; }
   // Nach einem Neuladen (z. B. Update) automatisch ins laufende Spiel zurück.
@@ -616,7 +618,9 @@ function renderBoard() {
   const glow = y && y.hexes && (y.turn == null || y.turn === s.turn);
   // Felder ohne Gebäude ringsum leuchten schwächer – dort hätte es etwas geben können
   const busy = (h) => h.verts.some((v) => s.buildings[v]);
-  $('#l-flash').innerHTML = glow ? y.hexes.map((id) => { const h = I.H[id]; const pts = hexPts(h, 0.95); const c = id === y.robbed ? 'blocked' : busy(h) ? '' : 'weak'; return `<polygon class="hexglow ${c}" points="${pts}"/><polygon class="hexpulse ${c}" points="${pts}"/>`; }).join('') : '';
+  // bei einer 7 leuchtet das Feld der Schatzkiste in ihrer Farbe
+  const flashIds = y && y.roll === 7 ? (s.robber != null ? [s.robber] : []) : (y?.hexes || []);
+  $('#l-flash').innerHTML = glow ? flashIds.map((id) => { const h = I.H[id]; const pts = hexPts(h, 0.95); const c = id === y.robbed || y.roll === 7 ? 'blocked' : busy(h) ? '' : 'weak'; return `<polygon class="hexglow ${c}" points="${pts}"/><polygon class="hexpulse ${c}" points="${pts}"/>`; }).join('') : '';
   // Straßen
   let roads = '';
   for (const [eid, o] of Object.entries(s.roads)) {
@@ -1473,7 +1477,22 @@ function cardsDialog() {
 }
 function tafelDialog(k) { modal(`<div style="text-align:center">${cardWithInfo(TAFEL[k], k, 'bigtafel')}</div><p class="muted" style="text-align:center">Tippe auf das <span class="idot static">i</span>, um mehr über das Bild zu erfahren.</p>`, { kind: 'tafel' }); }
 
+// ---------- Versionsverlauf ----------
+function changelogDialog() {
+  const fmt = (d) => { const [day, t] = d.split(' '); const [y, mo, da] = day.split('-'); return `${+da}.${+mo}.${y}, ${t} Uhr`; };
+  modal(`<h2>Versionsverlauf</h2><p class="muted">Du nutzt Version ${VERSION}. Zeiten in deutscher Zeit.</p><div class="changelog">${CHANGELOG.map((c) => `<div class="cl ${c.v === VERSION ? 'cur' : ''}"><div class="clh"><b>Version ${c.v}</b><span>${fmt(c.d)}</span></div><ul>${c.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div><p class="muted">Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.</p>`, { kind: 'changelog' });
+}
+
 // ---------- Feedback ----------
+// Feedback per E-Mail an Johannes: über einen Formular-Dienst (Formspree). Die Formular-ID verrät keine Adresse.
+const FEEDBACK_URL = ''; // z. B. 'https://formspree.io/f/abcdwxyz'
+async function mailFeedback(fb) {
+  if (!FEEDBACK_URL) return false;
+  try {
+    const r = await fetch(FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _subject: 'Feedback Siedler von Hamburg' + (fb.name ? ' von ' + fb.name : ''), Name: fb.name || '(ohne Namen)', Feedback: fb.text, Version: VERSION, Spielstand: fb.state ? fb.state.phase + ', Zug ' + fb.state.turn : 'kein Spiel' }) });
+    return r.ok;
+  } catch (_) { return false; }
+}
 function storeFeedback(fb) {
   const list = LS.get('svh-feedback', []);
   list.push({ ...fb, at: new Date().toISOString() });
@@ -1493,8 +1512,9 @@ function feedbackDialog() {
     const text = $('#ft', m).value.trim(); if (text.length < 3) return toast('Bitte schreib kurz, worum es geht.', true);
     const name = $('#fn', m).value.trim().slice(0, 40); LS.set('svh-fbname', name);
     const fb = { text: text.slice(0, 4000), name, state: app.state ? { phase: app.state.phase, turn: app.state.turn } : null };
-    if (app.mode === 'client' && app.client) { if (!app.client.send({ t: 'feedback', fb })) { storeFeedback(fb); toast('Keine Verbindung – auf diesem Gerät gespeichert.'); } }
-    else { storeFeedback({ ...fb, device: 'dieses Gerät' }); toast('Danke für dein Feedback!'); }
+    mailFeedback(fb).then((ok) => { if (ok) toast('Danke! Dein Feedback ist per E-Mail unterwegs.'); });
+    if (app.mode === 'client' && app.client) { if (!app.client.send({ t: 'feedback', fb })) { storeFeedback(fb); if (!FEEDBACK_URL) toast('Keine Verbindung – auf diesem Gerät gespeichert.'); } }
+    else { storeFeedback({ ...fb, device: 'dieses Gerät' }); if (!FEEDBACK_URL) toast('Danke für dein Feedback!'); }
     closeModal();
   };
   $('#fl', m).onclick = feedbackList;
@@ -1537,7 +1557,8 @@ function menuDialog() {
     <button class="btn" id="m-voice">${LS.get('svh-voice', true) ? '🔊 Würfelansage ausschalten' : '🔈 Würfelansage einschalten'}</button>
     <button class="btn" id="m-fb">💬 Feedback geben</button>
     <button class="btn" id="m-leave">🚪 Zum Startbildschirm${isHost ? ' (Spiel bleibt gespeichert)' : ''}</button>
-  </div><div class="version">Version ${VERSION}</div>`, { kind: 'menu' });
+  </div><div class="version">Version ${VERSION} <button class="vinfo" id="m-vinfo" title="Versionsverlauf" aria-label="Versionsverlauf">i</button></div>`, { kind: 'menu' });
+  $('#m-vinfo', m).onclick = changelogDialog;
   $('#m-rules', m).onclick = rulesDialog;
   $('#m-tut', m).onclick = () => { closeModal(); app.ui.tutorial = 0; renderTutorial(); };
   $('#m-log', m).onclick = () => modal(`<h2>Spielverlauf</h2><div class="rules">${app.state.log.slice().reverse().map((l) => `<div style="border-bottom:1px dotted #d8bf8c;padding:3px 0">${logHTML(l.t)}</div>`).join('')}</div>`, { wide: true });

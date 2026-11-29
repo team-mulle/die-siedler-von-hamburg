@@ -443,3 +443,13 @@ body .flycard { z-index: 400; }
 .rollchip { display: inline-flex; align-items: center; gap: 6px; background: #fff6df; color: #3b2414; font: 700 22px var(--head); border-radius: 10px; padding: 4px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
 .rollchip.seven { background: #e9c26a; }
 .rollchip .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #0006; }
+/* Schatzkiste: kräftiges Silber, ihr Feld leuchtet in derselben Farbe */
+.hexglow.blocked { fill: rgba(170, 195, 225, .2); }
+.hexpulse.blocked { stroke: #a9c3e2; stroke-dasharray: none; filter: drop-shadow(0 0 18px rgba(169, 195, 226, .9)); }
+.vinfo { width: 17px; height: 17px; border-radius: 50%; border: 1px solid #8a6a45; background: transparent; color: #8a6a45; font: italic 700 11px Georgia, serif; padding: 0; margin-left: 4px; cursor: pointer; vertical-align: 1px; line-height: 1; }
+.changelog { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
+.cl { background: #fff7e2; border: 1px solid var(--paper3); border-radius: 10px; padding: 8px 12px; }
+.cl.cur { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(200, 150, 62, .35); }
+.clh { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--red); }
+.clh span { color: var(--ink2); font-size: 14px; }
+.cl ul { margin: 6px 0 0; padding-left: 20px; } .cl li { margin: 2px 0; }
