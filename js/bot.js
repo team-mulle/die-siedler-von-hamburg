@@ -142,9 +142,16 @@ export function botAct(s, i) {
   const P = s.players[i];
   if (!P || s.phase === 'gameover') return null;
   if (s.pending?.discard?.[i]) return { type: 'discard', res: discardChoice(P, s.pending.discard[i]) };
-  if (s.trade && s.trade.from !== i && (s.trade.to == null || s.trade.to === i) && !s.trade.declined.includes(i)) return tradeAnswer(s, i);
+  if (s.trade && s.trade.from !== i && (s.trade.to == null || s.trade.to === i) && !s.trade.declined.includes(i) && !(s.trade.accepted || []).includes(i) && !s.trade.counters?.[i]) return tradeAnswer(s, i);
   if (s.current !== i) return null;
-  if (s.trade && s.trade.from === i) return { type: 'decline' };
+  if (s.trade && s.trade.from === i) {
+    // eigenes Angebot: mit der ersten Zusage tauschen; sonst warten, bis alle abgelehnt haben (der Gastgeber zieht es nach einer Weile zurück)
+    const acc = (s.trade.accepted || []).find((x) => E.canAfford(s.players[x], s.trade.get));
+    if (acc != null && E.canAfford(P, s.trade.give)) return { type: 'confirm', with: acc };
+    const others = s.players.filter((p) => p.i !== i && (s.trade.to == null || s.trade.to === p.i));
+    if (others.every((p) => s.trade.declined.includes(p.i))) return { type: 'decline' };
+    return null;
+  }
   if (s.phase === 'startroll') return { type: 'startroll' };
   if (s.phase === 'setup') {
     const L = E.legal(s, i);
@@ -167,8 +174,21 @@ export function botAct(s, i) {
     if (blocked && playable('ritter')) return { type: 'playdev', card: 'ritter' };
     return { type: 'roll' };
   }
+  const easy = P.level === 'leicht';
+  if (s.phase === 'sbp') {
+    // Sonderbauphase: nur bauen oder Entwicklung kaufen
+    const L = E.legal(s, i);
+    if (!easy || Math.random() < 0.5) {
+      if (L.cities.length) return { type: 'place', kind: 'city', id: +L.cities.map((v) => [v, vertexScore(s, +v, i)]).sort((a, b) => b[1] - a[1])[0][0] };
+      if (L.settlements.length) return { type: 'place', kind: 'settlement', id: L.settlements.map((v) => [v, vertexScore(s, v, i)]).sort((a, b) => b[1] - a[1])[0][0] };
+      if (L.landmarks.length) return { type: 'place', kind: 'landmark', id: L.landmarks[0] };
+    }
+    return { type: 'sbpdone' };
+  }
   if (s.phase !== 'main') return null;
   const L = E.legal(s, i);
+  // leicht: baut seltener und spielt einfacher
+  if (easy && !s.freeRoads && Math.random() < 0.35) return { type: 'endturn' };
   if (s.freeRoads > 0) {
     if (!L.roads.length) return { type: 'skipfree' };
     return { type: 'place', kind: 'road', id: bestRoad(s, i, L.roads).id };
@@ -195,6 +215,18 @@ export function botAct(s, i) {
     return { type: 'place', kind: 'settlement', id: best[0] };
   }
   if (L.landmarks.length) return { type: 'place', kind: 'landmark', id: L.landmarks[0] };
+  // Tauschangebot an die Mitspieler (einmal pro Zug): 1 überzählige Karte gegen 1 fehlende
+  if (!s.hasBuilt && !s.trade && s.botOfferTurn !== s.turn + ':' + i && !easy) {
+    const w2 = wantedRes(s, i);
+    if (w2 && w2.need.length) {
+      const need = w2.need.find((k) => (w2.cost[k] || 0) - P.res[k] === 1) || w2.need[0];
+      const spare = E.RES.filter((k) => k !== need && P.res[k] - (w2.cost[k] || 0) >= 2).sort((a, b) => P.res[b] - P.res[a])[0];
+      if (spare && s.players.some((p) => p.i !== i && p.device !== 'bot')) {
+        const z = Object.fromEntries(E.RES.map((k) => [k, 0]));
+        return { type: 'offer', give: { ...z, [spare]: 1 }, get: { ...z, [need]: 1 }, to: null, bot: true };
+      }
+    }
+  }
   // Tauschen mit dem Vorrat, um ein Ziel zu erreichen
   if (!s.hasBuilt) for (const g of goals(s, i)) {
     const tr = tradeFor(P, E.COST[g]);
@@ -222,7 +254,9 @@ export function botFallback(s, i) {
   if (s.trade && s.trade.from !== i) return { type: 'decline' };
   if (s.current !== i) return null;
   if (s.freeRoads) return { type: 'skipfree' };
+  if (s.trade && s.trade.from === i) return { type: 'decline' };
   if (s.phase === 'main' && !s.pending) return { type: 'endturn' };
+  if (s.phase === 'sbp' && !s.pending) return { type: 'sbpdone' };
   if (s.phase === 'roll' && !s.pending) return { type: 'roll' };
   if (s.pending?.robber) { const h = s.board.hexes.find((x) => x.id !== s.robber); return { type: 'robber', hex: h.id }; }
   if (s.pending?.steal) return { type: 'steal', victim: s.pending.steal[0], pick: 0 };

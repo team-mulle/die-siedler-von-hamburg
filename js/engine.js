@@ -46,10 +46,15 @@ export const COLORS = [
   { id: 'orange', name: 'Orange', hex: '#e07a12' },
   { id: 'gruen', name: 'Grün', hex: '#2e7d32' },
   { id: 'braun', name: 'Braun', hex: '#6d4c2f' },
+  { id: 'lila', name: 'Lila', hex: '#6a3d9a' },
+  { id: 'tuerkis', name: 'Türkis', hex: '#138d90' },
 ];
+export const MAX_PLAYERS = 8;
+// Sonderbauphase: nach jedem Zug dürfen alle anderen der Reihe nach bauen (ab so vielen Personen)
+export const SBP_FROM = 6;
 
 export const LIMITS = { road: 15, settlement: 5, city: 4 };
-export const BANK_PER_RES = 18;
+export const BANK_PER_RES = 24;
 
 // ---------- Hilfen ----------
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -92,9 +97,10 @@ export function newGame(board, players, opts = {}) {
   const desert = board.hexes.find((h) => h.type === 'wueste');
   const s = {
     v: 1,
+    gameId: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     board,
     players: players.map((p, i) => ({
-      i, name: p.name, color: p.color, device: p.device || 'local',
+      i, name: p.name, color: p.color, device: p.device || 'local', ...(p.level ? { level: p.level } : {}),
       res: emptyRes(), dev: [], knights: 0, landmarks: 0,
       left: { road: LIMITS.road, settlement: LIMITS.settlement, city: LIMITS.city },
     })),
@@ -120,6 +126,7 @@ export function newGame(board, players, opts = {}) {
     target: opts.target || targetVP(players.length),
     realDice: !!opts.realDice,
     randomNumbers: !!opts.randomNumbers,
+    sbp: opts.sbp ?? players.length >= SBP_FROM,
     lastYield: null,
     startRound: null,
     winner: null,
@@ -218,7 +225,7 @@ export function legal(s, i) {
     return out;
   }
   if (s.pending?.robber && s.current === i) { out.hexes = s.board.hexes.filter((h) => h.id !== s.robber).map((h) => h.id); return out; }
-  if (s.phase !== 'main' || s.current !== i || s.pending) return out;
+  if ((s.phase !== 'main' && s.phase !== 'sbp') || s.current !== i || s.pending) return out;
   const roadOk = s.freeRoads > 0 || canAfford(P, COST.road);
   if (roadOk && P.left.road > 0) out.roads = s.board.edges.filter((e) => canRoad(s, i, e.id)).map((e) => e.id);
   if (s.freeRoads > 0) return out;
@@ -360,7 +367,7 @@ export function apply(state, actor, a) {
         }
         break;
       }
-      if (s.phase !== 'main' || !isCur || s.pending) err('Gerade nicht möglich.');
+      if ((s.phase !== 'main' && s.phase !== 'sbp') || !isCur || s.pending) err('Gerade nicht möglich.');
       if (a.kind === 'road') {
         if (!canRoad(s, actor, a.id)) err('Hier darf keine Straße gebaut werden.');
         if (me.left.road <= 0) err('Keine Straßen mehr übrig.');
@@ -398,7 +405,7 @@ export function apply(state, actor, a) {
         log(s, pn(s, actor) + ' errichtet ' + L.name + ' und erhält ' + rw + '.', actor);
         updateLongest(s);
       } else err('Unbekannt');
-      checkWin(s);
+      if (s.phase !== 'sbp') checkWin(s);
       break;
     }
     case 'roll': {
@@ -433,7 +440,11 @@ export function apply(state, actor, a) {
       if (!s.pending?.robber || !isCur) err('Gerade nicht möglich.');
       if (s.pending.discard) err('Erst müssen alle Karten abgeben.');
       if (a.hex === s.robber || !I.H[a.hex]) err('Die Schatzkiste muss auf ein anderes Feld.');
+      const old = I.H[s.robber];
       s.robber = a.hex;
+      if (I.H[a.hex].type === 'wueste' && old && old.type !== 'wueste' && RES.includes(old.type)) {
+        if (s.bank[old.type] > 0) { s.bank[old.type]--; me.res[old.type]++; log(s, pn(s, actor) + ' stellt die Schatzkiste zurück auf die Boberger Dünen und erhält 1 ' + RES_NAME[old.type] + ' aus dem Vorrat.', actor, { dunes: true, p: actor, res: old.type }); }
+      }
       const victims = [...new Set(I.H[a.hex].verts.map((v) => s.buildings[v]?.owner).filter((o) => o != null && o !== actor && handSize(s.players[o]) > 0))];
       log(s, pn(s, actor) + ' versetzt die Schatzkiste.', actor);
       delete s.pending.robber;
@@ -460,28 +471,50 @@ export function apply(state, actor, a) {
       if (s.hasBuilt) err('Nach dem Bauen darf nicht mehr gehandelt werden.');
       if (!canAfford(me, a.give)) err('Das hast du nicht.');
       if (!sum(a.give) || !sum(a.get)) err('Beide Seiten brauchen Karten.');
-      s.trade = { id: ++s.seq, from: actor, give: a.give, get: a.get, to: a.to ?? null, declined: [] };
+      s.trade = { id: ++s.seq, from: actor, give: a.give, get: a.get, to: a.to ?? null, declined: [], accepted: [], counters: {} };
+      if (a.bot) s.botOfferTurn = s.turn + ':' + actor;
       log(s, pn(s, actor) + ' bietet einen Tausch an.', actor);
       break;
     }
-    case 'accept': {
+    case 'accept': { // Zusage: der Anbieter wählt danach aus, mit wem er tauscht
       const t = s.trade; if (!t || actor === t.from) err('Kein Angebot.');
       if (t.to != null && t.to !== actor) err('Das Angebot gilt nicht für dich.');
-      const from = s.players[t.from];
       if (!canAfford(me, t.get)) err('Du hast nicht genug Karten.');
-      if (!canAfford(from, t.give)) err('Der Anbieter hat die Karten nicht mehr.');
-      for (const k of RES) { from.res[k] += (t.get[k] || 0) - (t.give[k] || 0); me.res[k] += (t.give[k] || 0) - (t.get[k] || 0); }
-      log(s, pn(s, actor) + ' nimmt den Tausch mit ' + pn(s, t.from) + ' an.', actor);
+      t.accepted = t.accepted || []; t.declined = t.declined.filter((x) => x !== actor);
+      if (!t.accepted.includes(actor)) t.accepted.push(actor);
+      if (t.counters) delete t.counters[actor];
+      log(s, pn(s, actor) + ' würde tauschen.', actor);
+      break;
+    }
+    case 'counter': { // Gegenangebot eines Mitspielers
+      const t = s.trade; if (!t || actor === t.from) err('Kein Angebot.');
+      if (!sum(a.give || {}) || !sum(a.get || {})) err('Beide Seiten brauchen Karten.');
+      if (!canAfford(me, a.give)) err('Das hast du nicht.');
+      t.counters = t.counters || {}; t.counters[actor] = { give: a.give, get: a.get };
+      t.accepted = (t.accepted || []).filter((x) => x !== actor); t.declined = t.declined.filter((x) => x !== actor);
+      log(s, pn(s, actor) + ' macht ein Gegenangebot.', actor);
+      break;
+    }
+    case 'confirm': { // Anbieter tauscht mit einer Person, die zugesagt oder ein Gegenangebot gemacht hat
+      const t = s.trade; if (!t || actor !== t.from) err('Kein Angebot.');
+      const other = s.players[a.with]; if (!other) err('Unbekannt');
+      let give, get; // aus Sicht des Anbieters
+      if (a.counter) { const c = t.counters?.[a.with]; if (!c) err('Kein Gegenangebot.'); give = c.get; get = c.give; }
+      else { if (!(t.accepted || []).includes(a.with)) err('Diese Person hat nicht zugesagt.'); give = t.give; get = t.get; }
+      if (!canAfford(me, give)) err('Du hast die Karten nicht mehr.');
+      if (!canAfford(other, get)) err(pn(s, a.with) + ' hat die Karten nicht mehr.');
+      for (const k of RES) { me.res[k] += (get[k] || 0) - (give[k] || 0); other.res[k] += (give[k] || 0) - (get[k] || 0); }
+      log(s, pn(s, actor) + ' tauscht mit ' + pn(s, a.with) + '.', actor, { trade: true, p: actor, w: a.with, give, get });
       s.trade = null; break;
     }
-    case 'decline': { const t = s.trade; if (!t) break; if (actor === t.from) { s.trade = null; log(s, 'Angebot zurückgezogen.'); } else if (!t.declined.includes(actor)) t.declined.push(actor); break; }
+    case 'decline': { const t = s.trade; if (!t) break; if (actor === t.from) { s.trade = null; log(s, 'Angebot zurückgezogen.'); } else { if (!t.declined.includes(actor)) t.declined.push(actor); t.accepted = (t.accepted || []).filter((x) => x !== actor); if (t.counters) delete t.counters[actor]; } break; }
     case 'buydev': {
-      if (s.phase !== 'main' || !isCur || s.pending || s.freeRoads) err('Gerade nicht möglich.');
+      if ((s.phase !== 'main' && s.phase !== 'sbp') || !isCur || s.pending || s.freeRoads) err('Gerade nicht möglich.');
       if (!s.deck.length) err('Keine Entwicklungskarten mehr.');
       if (!canAfford(me, COST.dev)) err('Zu wenig Rohstoffe.');
       pay(s, me, COST.dev); const c = s.deck.pop(); me.dev.push({ type: c, turn: s.turn }); s.hasBuilt = true;
       log(s, pn(s, actor) + ' kauft eine Entwicklungskarte.', actor);
-      checkWin(s);
+      if (s.phase !== 'sbp') checkWin(s);
       break;
     }
     case 'playdev': {
@@ -512,10 +545,22 @@ export function apply(state, actor, a) {
     case 'endturn': {
       if (s.phase !== 'main' || !isCur || s.pending) err('Gerade nicht möglich.');
       s.freeRoads = 0; s.trade = null;
-      s.current = (s.current + 1) % s.players.length; s.turn++;
-      s.phase = 'roll'; s.hasBuilt = false; s.devPlayed = false; s.dice = null;
-      log(s, pn(s, s.current) + ' ist am Zug.', s.current);
-      checkWin(s);
+      if (s.sbp && s.players.length > 1) {
+        // Sonderbauphase: alle anderen dürfen der Reihe nach bauen oder eine Entwicklung kaufen (kein Handel)
+        const n = s.players.length; const q = []; for (let k = 1; k < n; k++) q.push((actor + k) % n);
+        s.sbpState = { owner: actor, queue: q }; s.phase = 'sbp'; s.current = q[0]; s.hasBuilt = false;
+        log(s, 'Sonderbauphase: ' + pn(s, s.current) + ' darf bauen.', s.current);
+        break;
+      }
+      nextTurn(s, actor);
+      break;
+    }
+    case 'sbpdone': {
+      if (s.phase !== 'sbp' || !isCur || s.pending) err('Gerade nicht möglich.');
+      s.freeRoads = 0;
+      const q = s.sbpState.queue; q.shift();
+      if (q.length) { s.current = q[0]; break; }
+      const owner = s.sbpState.owner; s.sbpState = null; nextTurn(s, owner);
       break;
     }
     case 'skipfree': { if (!isCur) err('Nicht dran'); s.freeRoads = 0; break; }
@@ -525,6 +570,12 @@ export function apply(state, actor, a) {
   if (s.pending === null && state.pending?.back === 'roll' && a.type !== 'roll') s.phase = 'roll';
   if (s.pending && !Object.keys(s.pending).filter((k) => k !== 'back').length) s.pending = null;
   return s;
+}
+function nextTurn(s, from) {
+  s.current = (from + 1) % s.players.length; s.turn++;
+  s.phase = 'roll'; s.hasBuilt = false; s.devPlayed = false; s.dice = null;
+  log(s, pn(s, s.current) + ' ist am Zug.', s.current);
+  checkWin(s);
 }
 function process_ok(d) { return Array.isArray(d) && d.length === 2 && d.every((x) => Number.isInteger(x) && x >= 1 && x <= 6); }
 

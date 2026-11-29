@@ -363,3 +363,60 @@ h2 .chest { width: 34px; height: 30px; vertical-align: -6px; }
 .modal h2, .modal p, .modal li { -webkit-user-select: none; user-select: none; }
 .modal h2 .hicon { display: inline-block; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; vertical-align: -6px; margin-right: 8px; box-shadow: 0 0 0 2px #c8963e; }
 p .chest { width: 28px; height: 24px; vertical-align: -6px; }
+
+/* ---------- 1.0.9 ---------- */
+.modal h2 .hicon.flat { border-radius: 0; box-shadow: none; object-fit: contain; width: 38px; height: 34px; }
+.modal h2 .hicon.flat.card { width: 26px; height: 38px; border-radius: 4px; object-fit: cover; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.hint .bi, .hint .chest { width: 26px; height: 26px; object-fit: contain; vertical-align: middle; margin: -4px 6px -4px 0; }
+.cost .cn .bi { width: 22px; height: 22px; object-fit: contain; vertical-align: -6px; margin-right: 3px; }
+.cost .cn .bi-dev { width: 15px; height: 22px; object-fit: cover; border-radius: 2px; }
+.ccard.cnum { position: relative; }
+.ccard.cnum span { position: absolute; right: -6px; top: -6px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 1px solid #fff6df; }
+.yrow .ccard { width: 18px; height: 27px; margin-right: 5px; }
+.lchips { white-space: nowrap; }
+.lchips .ccard { width: 14px; height: 21px; margin-right: 1px; vertical-align: -5px; border-radius: 2px; }
+.toast .lchips .ccard { width: 18px; height: 27px; }
+.sbp-hint { align-self: center; font-size: 13px; color: #d9c49b; }
+.devtag select { font-size: 13px; padding: 2px 4px; margin-left: 4px; }
+.bigcode { font-family: var(--head); font-size: 56px; letter-spacing: .2em; text-align: center; color: var(--red); margin: 12px 0; }
+/* Karten verdeckt, wenn jemand anderes dran ist */
+.hidden-hand { flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; }
+.btn.mycards { display: inline-flex; align-items: center; gap: 6px; background: #f6e7c6; }
+.btn.mycards .dot, .bo-cur .dot, .bo-g .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid #0006; flex: none; }
+.btn.mybtn { margin-top: 4px; font-size: 12px; padding: 2px 8px; min-height: 0; display: inline-flex; align-items: center; gap: 4px; }
+.btn.mybtn .ccard { width: 12px; height: 18px; margin: 0; }
+.mc-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 12px 0; }
+.mc-row .tcard { width: 64px; flex: none; cursor: default; }
+.mc-row .tcard.dev { width: 58px; }
+/* Gerät nur als Spielbrett */
+.boardonly { display: flex; align-items: center; gap: 18px; flex: 1; min-height: 70px; }
+.bo-dice { display: flex; align-items: center; gap: 8px; }
+.bo-die { width: 54px; height: 54px; border-radius: 10px; background: #fff6df; color: #3b2414; font: 700 32px var(--head); display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.bo-dice b { font: 700 40px var(--head); color: #ffd98a; margin-left: 6px; }
+.bo-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bo-cur { display: flex; align-items: center; gap: 8px; font-size: 20px; color: #ffd98a; font-weight: 700; }
+.bo-gains { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
+.bo-g { display: inline-flex; align-items: center; gap: 5px; }
+/* Du bist dran */
+body.yourturn::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50; border: 8px solid #ffd23a; animation: yourturn .65s ease-in-out 4; }
+@keyframes yourturn { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+/* Viele Spieler: kompakte Spielerleiste */
+.pcard.compact .stats { font-size: 12px; gap: 6px; }
+.pcard.compact .badges img { height: 18px; }
+@media (max-width: 900px), (orientation: portrait) {
+  .pcard.compact { min-width: 92px; max-width: 120px; flex: none; padding: 4px 7px; }
+  .pcard.compact .pn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+  .pcard.compact .nm { font-size: 13px; gap: 5px; }
+  .pcard.compact .nm .dot { width: 13px; height: 13px; }
+  .pcard.compact .nm .vp { font-size: 16px; }
+  .pcard.compact .stats > :not(.rc) { display: none; }
+  .pcard.compact .badges { display: none; }
+  .pcard.compact .mybtn { margin: 2px 0 0; padding: 2px 5px; } .pcard.compact .mybtn .mbt { display: none; }
+  .pcard.compact .stats { margin-top: 1px; }
+  .bo-die { width: 40px; height: 40px; font-size: 24px; } .bo-dice b { font-size: 30px; } .bo-cur { font-size: 16px; }
+}
+.news .nwc.gone { filter: grayscale(1) brightness(.8); opacity: .45; transition: opacity .6s, filter .6s; }
+body .flycard { z-index: 400; }
+
+.pcard .pn { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 500px) { .mc-row { gap: 8px; } .mc-row .tcard { width: 50px; } .mc-row .tcard.dev { width: 46px; } }

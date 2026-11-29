@@ -20,9 +20,11 @@ const CARD_RES = (r) => `assets/karten/rohstoff_${r}.webp`;
 const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 + (k % 5)) : t}.webp`;
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
-const VERSION = '1.0.8';
+const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
+const VERSION = '1.0.9';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
-const DEV_ICON = { ritter: CHEST, sieg: '🏆', erfindung: '💡', monopol: '💰', strassenbau: '🛤️' };
+// Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
+const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
 const HEX_R = 545, HEX_W = 470.5;
 const BOT_NAMES = ['Fiete', 'Hein', 'Jette', 'Klaas', 'Tine', 'Onno'];
 const CANVAS = { x: -1700, y: -1000, size: 11811 }; // ganzes Bild aus der Photoshop-Datei in Brett-Koordinaten
@@ -36,8 +38,8 @@ const SIDE = { lager: { x: -1400, y: 1050, w: 1130, h: 720 }, piles: { x: 8650, 
 const TABLE = { x: -1500, y: -300, w: 11900, h: 9300 };
 const BG = { x: -2700, y: -1500, w: 14300, h: 11800 }; // großes Pergament unter dem Brett
 
-function toast(msg, err) {
-  const t = document.createElement('div'); t.textContent = msg; if (err) t.className = 'err';
+function toast(msg, err, html) {
+  const t = document.createElement('div'); if (html) t.innerHTML = msg; else t.textContent = msg; if (err) t.className = 'err';
   $('#toast').appendChild(t); setTimeout(() => t.remove(), 3500);
 }
 
@@ -56,7 +58,7 @@ function localSeats() {
 }
 
 // ---------- Gastgeber-Logik ----------
-function saveHost() { if (app.mode === 'host') LS.set('svh-host', { lobby: app.lobby, state: app.state }); }
+function saveHost() { if (app.mode === 'host') { LS.set('svh-host', { lobby: app.lobby, state: app.state }); LS.set('svh-last', 'host'); } }
 
 function syncAll() {
   if (app.mode !== 'host') return;
@@ -65,13 +67,39 @@ function syncAll() {
   render();
   scheduleBots();
 }
+// Weniger Daten: das Brett geht nur einmal pro Verbindung mit, vom Spielverlauf nur die letzten Einträge
+app.sent = {};
 function sendSync(dev) {
   const seats = app.lobby.players.map((p, i) => (p.device === dev ? i : -1)).filter((i) => i >= 0);
-  app.host.send(dev, { t: 'sync', lobby: app.lobby, state: app.state ? E.redact(app.state, seats) : null, undo: app.state ? seats.filter((i) => undoAvail(i)) : [] });
+  let st = null;
+  if (app.state) {
+    st = E.redact(app.state, seats);
+    const key = gameKey(app.state);
+    const sent = app.sent[dev] || (app.sent[dev] = {});
+    st.gameKey = key;
+    if (sent.board === key) { delete st.board; st.boardRef = key; } else sent.board = key;
+    if (st.log.length > 40) { st.logTail = true; st.log = st.log.slice(-40); }
+  }
+  app.host.send(dev, { t: 'sync', lobby: app.lobby, state: st, undo: app.state ? seats.filter((i) => undoAvail(i)) : [] });
+}
+// Mitspieler-Gerät: Brett und Verlauf wieder zusammensetzen
+function mergeSync(st) {
+  if (!st) { app.cBoard = null; app.cLog = null; return st; }
+  if (st.board) app.cBoard = { key: st.gameKey, board: st.board };
+  else if (st.boardRef && app.cBoard?.key === st.boardRef) st.board = app.cBoard.board;
+  if (st.logTail && app.cLog?.length && app.cLogKey === st.gameKey) {
+    const first = st.log[0]?.n ?? 0; const keep = app.cLog.filter((l) => l.n < first);
+    st.log = [...keep, ...st.log].slice(-300);
+  }
+  app.cLog = st.log; app.cLogKey = st.gameKey;
+  delete st.boardRef; delete st.logTail;
+  return st;
 }
 function hostMessage(dev, m) {
   const L = app.lobby;
+  if (m.t === 'needBoard') { delete app.sent[dev]; sendSync(dev); return; }
   if (m.t === 'hello') {
+    delete app.sent[dev];
     L.devices[dev] = { name: m.name || 'Gerät', online: true };
     syncAll(); toast((m.name || 'Ein Gerät') + ' ist verbunden.');
     return;
@@ -109,7 +137,7 @@ function addPlayer(name, color, device) {
   const L = app.lobby;
   name = String(name || '').trim().slice(0, 18);
   if (!name) return 'Bitte einen Namen eingeben.';
-  if (L.players.length >= 6) return 'Es können höchstens 6 Personen mitspielen.';
+  if (L.players.length >= E.MAX_PLAYERS) return 'Es können höchstens ' + E.MAX_PLAYERS + ' Personen mitspielen.';
   if (!color || L.players.some((p) => p.color === color)) color = E.COLORS.find((c) => !L.players.some((p) => p.color === c.id))?.id;
   L.players.push({ name, color, device });
   return null;
@@ -142,10 +170,12 @@ function scheduleBots() {
   const s = app.state; if (s.phase === 'gameover') return;
   const seats = app.lobby.players.map((p, i) => (p.device === 'bot' ? i : -1)).filter((i) => i >= 0);
   if (!seats.length) return;
+  // Tauschangebot eines Computers: nach 25 Sekunden ohne Zusage zurückziehen
+  if (s.trade && seats.includes(s.trade.from)) { const id = s.trade.id; clearTimeout(app.botOfferT); app.botOfferT = setTimeout(() => { if (app.state?.trade?.id === id && !(app.state.trade.accepted || []).length) runAction(app.state.trade.from, { type: 'decline' }); }, 25000); }
   const order = [...seats.filter((i) => s.pending?.discard?.[i]), ...seats.filter((i) => s.trade && i !== s.current), ...seats.filter((i) => i === s.current)];
   for (const i of order) {
     const a = botAct(s, i); if (!a) continue;
-    const fast = a.type === 'discard' || a.type === 'decline' || a.type === 'accept';
+    const fast = a.type === 'discard' || a.type === 'decline' || a.type === 'accept' || a.type === 'sbpdone';
     botTimer = setTimeout(() => {
       botTimer = null;
       if (app.state !== s) return scheduleBots();
@@ -174,10 +204,19 @@ async function startHostNet() {
   if (app.host) return;
   const L = app.lobby;
   app.host = new Host(L.code, { message: hostMessage, leave: hostLeave, status: (s) => { app.net = s; render(); } });
-  try { await app.host.start(); L.netOn = true; saveHost(); render(); }
+  try { await app.host.start(); L.netOn = true; app.codeTries = 0; app.netMsg = ''; saveHost(); render(); }
   catch (e) {
     app.host = null;
-    if (e.message === 'Raumcode belegt') { L.code = randomCode(); saveHost(); return startHostNet(); }
+    if (e.message === 'Raumcode belegt') {
+      // Nach einem Neuladen ist der alte Code oft noch kurz belegt: einige Sekunden denselben Code erneut versuchen.
+      app.codeTries = (app.codeTries || 0) + 1;
+      if (app.codeTries <= 5) { app.netMsg = 'Raumcode ' + L.code + ' wird wieder eingerichtet …'; render(); return void setTimeout(startHostNet, 2000); }
+      const oldCode = L.code; L.code = randomCode(); app.codeTries = 0; saveHost();
+      await startHostNet();
+      modal(`<h2>Neuer Raumcode</h2><p>Der alte Code ${esc(oldCode)} war nicht mehr frei. Die anderen Geräte treten bitte neu bei mit:</p>
+        <div class="bigcode">${esc(L.code)}</div><div class="foot"><button class="btn primary" data-close>OK</button></div>`);
+      return;
+    }
     toast('Verbindung fehlgeschlagen: ' + e.message, true); render();
   }
 }
@@ -185,10 +224,13 @@ async function startHostNet() {
 // ---------- Mitspieler-Gerät ----------
 function startClient(code, name) {
   app.mode = 'client'; app.lobby = null; app.state = null;
-  LS.set('svh-client', { code, name });
+  LS.set('svh-client', { code, name }); LS.set('svh-last', 'client');
   app.client = new Client(code, DEV, name, {
     message: (m) => {
-      if (m.t === 'sync') { app.lobby = m.lobby; app.state = m.state; app.clientUndo = m.undo || []; render(); }
+      if (m.t === 'sync') {
+        if (m.state && !m.state.board && app.cBoard?.key !== m.state.boardRef) { app.client.send({ t: 'needBoard' }); return; }
+        app.lobby = m.lobby; app.state = mergeSync(m.state); app.clientUndo = m.undo || []; render();
+      }
       else if (m.t === 'err') toast(m.msg, true);
       else if (m.t === 'info') toast(m.msg);
     },
@@ -210,7 +252,7 @@ function renderStart() {
   const cl = LS.get('svh-client');
   $('#app').innerHTML = `<div class="screen"><div class="title-card">
     <img class="logo-word" src="assets/logo.png" alt="Die Siedler von Hamburg">
-    <p class="subtitle">Ein Brettspiel für 2 bis 6 Hamburger:innen</p>
+    <p class="subtitle">Ein Brettspiel für 2 bis 8 Hamburger:innen</p>
     <div class="menu-list">
       ${saved?.state && saved.state.phase !== 'gameover' ? `<button class="btn primary" id="resume">Spiel fortsetzen</button>` : ''}
       <button class="btn ${saved?.state ? '' : 'primary'}" id="new">Neues Spiel auf diesem Gerät</button>
@@ -248,7 +290,13 @@ function renderStart() {
   $('#tut').onclick = () => { app.ui.tutorial = 0; renderTutorial(); };
   $('#fb').onclick = () => feedbackDialog();
   const q = new URLSearchParams(location.search).get('join');
-  if (q && !app._joinShown) { app._joinShown = true; joinDialog(q); }
+  if (q && !app._joinShown) { app._joinShown = true; joinDialog(q); return; }
+  // Nach einem Neuladen (z. B. Update) automatisch ins laufende Spiel zurück.
+  if (!app._autoResumed) {
+    app._autoResumed = true; const last = LS.get('svh-last');
+    if (last === 'host' && $('#resume')) return $('#resume').click();
+    if (last === 'client' && $('#rejoin')) return $('#rejoin').click();
+  }
 }
 
 function joinDialog(code = '') {
@@ -277,18 +325,18 @@ function renderLobby() {
   $('#app').innerHTML = `<div class="screen"><div class="title-card">
     <h1 class="big-title" style="font-size:34px">Neues Spiel</h1>
     <p class="subtitle">${isHost ? 'Lege fest, wer mitspielt. Mehrere Personen können sich ein Gerät teilen.' : 'Füge die Personen hinzu, die auf diesem Gerät spielen.'}</p>
-    <h3>Mitspieler (${L.players.length}/6)</h3>
+    <h3>Mitspieler (${L.players.length}/${E.MAX_PLAYERS})</h3>
     <div class="lobby-players">${L.players.map((p, i) => {
       const mine = p.device === DEV; const bot = p.device === 'bot';
       const dn = bot ? '🤖 Computer' : mine ? 'dieses Gerät' : (L.devices[p.device]?.name || 'Gerät');
       const canCol = mine || (isHost && bot);
       return `<div class="lp-row ${app.ui.colorPick === i ? 'picking' : ''}"><button class="swatch ${canCol ? 'can' : ''}" ${canCol ? `data-pick="${i}"` : 'disabled'} style="background:${colorHex(p.color)}" title="Farbe ändern"></button>
         ${isHost && mine ? `<input data-name="${i}" value="${esc(p.name)}" maxlength="18">` : `<b>${esc(p.name)}</b>`}
-        <span class="devtag">${esc(dn)}</span>
+        <span class="devtag">${bot && isHost ? `<select data-lvl="${i}"><option value="">normal</option><option value="leicht" ${p.level === 'leicht' ? 'selected' : ''}>leicht</option></select>` : esc(dn)}</span>
         ${(isHost || mine) ? `<button class="btn small ghost" data-del="${i}">✕</button>` : '<span></span>'}
         ${app.ui.colorPick === i ? `<div class="colors pickrow">${E.COLORS.map((c) => `<button data-setcol="${c.id}" style="background:${c.hex}" ${used.has(c.id) && c.id !== p.color ? 'disabled' : ''} class="${c.id === p.color ? 'sel' : ''}" title="${c.name}"></button>`).join('')}</div>` : ''}</div>`;
     }).join('')}</div>
-    ${L.players.length < 6 ? `<div class="row" style="margin-bottom:8px"><input id="np" placeholder="Name" maxlength="18" style="flex:1;min-width:120px">
+    ${L.players.length < E.MAX_PLAYERS ? `<div class="row" style="margin-bottom:8px"><input id="np" placeholder="Name" maxlength="18" style="flex:1;min-width:120px">
       <div class="colors">${E.COLORS.map((c) => `<button data-col="${c.id}" style="background:${c.hex}" ${used.has(c.id) ? 'disabled' : ''} title="${c.name}"></button>`).join('')}</div>
       <button class="btn" id="addp">+ Hinzufügen</button>${isHost ? '<button class="btn" id="addbot" title="Computer-Gegner hinzufügen">+ 🤖 Computer</button>' : ''}</div>` : ''}
     ${isHost ? `
@@ -300,7 +348,9 @@ function renderLobby() {
       <h3 style="margin-top:14px">Optionen</h3>
       <label class="chk"><input type="checkbox" id="opt-priv" ${L.opts.privacy ? 'checked' : ''}> Sichtschutz beim Weitergeben des Geräts</label>
       <label class="chk"><input type="checkbox" id="opt-dice" ${L.opts.realDice ? 'checked' : ''}> Mit echten Würfeln spielen (Augenzahl eintippen)</label>
-      <label class="chk"><input type="checkbox" id="opt-rnd" ${L.opts.randomNumbers ? 'checked' : ''}> Zufallsmodus: Zahlen zufällig auf die Felder verteilen</label>
+      <label class="chk"><input type="checkbox" id="opt-rnd" ${L.opts.randomNumbers ? 'checked' : ''}> Zufallsmodus: Zahlen zufällig auf die Felder verteilen${L.players.length >= 5 ? ' <span class="muted">(ab 5 Personen empfohlen, das feste Brett bevorzugt die ersten Startplätze)</span>' : ''}</label>
+      <label class="chk"><input type="checkbox" id="opt-board" ${L.opts.boardOnly ? 'checked' : ''}> Dieses Gerät ist nur das Spielbrett (alle spielen auf eigenen Geräten, große Anzeige für Würfel und Ertrag)</label>
+      <p class="muted">${L.players.length >= E.SBP_FROM ? 'Ab ' + E.SBP_FROM + ' Personen gibt es die Sonderbauphase: Nach jedem Zug dürfen alle anderen der Reihe nach bauen oder eine Entwicklung kaufen, aber nicht handeln.' : 'Ab ' + E.SBP_FROM + ' Personen kommt automatisch die Sonderbauphase dazu.'}</p>
       <div class="foot"><button class="btn" id="back">Zurück</button><button class="btn primary" id="start" ${L.players.length < 2 ? 'disabled' : ''}>Spiel starten</button></div>`
     : `<p class="muted"><span class="net ${app.net}"></span> Verbunden mit Raum <b>${esc(L.code)}</b>. Warte, bis der Gastgeber das Spiel startet.</p>
       <div class="foot"><button class="btn" id="back">Verlassen</button></div>`}
@@ -309,6 +359,7 @@ function renderLobby() {
   const selCol = () => document.querySelectorAll('[data-col]').forEach((b) => b.classList.toggle('sel', b.dataset.col === col));
   selCol();
   document.querySelectorAll('[data-col]').forEach((b) => (b.onclick = () => { col = b.dataset.col; selCol(); }));
+  document.querySelectorAll('[data-lvl]').forEach((sel) => (sel.onchange = () => { const p = L.players[+sel.dataset.lvl]; if (sel.value) p.level = sel.value; else delete p.level; syncAll(); }));
   document.querySelectorAll('[data-name]').forEach((inp) => (inp.onchange = () => { L.players[+inp.dataset.name].name = inp.value.trim().slice(0, 18) || 'Spieler'; syncAll(); }));
   document.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
     const i = +b.dataset.del;
@@ -316,6 +367,7 @@ function renderLobby() {
   }));
   if ($('#addp')) $('#addp').onclick = () => {
     const n = $('#np').value;
+    if (isHost && L.opts.boardOnly) return toast('Dieses Gerät ist nur das Spielbrett. Bitte auf einem eigenen Gerät beitreten.', true);
     if (isHost) { const err = addPlayer(n, col, DEV); if (err) return toast(err, true); syncAll(); }
     else { if (!n.trim()) return toast('Bitte einen Namen eingeben.', true); app.client.send({ t: 'addPlayer', name: n, color: col }); $('#np').value = ''; }
   };
@@ -325,6 +377,12 @@ function renderLobby() {
   if ($('#opt-priv')) $('#opt-priv').onchange = (e) => { L.opts.privacy = e.target.checked; saveHost(); };
   if ($('#opt-dice')) $('#opt-dice').onchange = (e) => { L.opts.realDice = e.target.checked; saveHost(); };
   if ($('#opt-rnd')) $('#opt-rnd').onchange = (e) => { L.opts.randomNumbers = e.target.checked; saveHost(); };
+  if ($('#opt-board')) $('#opt-board').onchange = (e) => {
+    L.opts.boardOnly = e.target.checked;
+    if (L.opts.boardOnly && L.players.some((p) => p.device === DEV)) toast('Spieler an diesem Gerät bitte entfernen und auf eigenen Geräten beitreten lassen.', true);
+    if (L.opts.boardOnly && !L.netOn) startHostNet();
+    saveHost(); renderLobby();
+  };
   document.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { app.ui.colorPick = app.ui.colorPick === +b.dataset.pick ? null : +b.dataset.pick; renderLobby(); }));
   document.querySelectorAll('[data-setcol]').forEach((b) => (b.onclick = () => {
     const i = app.ui.colorPick; const c = b.dataset.setcol; app.ui.colorPick = null;
@@ -356,7 +414,7 @@ function drawQR(el, text) {
 function leave() {
   if (app.client) { app.client.stop(); app.client = null; }
   if (app.host) { app.host.stop(); app.host = null; }
-  app.mode = null; app.state = null; app.lobby = null; closeModal();
+  app.mode = null; app.state = null; app.lobby = null; closeModal(); LS.set('svh-last', null);
   history.replaceState(null, '', location.pathname);
   render();
 }
@@ -672,7 +730,7 @@ function renderSide() {
     // Belohnung als Symbole: Rohstoffkarten, Straße oder Entwicklungskarte, dazu der Siegpunkt
     { let ix = x + 360; const card = (href) => { const t = `<image href="${href}" x="${ix}" y="${y + 135}" width="76" height="114"/>`; ix += 88; return t; };
       if (L.reward.res) for (const r of E.RES) for (let n = 0; n < (L.reward.res[r] || 0); n++) h += card(CARD_RES(r));
-      if (L.reward.road) { h += `<image href="assets/pieces/road_u_braun.png" x="${ix - 20}" y="${y + 110}" width="150" height="150"/>`; ix += 130; }
+      if (L.reward.road) { h += `<image href="assets/icons/b_road.png" x="${ix - 20}" y="${y + 110}" width="150" height="150"/>`; ix += 130; }
       if (L.reward.dev) for (let n = 0; n < L.reward.dev; n++) h += card('assets/karten/rueckseite_entwicklung.png');
       h += `<image href="assets/sp.png" x="${ix + 4}" y="${y + 144}" width="96" height="96"/>`; }
     h += T(x + 360, y + 320, built == null ? 'noch frei' : 'gebaut: ' + s.players[built].name, 50, `fill="${built == null ? '#6b5236' : '#8e2a1f'}" data-fit="420"`);
@@ -691,14 +749,19 @@ function renderYield() {
   let body;
   if (y.roll === 7) body = '<span class="muted">Eine 7 – kein Ertrag, die Schatzkiste zieht um.</span>';
   else {
-    const rows = (y.want || []).map((w, i) => { const c = E.RES.filter((k) => w[k]); return c.length ? `<div class="yrow"><span class="dot" style="background:${colorHex(s.players[i].color)}"></span>${esc(s.players[i].name)} ${c.map((k) => `<span class="rchip" style="background-image:url(${RES_IMG(k)})" title="${E.RES_NAME[k]}"><span>${w[k]}</span></span>`).join('')}</div>` : ''; }).join('');
+    const rows = (y.want || []).map((w, i) => { const c = E.RES.filter((k) => w[k]); return c.length ? `<div class="yrow"><span class="dot" style="background:${colorHex(s.players[i].color)}"></span>${esc(s.players[i].name)} ${c.map((k) => `<span class="ccard cnum" style="background-image:url(${CARD_RES(k)})" title="${w[k]} ${E.RES_NAME[k]}">${w[k] > 1 ? `<span>${w[k]}</span>` : ''}</span>`).join('')}</div>` : ''; }).join('');
     body = rows || '<span class="muted">Niemand erhält etwas.</span>';
     if (y.hexes.includes(y.robbed)) body += '<div class="muted">Ein Feld war von der Schatzkiste blockiert.</div>';
+  }
+  // Neuer Wurf: Kasten aufklappen und nach ein paar Sekunden von selbst wieder einklappen
+  if (app.ui.yieldSeq !== y.seq) {
+    app.ui.yieldSeq = y.seq; app.ui.yieldOpen = true; clearTimeout(app.ui.yieldT);
+    app.ui.yieldT = setTimeout(() => { if (app.ui.yieldSeq === y.seq && !app.ui.yieldPinned) { app.ui.yieldOpen = false; renderYield(); } }, 6000);
   }
   const key = y.seq + '|' + app.ui.yieldOpen;
   if (el.dataset.key === key) return; el.dataset.key = key;
   el.innerHTML = `<div class="yield ${app.ui.yieldOpen === false ? 'closed' : ''}"><div class="yh" id="ytoggle"><b>Wurf ${y.roll}</b><span>${app.ui.yieldOpen === false ? '▸' : '▾'}</span></div><div class="yb">${body}</div></div>`;
-  $('#ytoggle').onclick = () => { app.ui.yieldOpen = app.ui.yieldOpen === false; renderYield(); };
+  $('#ytoggle').onclick = () => { app.ui.yieldOpen = app.ui.yieldOpen === false; app.ui.yieldPinned = app.ui.yieldOpen; renderYield(); };
 }
 const hexPts = (h, sc = 0.94) => [[0, -HEX_R], [HEX_W, -HEX_R / 2], [HEX_W, HEX_R / 2], [0, HEX_R], [-HEX_W, HEX_R / 2], [-HEX_W, -HEX_R / 2]].map(([x, y]) => `${h.x + x * sc},${h.y + y * sc}`).join(' ');
 
@@ -720,9 +783,16 @@ function statusText() {
   if (s.pending?.steal) return `${nm} raubt eine Karte`;
   if (s.phase === 'roll') return `${nm} ist am Zug${mine ? ' – würfeln' : ''}`;
   if (s.freeRoads) return `${nm} baut ${s.freeRoads} kostenlose Straße${s.freeRoads > 1 ? 'n' : ''}`;
+  if (s.phase === 'sbp') return `Sonderbauphase: ${nm} darf bauen`;
   return `${nm} ist am Zug${s.hasBuilt ? ' · Bauphase' : ''}`;
 }
 
+// Texte mit Rohstoffen: „2 Holz“ wird zu zwei kleinen Holzkarten
+const RES_WORDS = new RegExp('(\\d+) (Holz|Lehm|Wolle|Getreide|Stahl)\\b', 'g');
+function logHTML(t) {
+  const N2R = { Holz: 'holz', Lehm: 'lehm', Wolle: 'wolle', Getreide: 'getreide', Stahl: 'stahl' };
+  return esc(t).replace(RES_WORDS, (m, n, w) => { n = +n; const r = N2R[w]; return n <= 4 ? `<span class="lchips" title="${n} ${w}">${resChips({ [r]: n })}</span>` : `<span class="lchips" title="${n} ${w}">${n}×${resChips({ [r]: 1 })}</span>`; });
+}
 // Kosten und Belohnungen als kleine Kartenbilder
 function resChips(cost) {
   return E.RES.filter((r) => cost[r]).map((r) => Array.from({ length: cost[r] }, () => `<span class="ccard" style="background-image:url(${CARD_RES(r)})" title="${E.RES_NAME[r]}"></span>`).join('')).join('');
@@ -730,7 +800,7 @@ function resChips(cost) {
 function rewardIcons(L) {
   let h = '';
   if (L.reward.res) h += resChips(L.reward.res);
-  if (L.reward.road) h += `<span class="ricon" title="1 Straße gratis" style="background-image:url(assets/pieces/road_u_braun.png)"></span>`;
+  if (L.reward.road) h += `<span class="ricon" title="1 Straße gratis" style="background-image:url(assets/icons/b_road.png)"></span>`;
   if (L.reward.dev) for (let n = 0; n < L.reward.dev; n++) h += `<span class="ccard" title="${L.reward.dev} Entwicklungskarten" style="background-image:url(assets/karten/rueckseite_entwicklung.png)"></span>`;
   return h + `<span class="vpicon" title="1 Siegpunkt">+1 SP</span>`;
 }
@@ -742,8 +812,14 @@ function renderGame() {
   const viewer = viewerSeat(); app.ui.viewer = viewer;
   const V = viewer != null ? s.players[viewer] : null;
   const isCur = viewer === s.current && mine.includes(s.current);
-  if (!isCur || s.phase !== 'main') app.ui.build = null;
-  if (app.ui.lastCur !== s.current) { const first = app.ui.lastCur == null; app.ui.lastCur = s.current; if (!first) requestAnimationFrame(() => app.ui.resetView?.()); }
+  if (!isCur || (s.phase !== 'main' && s.phase !== 'sbp')) app.ui.build = null;
+  if (app.ui.lastCur !== s.current) {
+    const first = app.ui.lastCur == null; const prevLocal = mine.includes(app.ui.lastCur); app.ui.lastCur = s.current;
+    if (!first) requestAnimationFrame(() => app.ui.resetView?.());
+    // Ton nur, wenn der Zug von außerhalb an dieses Gerät kommt (am gemeinsamen Gerät sieht man den Wechsel ohnehin)
+    if (!first && mine.includes(s.current) && !prevLocal && ['roll', 'sbp', 'setup', 'startroll'].includes(s.phase)) yourTurnSignal();
+  }
+  keepAwake();
 
   // Kopfzeile
   $('#status').innerHTML = statusText();
@@ -754,21 +830,24 @@ function renderGame() {
   if (app.mode === 'client' || app.host) $('#status').insertAdjacentHTML('beforeend', ` <span class="net ${app.net}" title="Verbindung"></span>`);
 
   // Spielerliste
+  const mineP = localSeats(); const compact = s.players.length >= 5;
   $('#players').innerHTML = s.players.map((p) => {
     const hc = p.res ? E.handSize(p) : p.handCount; const dc = p.dev ? p.dev.length : p.devCount;
     // Siegpunktkarten zählen nur in der eigenen Ansicht mit, die anderen sollen sie nicht sehen
     const vp = E.vpPublic(s, p.i) + (p.dev && p.i === viewer ? p.dev.filter((d) => d.type === 'sieg').length : 0);
     const devName = app.lobby.devices[p.device]?.name;
-    return `<div class="pcard ${p.i === s.current ? 'cur' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span>${esc(p.name)}<span class="vp" title="Siegpunkte">${vp}</span></div>
-      <div class="stats"><span title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">${CHEST}${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span></div>
-      <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Piratenmacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}</div></div>`;
-  }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${esc(l.t)}</div>`).join('')}</div>`;
+    const myBtn = mineP.length > 1 && mineP.includes(p.i) && p.res ? `<button class="btn small mybtn" data-my="${p.i}" title="Nur ${esc(p.name)} schaut"><span class="ccard" style="background-image:url(assets/karten/rueckseite_rohstoff.png)"></span><span class="mbt">Meine Karten</span></button>` : '';
+    return `<div class="pcard ${p.i === s.current ? 'cur' : ''} ${compact ? 'compact' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span><span class="pn">${esc(p.name)}</span><span class="vp" title="Siegpunkte">${vp}</span></div>
+      <div class="stats"><span class="rc" title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">${CHEST}${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span></div>
+      <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Piratenmacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}${myBtn}</div></div>`;
+  }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${logHTML(l.t)}</div>`).join('')}</div>`;
+  $('#players').querySelectorAll('[data-my]').forEach((b) => (b.onclick = () => myCards(+b.dataset.my)));
 
   $('#players').querySelectorAll('[data-tafel]').forEach((b) => (b.onclick = () => tafelDialog(b.dataset.tafel)));
   // Baukosten
   const cOpen = LS.get('svh-costs-open', innerWidth > 900 && innerHeight < innerWidth);
   $('#costs').classList.toggle('closed', !cOpen); $('#game').classList.toggle('costs-closed', !cOpen);
-  $('#costs').innerHTML = `<h3 id="costs-t" title="Ein- und ausklappen">Baukosten <span class="tog">${cOpen ? '▾' : '▸'}</span></h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${E.COST_NAME[k]}<small>${VP_FOR[k] ? `<span class="vpicon">+${VP_FOR[k]} SP</span>` : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : ''}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
+  $('#costs').innerHTML = `<h3 id="costs-t" title="Ein- und ausklappen">Baukosten <span class="tog">${cOpen ? '▾' : '▸'}</span></h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${k === 'dev' ? '' : BI(k)}${E.COST_NAME[k]}<small>${VP_FOR[k] ? `<span class="vpicon">+${VP_FOR[k]} SP</span>` : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : ''}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
   $('#costs-t').onclick = () => { LS.set('svh-costs-open', !cOpen); renderGame(); };
 
   // Hand
@@ -790,7 +869,7 @@ function showNews(viewer) {
   if (['startroll', 'setup'].includes(s.phase)) return;
   // Nur wenn mehrere Personen an diesem Gerät spielen; eigene Geräte sehen alles ohnehin sofort
   if (localSeats().length < 2) return;
-  const key = s.log[0]?.t + s.players.length;
+  const key = gameKey(s);
   const last = s.log.length ? s.log[s.log.length - 1].n : 0;
   const all = LS.get('svh-news', {}); if (all.key !== key) { all.key = key; all.seen = {}; for (const P of s.players) all.seen[P.i] = last; }
   const seen = all.seen[viewer] ?? 0;
@@ -800,7 +879,7 @@ function showNews(viewer) {
   const name = (i) => esc(s.players[i]?.name || '?');
   const item = (e) => {
     const x = e.ev;
-    if (x.steal) return `<div class="nw">${x.res ? `<div class="nwc" style="background-image:url(${CARD_RES(x.res)})"></div>` : `<div class="nwc steal">${CHEST}</div>`}<div><b>${name(x.p)}</b> hat dir ${x.res ? `<b>1 ${E.RES_NAME[x.res]}</b>` : 'eine Rohstoffkarte'} geraubt.</div></div>`;
+    if (x.steal) return `<div class="nw">${x.res ? `<div class="nwc" data-fly="${x.res}" style="background-image:url(${CARD_RES(x.res)})"></div>` : `<div class="nwc steal">${CHEST}</div>`}<div><b>${name(x.p)}</b> hat dir ${x.res ? `<b>1 ${E.RES_NAME[x.res]}</b>` : 'eine Rohstoffkarte'} geraubt.</div></div>`;
     let t = `<b>${name(x.p)}</b> spielt <b>${E.DEV_NAME[x.dev]}</b>`;
     if (x.dev === 'ritter') t += ' und versetzt die Schatzkiste.';
     else if (x.dev === 'erfindung') t += ' und nimmt sich ' + resChips(x.res) + ' aus dem Vorrat.';
@@ -812,6 +891,13 @@ function showNews(viewer) {
   const w = document.querySelector('.news');
   const close = () => { w.remove(); };
   w.querySelector('button').onclick = close; w.onclick = (e) => { if (e.target === w) close(); };
+  // Geraubte Karte fliegt nach oben zum Vorratsstapel
+  w.querySelectorAll('[data-fly]').forEach((c, k) => setTimeout(() => {
+    const from = rectOf(c); if (!from) return;
+    const pile = rectOf($('#pile-' + c.dataset.fly)); const top = { left: innerWidth / 2 - 20, top: -40, width: 40, height: 60 };
+    const to = pile && pile.top >= 0 && pile.bottom <= innerHeight && pile.left >= 0 && pile.right <= innerWidth ? pile : top;
+    flyCard(CARD_RES(c.dataset.fly), from, to, 0); c.classList.add('gone');
+  }, 700 + k * 300));
 }
 
 // Neue Karten groß zeigen und in die eigene Hand fliegen lassen:
@@ -819,7 +905,7 @@ function showNews(viewer) {
 function showNewCards(viewer) {
   const s = app.state; if (viewer == null || $('#handover')) return;
   const P = s.players[viewer]; if (!P.res) return;
-  app.ui.seen = app.ui.seen || {}; const key = s.log[0]?.t + s.players.length;
+  app.ui.seen = app.ui.seen || {}; const key = gameKey(s);
   const prev = app.ui.seen[viewer]; const cur = { key, res: { ...P.res }, dev: (P.dev || []).length };
   const switched = app.ui.lastShownViewer !== viewer; app.ui.lastShownViewer = viewer; app.ui.seen[viewer] = cur;
   if (!prev || prev.key !== key) return;
@@ -842,8 +928,15 @@ function showNewCards(viewer) {
 
 function renderHand(viewer, isCur) {
   const s = app.state; const h = $('#hand');
-  if (viewer == null) { h.innerHTML = `<div class="who"><b>Zuschauer</b><small>Dieses Gerät zeigt nur das Brett.</small></div>`; return; }
+  if (viewer == null) { h.innerHTML = boardOnlyPanel(); return; }
   const P = s.players[viewer];
+  // Sichtschutz: Ist jemand am Zug, der nicht an diesem Gerät sitzt (anderes Gerät oder Computer), liegen die Karten verdeckt
+  const mineAll = localSeats();
+  if (app.lobby.opts?.privacy && mineAll.length > 1 && !mineAll.includes(s.current) && !s.pending?.discard?.[viewer] && s.phase !== 'gameover' && s.phase !== 'startroll' && s.phase !== 'setup') {
+    h.innerHTML = `<div class="who"><b>${esc(s.players[s.current].name)} ist am Zug</b><small>Eure Karten liegen verdeckt.</small></div><div class="cards hidden-hand">${mineAll.map((i) => `<button class="btn mycards" data-my="${i}"><span class="dot" style="background:${colorHex(s.players[i].color)}"></span>Karten von ${esc(s.players[i].name)}</button>`).join('')}</div>`;
+    h.querySelectorAll('[data-my]').forEach((b) => (b.onclick = () => myCards(+b.dataset.my)));
+    return;
+  }
   const res = P.res || {};
   let html = `<div class="who"><b style="color:${colorHex(P.color)};text-shadow:0 0 2px #000">● ${esc(P.name)}</b><small>${E.handSize(P)} Karten · ${E.vpTotal(s, viewer)} SP</small></div>`;
   html += `<div class="cards">${E.RES.map((r) => `<div class="rcard face ${res[r] ? '' : 'zero'}" data-r="${r}" style="background-image:url(${CARD_RES(r)})" title="${E.RES_NAME[r]}"><span class="n">${res[r] || 0}</span></div>`).join('')}</div>`;
@@ -857,8 +950,16 @@ function renderHand(viewer, isCur) {
     if (s.phase === 'startroll') A += `<button class="btn primary" data-a="startroll">🎲 Würfeln (Start)</button>`;
     else if (s.phase === 'setup') A += `<span class="muted" style="color:#f1e2bf;align-self:center">Tippe auf einen leuchtenden Platz.</span>`;
     else if (s.phase === 'roll' && !pend) A += `<button class="btn primary" data-a="roll">🎲 Würfeln</button>`;
+    else if (s.phase === 'sbp' && !pend) {
+      const bb = (k, lbl, ok) => `<button class="btn ${app.ui.build === k ? 'on' : ''} ${ok ? '' : 'off'}" data-b="${k}" ${ok ? '' : `data-why="${esc(whyNot(viewer, k))}"`}>${lbl}</button>`;
+      A += `<span class="muted sbp-hint">Sonderbauphase: bauen oder Entwicklung kaufen, kein Handel.</span>`;
+      A += bb('road', BI('road') + 'Straße', L.roads.length) + bb('settlement', BI('settlement') + 'Siedlung', L.settlements.length) + bb('city', BI('city') + 'Stadt', L.cities.length) + bb('landmark', BI('landmark') + 'Wahrzeichen', L.landmarks.length);
+      const devOk2 = E.canAfford(s.players[viewer], E.COST.dev) && s.deck.length;
+      A += `<button class="btn ${devOk2 ? '' : 'off'}" data-a="buydev" ${devOk2 ? '' : `data-why="${esc(whyNot(viewer, 'dev'))}"`}>${BI('dev')}Entwicklung</button>`;
+      A += `<button class="btn primary" data-a="sbpdone">Fertig ➜</button>`;
+    }
     else if (s.phase === 'main' && !pend) {
-      if (s.freeRoads) A += `<button class="btn" data-a="skipfree">Freie Straße auslassen</button>`;
+      if (s.freeRoads) A += `<button class="btn" data-a="skipfree">${BI('road')}Freie Straße auslassen</button>`;
       else {
         // Ausgegraute Knöpfe bleiben antippbar und erklären, warum es gerade nicht geht
         A += `<button class="btn ${s.hasBuilt ? 'off' : ''}" data-a="trade" ${s.hasBuilt ? `data-why="${esc(whyNot(viewer, 'trade'))}"` : ''}>⇄ Handeln</button>`;
@@ -879,6 +980,54 @@ function renderHand(viewer, isCur) {
 }
 
 const BI = (k) => `<img class="bi bi-${k}" src="assets/icons/b_${k}.png" alt="">`;
+// Gerät nur als Spielbrett: große Anzeige für Würfel und Ertrag statt einer Hand
+function boardOnlyPanel() {
+  const s = app.state; const y = s.lastYield; const d = s.dice;
+  const cur = s.players[s.current];
+  const gains = y && y.want ? Object.entries(y.want).filter(([, r]) => r && Object.values(r).some((n) => n > 0)).map(([i, r]) => `<span class="bo-g"><span class="dot" style="background:${colorHex(s.players[i].color)}"></span>${esc(s.players[i].name)} ${resChips(r)}</span>`).join('') : '';
+  return `<div class="boardonly"><div class="bo-dice">${d ? d.map((n) => `<span class="bo-die">${n}</span>`).join('') + `<b>${d[0] + d[1]}</b>` : '<span class="muted">Noch nicht gewürfelt</span>'}</div>
+    <div class="bo-info"><div class="bo-cur"><span class="dot" style="background:${colorHex(cur.color)}"></span>${statusText()}</div>${gains ? `<div class="bo-gains">${gains}</div>` : y && y.roll === 7 ? '<div class="bo-gains">Eine 7! Die Schatzkiste wandert.</div>' : ''}</div></div>`;
+}
+
+// „Meine Karten“: jede Person an diesem Gerät kann mit Sichtschutz in die eigenen Karten schauen
+function myCards(seat, then) {
+  const s = app.state; const P = s.players[seat]; if (!P?.res) return;
+  const m = modal(`<h2>Karten von ${esc(P.name)}</h2><p>Nur ${esc(P.name)} sollte jetzt auf den Bildschirm schauen.</p><div class="foot"><button class="btn" data-close>Abbrechen</button><button class="btn primary" id="mc-show">Ich bin ${esc(P.name)} – zeigen</button></div>`, { kind: 'mycards' });
+  $('#mc-show', m).onclick = () => {
+    const dev = (P.dev || []);
+    const m2 = modal(`<h2>Karten von ${esc(P.name)}</h2><div class="mc-row">${E.RES.map((r) => `<div class="tcard ${P.res[r] ? '' : 'off'}" style="background-image:url(${CARD_RES(r)})"><span class="n">${P.res[r]}</span></div>`).join('')}</div>
+      ${dev.length ? `<div class="mc-row">${dev.map((d) => `<div class="tcard dev" style="background-image:url(${CARD_DEV(d.type, seat)})"></div>`).join('')}</div>` : '<p class="muted">Keine Entwicklungskarten.</p>'}
+      <div id="mc-extra"></div><div class="foot"><button class="btn primary" data-close>Verdecken</button></div>`, { kind: 'mycards', wide: true });
+    if (then) then(m2);
+  };
+}
+
+// „Du bist dran“: kurzer Ton und ein blinkender Rand, wenn ein Spieler dieses Geräts an die Reihe kommt
+let audioCtx = null;
+function yourTurnSignal() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime; const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(660, t); o.frequency.setValueAtTime(880, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.4);
+  } catch (_) {}
+  document.body.classList.remove('yourturn'); void document.body.offsetWidth; document.body.classList.add('yourturn');
+  setTimeout(() => document.body.classList.remove('yourturn'), 2600);
+}
+addEventListener('pointerdown', () => { try { if (audioCtx?.state === 'suspended') audioCtx.resume(); else if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }, { once: true });
+
+// Bildschirm wach halten, solange ein Spiel läuft
+let wakeLock = null;
+async function keepAwake() {
+  const want = !!app.state && app.state.phase !== 'gameover' && !document.hidden;
+  try {
+    if (want && !wakeLock && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    else if (!want && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (_) { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', keepAwake);
+
 // Warum ist ein Knopf ausgegraut?
 function whyNot(seat, k) {
   const s = app.state; const P = s.players[seat];
@@ -897,7 +1046,7 @@ function handAction(a, seat) {
   if (a === 'trade') return tradeDialog(seat);
   if (a === 'undo') return doUndo(seat);
   if ((a === 'roll' || a === 'startroll') && s.realDice) return diceDialog(seat, a);
-  if (a === 'endturn') app.ui.build = null;
+  if (a === 'endturn' || a === 'sbpdone') app.ui.build = null;
   act(seat, { type: a });
 }
 
@@ -907,44 +1056,75 @@ function renderBanner(viewer) {
   // Hinweis
   let ht = '';
   if (mine.includes(s.current)) {
-    if (s.phase === 'setup') ht = s.setup.step === 'settlement' ? 'Wähle einen Stadtteil für deine Siedlung' : 'Lege eine Straße an deine neue Siedlung';
-    else if (s.pending?.robber && !s.pending.discard) ht = 'Tippe auf ein Feld, um die Schatzkiste zu versetzen';
-    else if (s.freeRoads) ht = `Baue ${s.freeRoads} kostenlose Straße${s.freeRoads > 1 ? 'n' : ''}`;
-    else if (app.ui.build) ht = { road: 'Tippe auf einen leuchtenden Weg', settlement: 'Tippe auf einen leuchtenden Stadtteil', city: 'Tippe auf eine deiner Siedlungen', landmark: 'Tippe auf ein leuchtendes Wahrzeichen' }[app.ui.build];
+    if (s.phase === 'setup') ht = s.setup.step === 'settlement' ? BI('settlement') + 'Wähle einen Stadtteil für deine Siedlung' : BI('road') + 'Lege eine Straße an deine neue Siedlung';
+    else if (s.pending?.robber && !s.pending.discard) ht = CHEST + 'Tippe auf ein Feld, um die Schatzkiste zu versetzen';
+    else if (s.freeRoads) ht = BI('road') + `Baue ${s.freeRoads} kostenlose Straße${s.freeRoads > 1 ? 'n' : ''}`;
+    else if (app.ui.build) ht = BI(app.ui.build) + { road: 'Tippe auf einen leuchtenden Weg', settlement: 'Tippe auf einen leuchtenden Stadtteil', city: 'Tippe auf eine deiner Siedlungen', landmark: 'Tippe auf ein leuchtendes Wahrzeichen' }[app.ui.build];
   }
-  if (s.pending?.discard) { const w = Object.keys(s.pending.discard).filter((i) => !mine.includes(+i)); if (w.length) ht = 'Warte auf ' + w.map((i) => s.players[i].name).join(', ') + ' (Karten abgeben)'; }
-  hint.style.display = ht ? '' : 'none'; hint.textContent = ht;
+  if (s.pending?.discard) { const w = Object.keys(s.pending.discard).filter((i) => !mine.includes(+i)); if (w.length) ht = 'Warte auf ' + esc(w.map((i) => s.players[i].name).join(', ')) + ' (Karten abgeben)'; }
+  hint.style.display = ht ? '' : 'none'; hint.innerHTML = ht;
   // Handelsangebot
   const t = s.trade;
   if (!t) { b.innerHTML = ''; return; }
   const from = s.players[t.from];
   const desc = (r) => `<span class="bcards">${resChips(r)}</span>`;
   let btns = '';
-  if (mine.includes(t.from)) btns = `<button class="btn small" data-tr="withdraw">Angebot zurückziehen</button>`;
-  // Mitspieler am selben Gerät dürfen ebenfalls annehmen oder ablehnen
+  const acc = t.accepted || []; const cnt = t.counters || {};
+  if (mine.includes(t.from)) {
+    // Anbieter wählt aus den Zusagen und Gegenangeboten
+    for (const k of acc) btns += `<button class="btn small primary" data-tr="conf" data-i="${k}">Tauschen mit ${esc(s.players[k].name)}</button>`;
+    for (const k of Object.keys(cnt)) btns += `<button class="btn small primary" data-tr="confc" data-i="${k}">Gegenangebot von ${esc(s.players[k].name)} annehmen: gibt ${desc(cnt[k].give)} für ${desc(cnt[k].get)}</button>`;
+    btns += `<button class="btn small" data-tr="withdraw">Angebot zurückziehen</button>`;
+  }
+  const shared = mine.length > 1;
   for (const i of mine) {
     if (i === t.from) continue;
     if (t.to != null && t.to !== i) continue;
-    if (t.declined.includes(i)) continue;
-    const lack = E.RES.filter((k) => (t.get[k] || 0) > (s.players[i].res?.[k] ?? 99));
-    btns += `<button class="btn small primary ${lack.length ? 'off' : ''}" data-tr="acc" data-i="${i}" ${lack.length ? `data-why="${esc(s.players[i].name + ' hat nicht genug ' + lack.map((k) => E.RES_NAME[k]).join(' und ') + '.')}"` : ''}>Annehmen (${esc(s.players[i].name)})</button><button class="btn small" data-tr="dec" data-i="${i}">Ablehnen (${esc(s.players[i].name)})</button>`;
+    if (t.declined.includes(i) || acc.includes(i) || cnt[i]) continue;
+    if (shared) btns += `<button class="btn small" data-tr="check" data-i="${i}">Angebot prüfen (${esc(s.players[i].name)})</button>`;
+    else {
+      const lack = E.RES.filter((k) => (t.get[k] || 0) > (s.players[i].res?.[k] ?? 99));
+      btns += `<button class="btn small primary ${lack.length ? 'off' : ''}" data-tr="acc" data-i="${i}" ${lack.length ? `data-why="${esc('Du hast nicht genug ' + lack.map((k) => E.RES_NAME[k]).join(' und ') + '.')}"` : ''}>Annehmen</button><button class="btn small" data-tr="ctr" data-i="${i}">Gegenangebot</button><button class="btn small" data-tr="dec" data-i="${i}">Ablehnen</button>`;
+    }
   }
+  const nm = (l) => l.map((k) => esc(s.players[k].name)).join(', ');
   b.innerHTML = `<div class="banner"><b>${esc(from.name)}</b> bietet <b>${desc(t.give)}</b> und möchte <b>${desc(t.get)}</b>${t.to != null ? ' von ' + esc(s.players[t.to].name) : ''}.
-    ${t.declined.length ? `<div class="muted">Abgelehnt: ${t.declined.map((i) => esc(s.players[i].name)).join(', ')}</div>` : ''}<div class="row">${btns}</div></div>`;
+    ${acc.length ? `<div class="muted">Würden tauschen: ${nm(acc)}</div>` : ''}${Object.keys(cnt).length ? `<div class="muted">Gegenangebot: ${nm(Object.keys(cnt).map(Number))}</div>` : ''}${t.declined.length ? `<div class="muted">Abgelehnt: ${nm(t.declined)}</div>` : ''}<div class="row">${btns}</div></div>`;
   b.querySelectorAll('[data-tr]').forEach((x) => (x.onclick = () => {
     if (x.dataset.why) return toast(x.dataset.why, true);
-    const k = x.dataset.tr;
+    const k = x.dataset.tr; const who = +x.dataset.i;
     if (k === 'withdraw') act(t.from, { type: 'decline' });
-    else act(+x.dataset.i, { type: k === 'acc' ? 'accept' : 'decline' });
+    else if (k === 'conf') act(t.from, { type: 'confirm', with: who });
+    else if (k === 'confc') act(t.from, { type: 'confirm', with: who, counter: true });
+    else if (k === 'ctr') counterDialog(who);
+    else if (k === 'check') myCards(who, (m) => {
+      const lack = E.RES.filter((r) => (t.get[r] || 0) > (s.players[who].res?.[r] ?? 0));
+      $('#mc-extra', m).innerHTML = `<p><b>${esc(from.name)}</b> bietet ${desc(t.give)} und möchte ${desc(t.get)}.</p>${lack.length ? `<p class="muted">Dafür fehlt dir ${lack.map((r) => E.RES_NAME[r]).join(' und ')}.</p>` : ''}
+        <div class="row">${lack.length ? '' : '<button class="btn primary" id="mc-acc">Annehmen</button>'}<button class="btn" id="mc-ctr">Gegenangebot</button><button class="btn" id="mc-dec">Ablehnen</button></div>`;
+      if ($('#mc-acc', m)) $('#mc-acc', m).onclick = () => { closeModal(); act(who, { type: 'accept' }); };
+      $('#mc-dec', m).onclick = () => { closeModal(); act(who, { type: 'decline' }); };
+      $('#mc-ctr', m).onclick = () => counterDialog(who);
+    });
+    else act(who, { type: k === 'acc' ? 'accept' : 'decline' });
   }));
+}
+
+function counterDialog(seat) {
+  const s = app.state; const t = s.trade; const P = s.players[seat]; if (!t || !P?.res) return;
+  const m = modal(`<h2>Gegenangebot an ${esc(s.players[t.from].name)}</h2><h3>Ich gebe</h3><div id="cg"></div><h3 style="margin-top:10px">Ich möchte</h3><div id="cr"></div>
+    <div class="foot"><button class="btn" data-close>Abbrechen</button><button class="btn primary" id="cgo" disabled>Gegenangebot machen</button></div>`, { kind: 'trade' });
+  let g, r; const upd = () => { $('#cgo', m).disabled = !(g && r && sumR(g) && sumR(r)); };
+  g = stepperPicker($('#cg', m), P.res, upd, t.get); r = stepperPicker($('#cr', m), null, upd, t.give);
+  $('#cgo', m).onclick = () => { closeModal(); act(seat, { type: 'counter', give: { ...g }, get: { ...r } }); };
 }
 
 function notify() {
   const s = app.state; const mine = localSeats();
   if (!app.ui.stealInit) { app.ui.stealInit = true; app.ui.lastSteal = s.lastSteal?.seq || 0; }
-  if (app.ui.lastLog > s.log.length || app.ui.logGame !== s.log[0]?.t + s.players.length) { app.ui.lastLog = s.log.length; app.ui.logGame = s.log[0]?.t + s.players.length; }
-  const fresh = s.log.slice(app.ui.lastLog); app.ui.lastLog = s.log.length;
-  for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug/.test(l.t)) toast(l.t);
+  const lastN = s.log.length ? s.log[s.log.length - 1].n : 0;
+  if (app.ui.logGame !== gameKey(s) || app.ui.lastLogN == null || app.ui.lastLogN > lastN) { app.ui.lastLogN = lastN; app.ui.logGame = gameKey(s); }
+  const fresh = s.log.filter((l) => l.n > app.ui.lastLogN); app.ui.lastLogN = lastN;
+  for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug|spielt|Boberger Dünen und erhält|tauscht mit/.test(l.t)) toast(logHTML(l.t), false, true);
   const st = s.lastSteal;
   if (st && st.seq !== app.ui.lastSteal) {
     app.ui.lastSteal = st.seq;
@@ -968,7 +1148,7 @@ function flyCard(img, from, to, delay, back) {
   setTimeout(() => el.remove(), 1100 + delay);
 }
 function animateCards() {
-  const s = app.state; const snap = { game: s.log[0]?.t + s.players.length, bank: { ...s.bank }, deck: s.deck.length, p: s.players.map((p) => ({ res: p.res ? { ...p.res } : null, hc: p.res ? E.handSize(p) : p.handCount, dc: p.dev ? p.dev.length : p.devCount })) };
+  const s = app.state; const snap = { game: gameKey(s), bank: { ...s.bank }, deck: s.deck.length, p: s.players.map((p) => ({ res: p.res ? { ...p.res } : null, hc: p.res ? E.handSize(p) : p.handCount, dc: p.dev ? p.dev.length : p.devCount })) };
   const prev = app.ui.animSnap; app.ui.animSnap = snap;
   if (!prev || prev.game !== snap.game || document.hidden) return;
   const box = rectOf($('#board')); if (!box) return;
@@ -1015,7 +1195,7 @@ function handover(viewer) {
   if (ov && ov.dataset.seat === String(viewer)) return;
   if (ov) ov.remove();
   const P = s.players[viewer];
-  const why = s.pending?.discard?.[viewer] ? 'muss Karten abgeben' : 'ist am Zug';
+  const why = s.pending?.discard?.[viewer] ? 'muss Karten abgeben' : s.phase === 'sbp' ? 'darf in der Sonderbauphase bauen' : 'ist am Zug';
   document.body.insertAdjacentHTML('beforeend', `<div class="handover" id="handover" data-seat="${viewer}"><div><div class="dot" style="background:${colorHex(P.color)}"></div><h1>${esc(P.name)}</h1><p style="font-size:20px">${why}. Bitte das Gerät weitergeben.</p><button class="btn primary" style="font-size:22px;padding:14px 30px">Karten zeigen</button></div></div>`);
   $('#handover button').onclick = () => { app.ui.revealed = viewer; $('#handover').remove(); renderGame(); };
 }
@@ -1287,7 +1467,7 @@ function rulesWithCards(html) {
   return html.replace(cell, (m, inner) => {
     const cost = {}; for (const [, n, w] of inner.matchAll(new RegExp(`(?:(\\d+) )?(${words})`, 'g'))) cost[NAME2R[w]] = (cost[NAME2R[w]] || 0) + (+n || 1);
     return `<td><span class="rulecards">${resChips(cost)}</span></td>`;
-  });
+  }).replace(new RegExp(`(<p>[^]*?</p>)`, 'g'), (para) => para.replace(new RegExp(`\\b(${words})\\b(?![^<]*>)`, 'g'), (w) => `<span class="lchips">${resChips({ [NAME2R[w]]: 1 })}</span>${w}`));
 }
 function rulesWithVP(html) { return html.replace(/(\d+|einen|eine|ein) Siegpunkte?n?(?! [a-z]*karte)(?![^<]*<\/t[hd]>)(?=[ .,:;)<])/g, (m) => `<span class="spword"><img class="spimg" src="assets/sp.png" alt="">${m}</span>`); }
 function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithVP(rulesWithCards(RULES_HTML))}</div>`, { wide: true, kind: 'rules' }); }
@@ -1305,7 +1485,7 @@ function menuDialog() {
   </div><div class="version">Version ${VERSION}</div>`, { kind: 'menu' });
   $('#m-rules', m).onclick = rulesDialog;
   $('#m-tut', m).onclick = () => { closeModal(); app.ui.tutorial = 0; renderTutorial(); };
-  $('#m-log', m).onclick = () => modal(`<h2>Spielverlauf</h2><div class="rules">${app.state.log.slice().reverse().map((l) => `<div style="border-bottom:1px dotted #d8bf8c;padding:3px 0">${esc(l.t)}</div>`).join('')}</div>`, { wide: true });
+  $('#m-log', m).onclick = () => modal(`<h2>Spielverlauf</h2><div class="rules">${app.state.log.slice().reverse().map((l) => `<div style="border-bottom:1px dotted #d8bf8c;padding:3px 0">${logHTML(l.t)}</div>`).join('')}</div>`, { wide: true });
   $('#m-dev', m).onclick = devicesDialog;
   $('#m-fb', m).onclick = feedbackDialog;
   $('#m-cards', m).onclick = cardsDialog;
@@ -1353,10 +1533,17 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     addEventListener('focus', check); setInterval(check, 15 * 60 * 1000); check();
   }).catch(() => {});
   let reloaded = false;
+  const doReload = () => { if (reloaded) return; reloaded = true; try { toast('Neue Version wird geladen …'); } catch (_) {} setTimeout(() => location.reload(), 800); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadCtrl || reloaded) return; reloaded = true;
-    try { toast('Neue Version wird geladen …'); } catch (_) {}
-    setTimeout(() => location.reload(), 800);
+    if (!hadCtrl || reloaded) return;
+    // Während eines Spiels nicht mitten im Zug neu laden: erst wenn die App im Hintergrund war
+    // oder das Spiel vorbei ist. Danach geht es automatisch ins laufende Spiel zurück.
+    const busy = () => app.state && app.state.phase !== 'gameover' && !document.hidden;
+    if (!busy()) return doReload();
+    app.updatePending = true;
+    try { toast('Neue Version bereit, sie wird beim nächsten Öffnen der App geladen.'); } catch (_) {}
+    document.addEventListener('visibilitychange', () => { if (document.hidden) doReload(); });
+    setInterval(() => { if (!busy()) doReload(); }, 5000);
   });
 }
 render();
