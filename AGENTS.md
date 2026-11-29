@@ -15,7 +15,10 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 | --- | --- |
 | `js/einstellungen.js` | Alle Spielwerte (Kosten, Limits, Kartenzahlen, Ziele, Farben, Wahrzeichen). Werte hier ändern, nicht in engine.js |
 | `js/engine.js` | Spiellogik, reine Funktionen ohne DOM. `newGame`, `apply(state, seat, action)`, `legal`. Exportiert die Einstellungen weiter |
-| `js/main.js` | Oberfläche (eine große Datei). `VERSION` oben. Gastgeber hält den Zustand (`app.state`), `runAction` wendet Aktionen an, `syncAll` verteilt |
+| `js/main.js` | Oberfläche (Brett, Hand, Dialoge, Lobby). `VERSION` oben. Gastgeber hält den Zustand (`app.state`), `runAction` wendet Aktionen an, `syncAll` verteilt. Exportiert `app`, `modal`, `render` usw. für die Teil-Dateien |
+| `js/hilfen.js` | `$`, `esc`, `LS`, `toast`, Bildpfade (`CARD_RES`, `TAFEL` …) und feste Maße (Brett, Wahrzeichen-Figuren). Ohne Spielzustand |
+| `js/symbole.js` | Einheitliche Symbolik: `resChips`, `BI`, `DEV_ICON`, `DEV_CHIP`, `withBuildIcons`, `logHTML`, `rulesWith*` |
+| `js/feedback.js`, `js/entwickler.js`, `js/modell3d.js` | Feedback-Dialog und Versand, Entwicklermodus, 3D-Ansicht der Wahrzeichen. feedback.js und entwickler.js importieren `app`, `modal` … aus main.js (Kreis-Import, funktioniert, weil sie erst beim Antippen laufen; auf oberster Ebene dort nichts aus main.js aufrufen) |
 | `js/net.js` | Mehrgeräte (PeerJS/WebRTC, MQTT-Ausweichweg). Heikel, nur mit gutem Grund ändern |
 | `js/bot.js` | Computer-Gegner (`botAct`, `botFallback`) |
 | `js/texte.js`, `js/places.js`, `js/rules.js` | Texte (`places.js`: `PLACE_INFO` Stadtteile, `LANDMARK_INFO` Wahrzeichen); `rules.js` nutzt Template-Strings mit Werten aus `einstellungen.js` |
@@ -32,7 +35,7 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 2. Neue Dateien in `js/`, `css/` oder `assets/` landen nur über `tools/mksw.py` im Offline-Speicher.
 3. Vor dem Hochladen: `node tools/pruefen.mjs` (Konsistenz + 21 Bot-Spiele) und mit `python3 -m http.server 8080` dann `node tools/rauchtest.cjs` (Playwright).
 4. Neue Regel oder Einstellung: Wert in `einstellungen.js`, Logik in `engine.js`, Text in `rules.js` (mit `${...}`), ggf. Prüfung in `tools/pruefen.mjs`.
-5. Einheitliche Symbolik: Rohstoffe immer als Kartenbild (`resChips`), Entwicklungskarten als Rückseite (`DEV_CHIP`) bzw. `DEV_ICON`, Gebäude mit `BI(k)` (Wörter wie Straße/Siedlung/Stadt/Wahrzeichen werden per `withBuildIcons` automatisch bebildert), Rohstofffelder als Sechseck `assets/felder/<rohstoff>.png`, Menü-Symbole mit `ICON(name)`, Siegpunkte mit `assets/sp.png`. In den Regeln erledigen das `rulesWithSymbols`, `rulesWithCards` und `rulesWithVP` in main.js, in Spielverlauf und Einführung `logHTML`.
+5. Einheitliche Symbolik: Rohstoffe immer als Kartenbild (`resChips`), Entwicklungskarten als Rückseite (`DEV_CHIP`) bzw. `DEV_ICON`, Gebäude mit `BI(k)` (Wörter wie Straße/Siedlung/Stadt/Wahrzeichen werden per `withBuildIcons` automatisch bebildert), Rohstofffelder als Sechseck `assets/felder/<rohstoff>.png`, Menü-Symbole mit `ICON(name)`, Siegpunkte mit `assets/sp.png`. In den Regeln erledigen das `rulesWithSymbols`, `rulesWithCards` und `rulesWithVP` in symbole.js, in Spielverlauf und Einführung `logHTML`.
 6. Texte für Spieler auf Deutsch, Du-Form, kurze Sätze. Rohstoffe heißen Holz, Lehm, Wolle, Getreide, Stahl (nicht Erz). Der Räuber heißt Schatzkiste, der Ritter Pirat, die Wüste Boberger Dünen.
 7. Spielzustand ist JSON-serialisierbar und wird über das Netz verschickt; keine Funktionen oder Klassen in den Zustand legen.
 8. Der Entwicklermodus (5-mal auf die Versionsnummer tippen) gibt Rohstoffe, Karten, feste Würfe und kann Spielstände laden – nützlich zum Nachstellen von Fehlern.
@@ -42,7 +45,7 @@ Layout: Hochformat, Tablet und ein eigenes Querformat fürs Handy (`@media (orie
 
 ## Testhilfen
 
-Fehlermeldungen der App landen in `FEHLER` (localStorage `svh-fehler`, letzte 10) und gehen mit jedem Feedback mit (`geraetInfo()` in main.js). `kompakt()`/`vollstaendig()` packen den Spielstand ohne das feste Brett.
+Fehlermeldungen der App landen in `FEHLER` (localStorage `svh-fehler`, letzte 10) und gehen mit jedem Feedback mit (`geraetInfo()` in main.js, Versand in feedback.js). `kompakt()`/`vollstaendig()` packen den Spielstand ohne das feste Brett.
 
 `window.__app` ist der App-Zustand; `__app.__testAct(seat, action)` führt eine Aktion aus, `__app.__render()` zeichnet neu.
 Beispiele für Browser-Tests: `tools/rauchtest.cjs`, ältere in `tools/uitest*.cjs`.

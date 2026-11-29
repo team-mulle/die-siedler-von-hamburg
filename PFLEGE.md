@@ -49,6 +49,11 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | `js/changelog.js` | Versionsverlauf (wird von `tools/neue_version.py` ergänzt) | Selten von Hand |
 | `js/engine.js` | Spielregeln als Programm (was ist erlaubt, wer bekommt was) | Nur mit Vorsicht |
 | `js/main.js` | Alles, was man sieht und antippt; `VERSION` steht oben | Nur mit Vorsicht |
+| `js/symbole.js` | Wie Rohstoffe, Entwicklungskarten, Gebäude und Siegpunkte als Bildchen in Texten erscheinen (Spielverlauf, Einführung, Regeln) | Selten |
+| `js/feedback.js` | Feedback-Fenster und Versand per Mail (`FEEDBACK_URL`) | Selten |
+| `js/entwickler.js` | Der Entwicklermodus (Abschnitt 7) | Selten |
+| `js/modell3d.js` | Das drehbare 3D-Modell der Wahrzeichen | Selten |
+| `js/hilfen.js` | Kleine Hilfen (`$`, `LS`, `toast`) und feste Maße von Brett und Karten | Nur mit Vorsicht |
 | `js/bot.js` | Wie die Computer-Gegner spielen | Mit Vorsicht |
 | `js/net.js` | Verbindung zwischen Geräten | **Möglichst nicht anfassen** |
 | `js/board.js` | Spielbrett, aus der Photoshop-Datei erzeugt | **Nie von Hand** |
@@ -232,7 +237,7 @@ Alles läuft heute für **0 €**. Bibliotheken (3D, Mehrgeräte, QR-Code) und S
 | Codeberg (freiwillig) | Zweite Sicherung des Repositorys (Abschnitt 11) | Nur die Sicherung fehlt |
 | PeerJS-Server, openrelay (in `js/net.js`) | Geräte finden sich über den Raumcode | Kein Mehrgeräte-Spiel |
 | MQTT-Vermittler emqx, hivemq (in `js/net.js`) | Ausweichweg im Mobilfunk | Nur der Ausweichweg fehlt |
-| Formspree (`FEEDBACK_URL` in `js/main.js`) | Feedback per Mail, 50 Nachrichten im Monat frei | Feedback bleibt nur auf dem Gerät |
+| Formspree (`FEEDBACK_URL` in `js/feedback.js`) | Feedback per Mail, 50 Nachrichten im Monat frei | Feedback bleibt nur auf dem Gerät |
 
 ---
 
