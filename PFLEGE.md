@@ -54,6 +54,7 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | `sw.js` | Offline-Speicher (Liste aller Dateien) | **Nie von Hand**, wird erzeugt |
 | `css/style.css` | Aussehen (Farben, Größen, Abstände) | Mit Vorsicht |
 | `assets/` | Bilder: Brett-Kacheln, Karten, Figuren, Stadtteile, 3D-Modelle | Bild austauschen: ja, gleicher Name |
+| `assets/lib/`, `css/fonts.css` | Mitgelieferte Bibliotheken (3D, Mehrgeräte, QR-Code) und Schriften, siehe `assets/lib/LIESMICH.md` | Nein |
 | `tools/` | Werkzeuge und Prüfungen (siehe Abschnitt 9) | Selten |
 | `material/` | Gemini-Bilder, Prompts, Liste der großen Originale (`ORIGINALE.md`) | Ja |
 
@@ -74,6 +75,8 @@ Schreib ihn so, dass Mitspieler ihn verstehen, z. B. `"Stadt kostet jetzt 2 Stah
 Danach mit GitHub Desktop hochladen (Abschnitt 6, Ablauf B, Schritte 5–6).
 
 **Vergessen?** Kein Problem: Die automatische Prüfung merkt es (rotes Kreuz) und die alte Version bleibt online.
+
+**Handbuch mitpflegen:** Hat sich mit der neuen Version etwas an Dateien, Abläufen oder Werkzeugen geändert, gehört das auch in dieses Handbuch und in `AGENTS.md`. Das Skript erinnert am Ende daran.
 
 ---
 
@@ -129,9 +132,11 @@ Am Mac ist Ablauf B bequemer, weil `tools/neue_version.py` Schritte 3–4 übern
 
 ### C. Einem gemeldeten Fehler nachgehen
 
-1. Feedback-Mail lesen (kommt über Formspree). Welche Version, welches Gerät, was ist passiert?
+1. Feedback-Mail lesen (kommt über Formspree). Darin stehen automatisch Version, Gerät, Bildschirm, Spieler und die letzten Fehlermeldungen der App.
+   Hat die Person „Spielstand mitschicken“ angehakt, steht der ganze Spielstand mit in der Mail.
 2. Lässt sich der Fehler nachstellen? Am besten den Spielstand vom betroffenen Gerät holen:
-   Entwicklermodus → „Spielstand kopieren“, per Nachricht schicken, am Mac im Entwicklermodus einfügen und laden.
+   aus der Feedback-Mail (Feld „Spielstand zum Laden“) oder vom Gerät über Entwicklermodus → „Spielstand kopieren“.
+   Am Mac im Entwicklermodus einfügen und laden.
 3. Am iPad die Fehlermeldungen sehen: iPad per Kabel an den Mac, auf dem iPad „Einstellungen → Apps → Safari → Erweitert → Web-Inspektor“ an,
    am Mac in Safari „Entwickler → (dein iPad) → Siedler“. Fehler stehen rot in der „Konsole“.
 4. Mit der KI deiner Wahl besprechen: `AGENTS.md`, die betroffene Datei und die Fehlermeldung mitgeben.
@@ -206,13 +211,12 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 
 ## 10. Fremde Dienste und Kosten
 
-Alles läuft heute für **0 €**.
+Alles läuft heute für **0 €**. Bibliotheken (3D, Mehrgeräte, QR-Code) und Schriften liefert die App seit 1.0.19 selbst mit (`assets/lib/`), sie hängt also nicht mehr an unpkg.com oder Google Fonts.
 
 | Dienst | Wofür | Wenn er ausfällt |
 | --- | --- | --- |
 | GitHub (Repository, Pages, Actions) | Code, Veröffentlichung, Prüfung | App nicht erreichbar; installierte Apps laufen offline weiter |
-| unpkg.com | three.js (3D), PeerJS, MQTT, QR-Code | Kein 3D-Viewer, kein Mehrgeräte-Spiel beim ersten Laden |
-| Google Fonts | Schriften | Ersatzschrift |
+| Codeberg (freiwillig) | Zweite Sicherung des Repositorys (Abschnitt 11) | Nur die Sicherung fehlt |
 | PeerJS-Server, openrelay (in `js/net.js`) | Geräte finden sich über den Raumcode | Kein Mehrgeräte-Spiel |
 | MQTT-Vermittler emqx, hivemq (in `js/net.js`) | Ausweichweg im Mobilfunk | Nur der Ausweichweg fehlt |
 | Formspree (`FEEDBACK_URL` in `js/main.js`) | Feedback per Mail, 50 Nachrichten im Monat frei | Feedback bleibt nur auf dem Gerät |
@@ -222,7 +226,13 @@ Alles läuft heute für **0 €**.
 ## 11. Sicherungen
 
 - **Code:** GitHub + dein Klon auf dem Mac (GitHub Desktop) + Time Machine.
-  Empfohlen zusätzlich: ein kostenloser Spiegel auf https://codeberg.org, falls das GitHub-Konto einmal gesperrt wird.
+- **Spiegel auf Codeberg** (falls das GitHub-Konto einmal gesperrt wird): Der Ablauf `.github/workflows/spiegel.yml`
+  kopiert das Repository bei jedem Hochladen und jeden Montag nach https://codeberg.org. Er tut nichts, bis du ihn einmal einrichtest:
+  1. Auf codeberg.org ein kostenloses Konto anlegen und ein **leeres** Repository `die-siedler-von-hamburg` erstellen (ohne README).
+  2. Auf Codeberg: Profilbild → Einstellungen → Anwendungen → „Zugangstoken erstellen“, Berechtigung „repository: Lesen und Schreiben“. Den Schlüssel kopieren.
+  3. Auf GitHub im Repository: Settings → Secrets and variables → Actions.
+     Unter „Secrets“ ein neues Secret `CODEBERG_TOKEN` mit dem Schlüssel, unter „Variables“ eine Variable `CODEBERG_USER` mit deinem Codeberg-Namen.
+  4. Auf GitHub unter „Actions“ → „Spiegel nach Codeberg“ → „Run workflow“. Nach einer Minute ist alles auf Codeberg.
 - **Große Originale** (Photoshop-Datei, STL, Fotos): siehe `material/ORIGINALE.md`. Auf externe Festplatte und in einen Cloud-Speicher.
 - **Notfall-Veröffentlichung ohne GitHub:** Die App ist nur ein Ordner mit Dateien. Bei https://app.netlify.com/drop
   den ganzen Ordner ins Browserfenster ziehen, fertig ist eine neue Adresse.

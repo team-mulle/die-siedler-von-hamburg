@@ -9,7 +9,7 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 - Reines HTML/CSS/JavaScript (ES-Module), **kein Build-Schritt, kein Framework, kein npm-Paket zur Laufzeit.**
   Bitte so lassen: keine Frameworks, keine Bundler, kein TypeScript einführen.
 - Gehostet auf GitHub Pages; Veröffentlichung über `.github/workflows/pruefung.yml` (Prüfung, dann Deploy).
-- `index.html` lädt `js/main.js`. Externe Bibliotheken kommen von unpkg.com (three.js per importmap, PeerJS, MQTT, QR-Code).
+- `index.html` lädt `js/main.js`. Bibliotheken (three.js per importmap, PeerJS, MQTT, QR-Code) und Schriften (`css/fonts.css`) liegen in `assets/lib/` (siehe `assets/lib/LIESMICH.md`); nichts von CDNs laden.
 
 | Datei | Inhalt |
 | --- | --- |
@@ -37,6 +37,8 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 9. Mit jeder Version `PFLEGE.md` und diese Datei prüfen und mitändern, wenn sich Dateien, Abläufe oder Werkzeuge geändert haben (Wunsch des Besitzers).
 
 ## Testhilfen
+
+Fehlermeldungen der App landen in `FEHLER` (localStorage `svh-fehler`, letzte 10) und gehen mit jedem Feedback mit (`geraetInfo()` in main.js). `kompakt()`/`vollstaendig()` packen den Spielstand ohne das feste Brett.
 
 `window.__app` ist der App-Zustand; `__app.__testAct(seat, action)` führt eine Aktion aus, `__app.__render()` zeichnet neu.
 Beispiele für Browser-Tests: `tools/rauchtest.cjs`, ältere in `tools/uitest*.cjs`.

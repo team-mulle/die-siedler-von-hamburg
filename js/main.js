@@ -15,6 +15,33 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
   del(k) { try { localStorage.removeItem(k); } catch (_) {} },
 };
+// Fehlerprotokoll: die letzten Fehlermeldungen merken, damit sie im Feedback mitgeschickt werden können
+const FEHLER = LS.get('svh-fehler', []);
+function merkeFehler(m) {
+  let v = '?'; try { v = VERSION; } catch (_) {}
+  FEHLER.push({ at: new Date().toISOString(), v, m: String(m).slice(0, 300) });
+  if (FEHLER.length > 10) FEHLER.splice(0, FEHLER.length - 10);
+  LS.set('svh-fehler', FEHLER);
+}
+window.addEventListener('error', (e) => merkeFehler((e.message || 'Fehler') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '')));
+window.addEventListener('unhandledrejection', (e) => merkeFehler('Promise: ' + (e.reason?.message || e.reason)));
+// Spielstand kompakt (ohne das feste Spielbrett) zum Kopieren und Mitschicken – und zurück
+function kompakt() {
+  const st = { ...app.state, board: { hexes: app.state.board.hexes }, log: app.state.log.slice(-40) };
+  return JSON.stringify({ version: VERSION, lobby: app.lobby, state: st });
+}
+function vollstaendig(st) { if (st?.board && !st.board.vertices) st.board = { ...BOARD, hexes: st.board.hexes }; return st; }
+function geraetInfo() {
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
+  const L = app.lobby;
+  return {
+    Geraet: navigator.userAgent,
+    Bildschirm: `${innerWidth}×${innerHeight}, Faktor ${devicePixelRatio}${standalone ? ', als App installiert' : ', im Browser'}`,
+    Modus: app.mode === 'host' ? 'Gastgeber' + (L?.netOn ? ' mit Mehrgeräte-Spiel' : ' (ein Gerät)') : app.mode === 'client' ? 'Mitspieler-Gerät' : 'Startbildschirm',
+    Spieler: L?.players ? L.players.map((p) => p.name + (p.device === 'bot' ? ' (Computer)' : '')).join(', ') : '-',
+    Fehler: FEHLER.length ? FEHLER.slice(-5).map((f) => `${f.at.slice(0, 16).replace('T', ' ')} [${f.v}] ${f.m}`).join('\n') : 'keine',
+  };
+}
 let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
 const RES_IMG = (r) => `assets/res/${r}.jpg`;
@@ -24,7 +51,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.18';
+const VERSION = '1.0.19';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -424,7 +451,7 @@ function renderLobby() {
 function drawQR(el, text) {
   const go = () => { try { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (_) {} };
   if (window.qrcode) return go();
-  const s = document.createElement('script'); s.src = 'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js'; s.onload = go; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'assets/lib/qrcode.js'; s.onload = go; document.head.appendChild(s);
 }
 
 function leave() {
@@ -1511,7 +1538,7 @@ const FEEDBACK_URL = 'https://formspree.io/f/xeagwbvr';
 async function mailFeedback(fb) {
   if (!FEEDBACK_URL) return false;
   try {
-    const r = await fetch(FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _subject: 'Feedback Siedler von Hamburg' + (fb.name ? ' von ' + fb.name : ''), Name: fb.name || '(ohne Namen)', Feedback: fb.text, Version: VERSION, Spielstand: fb.state ? fb.state.phase + ', Zug ' + fb.state.turn : 'kein Spiel' }) });
+    const r = await fetch(FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _subject: 'Feedback Siedler von Hamburg' + (fb.name ? ' von ' + fb.name : ''), Name: fb.name || '(ohne Namen)', Feedback: fb.text, Version: VERSION, Spielstand: fb.state ? fb.state.phase + ', Zug ' + fb.state.turn : 'kein Spiel', ...geraetInfo(), ...(fb.voll ? { 'Spielstand zum Laden (Entwicklermodus)': fb.voll } : {}) }) });
     return r.ok;
   } catch (_) { return false; }
 }
@@ -1528,13 +1555,15 @@ function feedbackDialog() {
   const m = modal(`<h2>💬 Feedback</h2><p>Was gefällt dir, was stört, was fehlt? Jede Idee hilft, das Spiel besser zu machen.</p>
     <textarea id="ft" rows="6" placeholder="Zum Beispiel: Beim Handeln wäre es praktisch, wenn …" style="width:100%;margin-top:8px"></textarea>
     <input id="fn" placeholder="Dein Name (freiwillig)" value="${esc(LS.get('svh-fbname', ''))}" style="width:100%;margin-top:8px">
+    ${app.state ? '<label class="row" style="margin-top:8px;gap:8px;align-items:center"><input type="checkbox" id="fst"> Spielstand mitschicken (hilft, einen Fehler nachzustellen)</label>' : ''}
+    <p class="muted">Mitgeschickt werden außerdem Version, Gerätetyp, Bildschirmgröße und die letzten Fehlermeldungen der App.</p>
     <p class="muted">${app.mode === 'client' ? 'Dein Feedback geht per E-Mail an den Entwickler und an das Gerät des Gastgebers.' : 'Dein Feedback geht per E-Mail an den Entwickler und bleibt außerdem auf diesem Gerät unter „Gesammeltes Feedback“ gespeichert.'}</p>
     <div class="foot"><button class="btn" id="fl">Gesammeltes Feedback</button><button class="btn primary" id="fs">Absenden</button></div>`, { kind: 'feedback' });
   $('#fs', m).onclick = () => {
     const text = $('#ft', m).value.trim(); if (text.length < 3) return toast('Bitte schreib kurz, worum es geht.', true);
     const name = $('#fn', m).value.trim().slice(0, 40); LS.set('svh-fbname', name);
     const fb = { text: text.slice(0, 4000), name, state: app.state ? { phase: app.state.phase, turn: app.state.turn } : null };
-    mailFeedback(fb).then((ok) => toast(ok ? 'Danke! Dein Feedback ist per E-Mail unterwegs.' : 'Danke! Die E-Mail klappte gerade nicht, das Feedback ist aber gespeichert.'));
+    mailFeedback({ ...fb, voll: $('#fst', m)?.checked ? kompakt() : null }).then((ok) => toast(ok ? 'Danke! Dein Feedback ist per E-Mail unterwegs.' : 'Danke! Die E-Mail klappte gerade nicht, das Feedback ist aber gespeichert.'));
     if (app.mode === 'client' && app.client) { if (!app.client.send({ t: 'feedback', fb })) { storeFeedback(fb); if (!FEEDBACK_URL) toast('Keine Verbindung – auf diesem Gerät gespeichert.'); } }
     else { storeFeedback({ ...fb, device: 'dieses Gerät' }); if (!FEEDBACK_URL) toast('Danke für dein Feedback!'); }
     closeModal();
@@ -1658,7 +1687,7 @@ function entwDialog() {
     $('#e-roll', m).onclick = () => { app.entwWurf = +$('#e-w', m).value; closeModal(); toast('Der nächste Wurf ist eine ' + app.entwWurf + '.'); };
   }
   if ($('#e-copy', m)) $('#e-copy', m).onclick = () => {
-    const txt = JSON.stringify({ version: VERSION, lobby: app.lobby, state: app.state });
+    const txt = kompakt();
     const show = () => { $('#e-txt', m).value = txt; $('#e-txt', m).select(); toast('Spielstand steht im Feld, bitte selbst kopieren.'); };
     try { navigator.clipboard.writeText(txt).then(() => toast('Spielstand kopiert.'), show); } catch (_) { show(); }
   };
@@ -1669,7 +1698,7 @@ function entwDialog() {
     const lobby = d.lobby; lobby.devices = { [DEV]: { name: 'Gastgeber', online: true } }; lobby.netOn = false;
     for (const p of lobby.players) if (p.device !== 'bot') p.device = DEV;
     for (const p of d.state.players) if (p.device !== 'bot') p.device = DEV;
-    app.mode = 'host'; app.lobby = lobby; app.state = d.state; app.undo = null;
+    app.mode = 'host'; app.lobby = lobby; app.state = vollstaendig(d.state); app.undo = null;
     closeModal(); saveHost(); render(); scheduleBots(); toast('Spielstand geladen.');
   };
   $('#e-cache', m).onclick = async () => {
