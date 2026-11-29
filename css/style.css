@@ -478,3 +478,70 @@ body { position: fixed; inset: 0; height: auto; }
 .rules .hicon { display: inline-block; vertical-align: -6px; margin-right: 6px; width: 30px; height: 24px; object-fit: contain; }
 .rules .hicon.card { width: 17px; height: 25px; border-radius: 3px; object-fit: cover; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .rules .chest { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
+/* 1.0.20: Rohstofffelder als ganzes Sechseck */
+.rchip { border: 0; border-radius: 0; background-size: contain; background-repeat: no-repeat; width: 24px; height: 28px; }
+.rchip.big { width: 30px; height: 34px; }
+.modal h2 .hicon.hex { border-radius: 0; box-shadow: none; object-fit: contain; width: 34px; height: 40px; vertical-align: -9px; }
+/* 1.0.20: auch in der kompakten Spielerleiste alle Zahlen klein zeigen */
+.pcard .stats .stf img { height: 22px; border-radius: 2px; vertical-align: -6px; box-shadow: 0 1px 2px #0005; }
+.pcard .stats .slm .stroad { width: 18px; }
+.pcard:not(.compact) .stats .stf { display: none; } /* große Leiste zeigt die Tafeln schon als Abzeichen */
+@media (max-width: 900px), (orientation: portrait) {
+  .pcard.compact { max-width: 150px; }
+  .pcard.compact .stats > :not(.rc) { display: inline; }
+  .pcard.compact .stats { gap: 2px 6px; font-size: 11px; }
+  .pcard.compact .stats .stroad { width: 15px; height: 15px; vertical-align: -3px; }
+  .pcard.compact .stats .chest { width: 14px; height: 13px; vertical-align: -2px; }
+  .pcard.compact .stats .mini { width: 9px; height: 13px; vertical-align: -2px; }
+  .pcard.compact .stats .stf img { height: 16px; vertical-align: -3px; }
+}
+/* 1.0.20: Symbole im Spielstil statt Emojis */
+.gi { display: inline-block; width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; flex: none; }
+img.gi { width: 17px; height: 25px; border-radius: 3px; object-fit: cover; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+h2 .gi { width: 32px; height: 32px; vertical-align: -6px; }
+h2 img.gi { width: 22px; height: 33px; }
+.badge .gi, .devtag .gi { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.btn.small .gi { width: 18px; height: 18px; margin-right: 5px; vertical-align: -4px; }
+#status .gi { width: 22px; height: 22px; }
+.bword { white-space: nowrap; }
+.bword .bi { width: 18px; height: 18px; object-fit: contain; vertical-align: -3px; margin-right: 2px; }
+/* 1.0.20: Regler passen aufs Handy, leere Karten werden grau */
+.tcard.leer { filter: grayscale(1) brightness(.8); }
+@media (max-width: 560px) {
+  .picker:has(.stepper) { grid-template-columns: repeat(3, 1fr); row-gap: 12px; }
+  .picker .stepper button { width: 32px; height: 32px; font-size: 18px; }
+}
+/* 1.0.20: Handy im Querformat – Spieler links, Brett in der Mitte, Karten und Knöpfe rechts */
+@media (orientation: landscape) and (max-height: 520px) {
+  #game, #game.costs-closed {
+    grid-template-columns: calc(150px + var(--safe-l)) 1fr calc(250px + var(--safe-r));
+    grid-template-rows: calc(40px + var(--safe-t)) 1fr auto;
+    grid-template-areas: "top top top" "players board hand" "players board costs";
+  }
+  #topbar .btn { min-height: 32px; }
+  .die { width: 28px; height: 28px; padding: 3px; } .die i { width: 5px; height: 5px; }
+  #players { flex-direction: column; overflow-x: hidden; overflow-y: auto; border-bottom: 0; border-right: 1px solid var(--paper3); padding: 4px 4px 4px calc(4px + var(--safe-l)); gap: 4px; }
+  .pcard, .pcard.compact { min-width: 0; max-width: none; padding: 3px 6px; }
+  .pcard .nm, .pcard.compact .nm { font-size: 13px; gap: 5px; }
+  .pcard .nm .vp { font-size: 16px; }
+  .pcard .stats { font-size: 11px; gap: 2px 6px; margin-top: 1px; }
+  .pcard .stats > * { display: inline; }
+  .pcard .badges { display: none; }
+  .pcard .stats .stroad { width: 15px; height: 15px; vertical-align: -3px; }
+  .pcard .stats .stf { display: inline !important; } .pcard .stats .stf img { height: 15px; }
+  .pcard .mybtn .mbt { display: none; }
+  #hand { flex-direction: column; flex-wrap: nowrap; overflow-y: auto; gap: 6px; padding: 6px calc(6px + var(--safe-r)) calc(6px + var(--safe-b)) 6px; box-shadow: none; }
+  #hand .who { max-width: none; width: auto; flex-direction: row; gap: 8px; align-items: baseline; }
+  #hand .cards { flex-wrap: wrap; }
+  .rcard { width: 40px; height: 56px; } .rcard .n { min-width: 20px; height: 20px; font-size: 12px; top: -6px; right: -6px; }
+  .dcard { width: 36px; height: 56px; }
+  .actions { margin: 0; width: 100%; max-width: none; justify-content: stretch; }
+  .actions .btn { flex: 1 1 45%; min-height: 36px; padding: 4px 6px; font-size: 13px; }
+  #costs { display: block; border-left: 1px solid var(--paper3); border-top: 1px solid var(--paper3); max-height: 40vh; padding: 4px calc(6px + var(--safe-r)) 4px 6px; }
+  .hint { font-size: 13px; bottom: 6px; padding: 5px 10px; }
+  .modal { max-height: 92vh; }
+}
+.icard.lmimg { max-width: 200px; }
+.idot.inline { position: static; display: inline-grid; vertical-align: 4px; margin-left: 6px; animation: idot 2.4s ease-in-out 3; }
+/* 1.0.20: Spieldeckel als Logo auf dem Startbildschirm */
+.title-card .logo-word { width: min(640px, 100%); border-radius: 16px; box-shadow: 0 6px 18px rgba(40, 14, 6, .45); margin: 0 auto 10px; }

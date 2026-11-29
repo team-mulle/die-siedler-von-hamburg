@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- Logo und App-Symbol "Die Siedler von Hamburg" (eigener Entwurf, Spieldeckel-Stil).
+     Erzeugen: python3 -m http.server 8080 im Repo, dann node tools/logo/run.cjs -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../css/fonts.css">
+<style>body{margin:0;background:transparent} svg{display:block}</style></head>
+<body>
+<svg id="defs" width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6e1d16"/><stop offset=".38" stop-color="#a5321d"/><stop offset=".68" stop-color="#d8662a"/><stop offset=".86" stop-color="#f1a843"/><stop offset="1" stop-color="#f7cf72"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8"/><stop offset=".7" stop-color="#ffe48a"/><stop offset="1" stop-color="#ffd36a"/></radialGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9a24c"/><stop offset=".5" stop-color="#9c5a3a"/><stop offset="1" stop-color="#4c3a45"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c4"/><stop offset=".55" stop-color="#f3cd73"/><stop offset="1" stop-color="#c8963e"/></linearGradient>
+    <linearGradient id="field1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f9a3a"/><stop offset="1" stop-color="#4d6b26"/></linearGradient>
+    <linearGradient id="field2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e5b64e"/><stop offset="1" stop-color="#b98428"/></linearGradient>
+    <linearGradient id="field3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d8a3a"/><stop offset="1" stop-color="#355a22"/></linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#2a0e08" flood-opacity=".75"/></filter>
+    <!-- Hamburger Silhouette: Kräne, Speicherstadt, Elbphilharmonie, Michel, Rathaus, Fernsehturm -->
+    <g id="skyline">
+      <!-- Containerkräne links -->
+      <path d="M40 0v-150h12v150zM52-150h110v10H52zM120-140v40h8v-40zM20-150h32v8H20z"/>
+      <path d="M190 0v-125h10v125zM200-125h95v9h-95zM255-116v34h7v-34z"/>
+      <!-- Speicherstadt-Giebel -->
+      <path d="M300 0v-70l18-22 18 22 18-22 18 22 18-22 18 22 18-22 18 22V0z"/>
+      <!-- Elbphilharmonie -->
+      <path d="M470 0v-95h190v95z"/>
+      <path d="M470-95v-40c25-18 45 6 62-12 18-22 38 4 54-16 16-14 34 8 46-2 8-8 18-6 18-6v76z"/>
+      <!-- Michel -->
+      <path d="M760 0v-110h56V0zM768-110v-60h40v60zM774-170v-36h28v36zM780-206c0-18 8-26 8-26s8 8 8 26zM786-232v-40h4v40z"/>
+      <circle cx="788" cy="-150" r="10"/>
+      <!-- Häuser -->
+      <path d="M830 0v-60h60v60zM900 0v-80l30-24 30 24v80z"/>
+      <!-- Rathaus -->
+      <path d="M975 0v-70h150v70zM1035-70v-70h30v70zM1042-140l8-34 8 34z"/>
+      <!-- Fernsehturm -->
+      <path d="M1180 0l10-250h6l10 250z"/>
+      <path d="M1176-230h34l-4 18h-26z"/><path d="M1190-250v-60h6v60z"/>
+      <!-- Wohnhäuser rechts -->
+      <path d="M1220 0v-55h70v55zM1300 0v-90l26-18 26 18v90zM1360 0v-60h80v60z"/>
+      <!-- Köhlbrandbrücke angedeutet -->
+      <path d="M1450 0v-110h8v110zM1520 0v-110h8v110z"/><path d="M1380-40C1430-60 1550-60 1600-40" fill="none" stroke-width="7" stroke="currentColor"/>
+      <path d="M1454-110L1400-42M1454-110l60 68M1524-110l-54 68M1524-110l66 68" fill="none" stroke="currentColor" stroke-width="3"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- ===== Spieldeckel 1600 x 1000 ===== -->
+<svg id="lid" width="1600" height="1000" viewBox="0 0 1600 1000" xmlns="http://www.w3.org/2000/svg">
+  <clipPath id="lidclip"><rect width="1600" height="1000" rx="46"/></clipPath>
+  <g clip-path="url(#lidclip)">
+    <rect width="1600" height="1000" fill="url(#sky)"/>
+    <!-- Sonne -->
+    <circle cx="800" cy="700" r="420" fill="url(#glow)"/>
+    <circle cx="800" cy="700" r="215" fill="url(#sun)"/>
+    <!-- Wolkenbänder -->
+    <g fill="#f6c27a" opacity=".55">
+      <path d="M0 520c120-30 260-10 380-30s200 10 300 0 140-30 220-10v20c-120 10-240 30-420 30S120 560 0 560z"/>
+      <path d="M980 470c120-20 260 10 360-10s200-10 260 0v34c-120-10-200 20-320 16s-200 0-300 0z"/>
+    </g>
+    <g fill="#ffe3a8" opacity=".35"><path d="M220 600c160-20 380 0 520-10 120-10 260 0 420 0v16c-160 10-300 0-440 10-160 10-340 0-500 0z"/></g>
+    <!-- Skyline vor der Sonne -->
+    <g transform="translate(0 712)" fill="#5a2a28" color="#5a2a28" opacity=".92"><use href="#skyline"/></g>
+    <!-- Elbe -->
+    <rect y="712" width="1600" height="110" fill="url(#water)"/>
+    <g fill="#ffe7a0" opacity=".8">
+      <rect x="650" y="726" width="300" height="6" rx="3"/><rect x="690" y="744" width="220" height="5" rx="2.5"/><rect x="720" y="762" width="160" height="5" rx="2.5"/><rect x="750" y="780" width="100" height="4" rx="2"/>
+    </g>
+    <!-- Containerschiff -->
+    <g transform="translate(1080 742)" fill="#3a2226">
+      <path d="M0 0h230l-14 22H12z"/><path d="M20-18h40v18H20zM64-24h40v24H64zM108-18h40v18h-40zM152-26h36v26h-36z" fill="#7a3a2a"/><path d="M196-40h22v40h-22z"/>
+    </g>
+    <!-- Marschland im Vordergrund: Felder, Deich, Hof, Windmühle -->
+    <path d="M0 820c200-30 420-20 640 0s520 30 960-10v190H0z" fill="url(#field1)"/>
+    <path d="M0 880c240-40 520-40 760-10s420 20 840-30v160H0z" fill="url(#field2)"/>
+    <path d="M0 930c300-30 560-10 820 6s500 0 780-40v104H0z" fill="url(#field3)"/>
+    <g stroke="#9a6a22" stroke-width="3" opacity=".55" fill="none"><path d="M120 900c120-10 220-12 330-4M500 896c140 6 260 10 400 2M980 880c150-8 300-20 460-34"/></g>
+    <!-- Windmühle -->
+    <g transform="translate(330 860)" fill="#3c2418">
+      <path d="M-20 0l6-70h28l6 70z"/><path d="M-16-70l16-22 16 22z"/>
+      <g transform="translate(0 -74)" stroke="#3c2418" stroke-width="6"><path d="M0 0l-56-40M0 0l52-44M0 0l-50 46M0 0l56 40"/></g>
+      <g transform="translate(0 -74)" fill="#e9d2a0" opacity=".9"><path d="M-12-9l-40-28 6-8 40 28zM10-10l38-32 6 8-38 32zM-10 10l-36 32-6-8 36-32zM10 9l40 28-6 8-40-28z"/></g>
+    </g>
+    <!-- Bauernhaus mit Reetdach -->
+    <g transform="translate(1210 900)"><path d="M-70 0v-36h140v36z" fill="#8e3a24"/><path d="M-84-34L0-80l84 46z" fill="#c79a4a"/><path d="M-10 0v-22h20v22z" fill="#3c2418"/><path d="M-50-14h16v-12h-16zM34-14h16v-12H34z" fill="#f3d27a"/></g>
+    <!-- Schafe -->
+    <g fill="#f4ecd8"><ellipse cx="560" cy="955" rx="18" ry="11"/><ellipse cx="610" cy="962" rx="16" ry="10"/><ellipse cx="1420" cy="940" rx="17" ry="10"/></g>
+    <g fill="#3c2418"><circle cx="576" cy="950" r="5"/><circle cx="624" cy="957" r="4.5"/><circle cx="1436" cy="935" r="5"/></g>
+    <!-- Titel -->
+    <g filter="url(#shadow)" font-family="IM Fell English SC, serif" text-anchor="middle" fill="url(#gold)">
+      <text x="800" y="230" font-size="196" letter-spacing="6">Die Siedler</text>
+      <text x="800" y="335" font-size="92" letter-spacing="26">von Hamburg</text>
+    </g>
+    <g stroke="#f3cd73" stroke-width="3" opacity=".85"><path d="M420 372h300M880 372h300"/></g>
+    <g transform="translate(800 372)" fill="#f3cd73"><path d="M0-12l10 12-10 12-10-12z"/></g>
+    <!-- Rahmen -->
+    <rect x="18" y="18" width="1564" height="964" rx="34" fill="none" stroke="#f3cd73" stroke-width="6" opacity=".9"/>
+    <rect x="32" y="32" width="1536" height="936" rx="26" fill="none" stroke="#6e1d16" stroke-width="3" opacity=".7"/>
+  </g>
+</svg>
+
+<!-- ===== App-Symbol 1024 x 1024 (Sechseck mit Sonnenuntergang über der Elbe) ===== -->
+<svg id="icon" width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1024" height="1024" fill="#3b2414"/>
+  <clipPath id="hexclip"><path d="M512 70l383 221v442L512 954 129 733V291z"/></clipPath>
+  <g clip-path="url(#hexclip)">
+    <rect width="1024" height="1024" fill="url(#sky)"/>
+    <circle cx="512" cy="600" r="330" fill="url(#glow)"/>
+    <circle cx="512" cy="600" r="190" fill="url(#sun)"/>
+    <g fill="#f6c27a" opacity=".5"><path d="M120 470c120-20 240 0 360-14s200 6 300-6 120-10 160 0v22c-120 0-220 18-340 18s-240-4-480 2z"/></g>
+    <g transform="translate(-260 640) scale(.95)" fill="#5a2a28" color="#5a2a28" opacity=".95"><use href="#skyline"/></g>
+    <rect y="640" width="1024" height="120" fill="url(#water)"/>
+    <g fill="#ffe7a0" opacity=".85"><rect x="380" y="656" width="264" height="8" rx="4"/><rect x="420" y="680" width="184" height="7" rx="3.5"/><rect x="452" y="702" width="120" height="6" rx="3"/></g>
+    <path d="M0 760c200-30 420-20 640 0s300 10 384-10v274H0z" fill="url(#field2)"/>
+    <path d="M0 840c240-30 520-30 760 0s220 10 264-6v190H0z" fill="url(#field3)"/>
+    <g font-family="IM Fell English SC, serif" text-anchor="middle" fill="url(#gold)" filter="url(#shadow)">
+      <text x="512" y="345" font-size="128" letter-spacing="3">Siedler</text>
+      <text x="512" y="425" font-size="66" letter-spacing="14">Hamburg</text>
+    </g>
+  </g>
+  <path d="M512 70l383 221v442L512 954 129 733V291z" fill="none" stroke="url(#gold)" stroke-width="30" stroke-linejoin="round"/>
+  <path d="M512 112l347 200v400L512 912 165 712V312z" fill="none" stroke="#6e1d16" stroke-width="6" stroke-linejoin="round" opacity=".7"/>
+</svg>
+</body></html>

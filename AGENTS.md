@@ -18,7 +18,9 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 | `js/main.js` | Oberfläche (eine große Datei). `VERSION` oben. Gastgeber hält den Zustand (`app.state`), `runAction` wendet Aktionen an, `syncAll` verteilt |
 | `js/net.js` | Mehrgeräte (PeerJS/WebRTC, MQTT-Ausweichweg). Heikel, nur mit gutem Grund ändern |
 | `js/bot.js` | Computer-Gegner (`botAct`, `botFallback`) |
-| `js/texte.js`, `js/places.js`, `js/rules.js` | Texte; `rules.js` nutzt Template-Strings mit Werten aus `einstellungen.js` |
+| `js/texte.js`, `js/places.js`, `js/rules.js` | Texte (`places.js`: `PLACE_INFO` Stadtteile, `LANDMARK_INFO` Wahrzeichen); `rules.js` nutzt Template-Strings mit Werten aus `einstellungen.js` |
+| `js/icons.js` | Menü-/Oberflächen-Symbole als Inline-SVG im Spielstil: `ICON(name)`. Keine Emojis in der Oberfläche |
+| `tools/logo/` | `logo.html` (SVG) + `run.cjs` erzeugen `assets/logo.png` und `assets/icon-*.png` – Logo/Symbole nur dort ändern |
 | `js/changelog.js` | Versionsverlauf, neueste Version zuerst |
 | `js/board.js` | Generiert aus der Photoshop-Datei – nie von Hand ändern |
 | `sw.js` | Service Worker, generiert mit `python3 tools/mksw.py` – nie von Hand ändern |
@@ -30,11 +32,13 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 2. Neue Dateien in `js/`, `css/` oder `assets/` landen nur über `tools/mksw.py` im Offline-Speicher.
 3. Vor dem Hochladen: `node tools/pruefen.mjs` (Konsistenz + 21 Bot-Spiele) und mit `python3 -m http.server 8080` dann `node tools/rauchtest.cjs` (Playwright).
 4. Neue Regel oder Einstellung: Wert in `einstellungen.js`, Logik in `engine.js`, Text in `rules.js` (mit `${...}`), ggf. Prüfung in `tools/pruefen.mjs`.
-5. Einheitliche Symbolik: Rohstoffe immer als Kartenbild (`resChips`), Entwicklungskarten als Rückseite (`DEV_CHIP`) bzw. `DEV_ICON`, Gebäude mit `BI(k)`, Siegpunkte mit `assets/sp.png`. In den Regeln erledigen das `rulesWithSymbols`, `rulesWithCards` und `rulesWithVP` in main.js, in Spielverlauf und Einführung `logHTML`.
+5. Einheitliche Symbolik: Rohstoffe immer als Kartenbild (`resChips`), Entwicklungskarten als Rückseite (`DEV_CHIP`) bzw. `DEV_ICON`, Gebäude mit `BI(k)` (Wörter wie Straße/Siedlung/Stadt/Wahrzeichen werden per `withBuildIcons` automatisch bebildert), Rohstofffelder als Sechseck `assets/felder/<rohstoff>.png`, Menü-Symbole mit `ICON(name)`, Siegpunkte mit `assets/sp.png`. In den Regeln erledigen das `rulesWithSymbols`, `rulesWithCards` und `rulesWithVP` in main.js, in Spielverlauf und Einführung `logHTML`.
 6. Texte für Spieler auf Deutsch, Du-Form, kurze Sätze. Rohstoffe heißen Holz, Lehm, Wolle, Getreide, Stahl (nicht Erz). Der Räuber heißt Schatzkiste, der Ritter Pirat, die Wüste Boberger Dünen.
 7. Spielzustand ist JSON-serialisierbar und wird über das Netz verschickt; keine Funktionen oder Klassen in den Zustand legen.
 8. Der Entwicklermodus (5-mal auf die Versionsnummer tippen) gibt Rohstoffe, Karten, feste Würfe und kann Spielstände laden – nützlich zum Nachstellen von Fehlern.
 9. Mit jeder Version `PFLEGE.md` und diese Datei prüfen und mitändern, wenn sich Dateien, Abläufe oder Werkzeuge geändert haben (Wunsch des Besitzers).
+
+Layout: Hochformat, Tablet und ein eigenes Querformat fürs Handy (`@media (orientation: landscape) and (max-height: 520px)` in `css/style.css`).
 
 ## Testhilfen
 

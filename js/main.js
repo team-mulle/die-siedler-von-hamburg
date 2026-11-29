@@ -4,7 +4,8 @@ import { RULES_HTML, TUTORIAL } from './rules.js';
 import { Host, Client, randomCode } from './net.js';
 import { botAct, botFallback } from './bot.js';
 import { CHANGELOG } from './changelog.js';
-import { PLACE_INFO } from './places.js';
+import { PLACE_INFO, LANDMARK_INFO } from './places.js';
+import { ICON } from './icons.js';
 import { CARD_INFO } from './texte.js';
 
 // ---------- Hilfen ----------
@@ -44,14 +45,14 @@ function geraetInfo() {
 }
 let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-const RES_IMG = (r) => `assets/res/${r}.jpg`;
+const RES_IMG = (r) => `assets/felder/${r}.png`; // ganze Felder ohne Zahl (aus den Gemini-Bildern)
 const VP_FOR = { settlement: 1, city: 2, landmark: 1 };
 const CARD_RES = (r) => `assets/karten/rohstoff_${r}.webp`;
 const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 + (k % 5)) : t}.webp`;
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.19';
+const VERSION = '1.0.20';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -63,6 +64,7 @@ const PIPS = (n) => (n ? 6 - Math.abs(7 - n) : 0);
 // gedruckte Umrisse auf dem Brett: Mitte relativ zum Wahrzeichen-Punkt und Größe [dx, dy, w, h]
 const LM_OUT = {"flughafen": [0, -15, 450, 420], "fischmarkt": [0, -96, 480, 195], "hafen": [0, -15, 468, 120], "elbphilharmonie": [0, -24, 318, 465], "doveelbe": [0, -15, 450, 120], "kirchwerder": [0, -9, 390, 375], "museumsdorf": [0, -84, 390, 315], "leuchtturm": [0, -30, 150, 150], "galopprennbahn": [0, -114, 390, 345], "volksparkstadion": [0, -39, 450, 375], "planetarium": [0, 15, 300, 420], "moorguertel": [0, 15, 360, 360]};
 const LM_FIG = {"flughafen": {"x": -222, "y": -215, "w": 444, "h": 377}, "fischmarkt": {"x": -233, "y": -224, "w": 466, "h": 210}, "hafen": {"x": -264, "y": -94, "w": 527, "h": 119}, "elbphilharmonie": {"x": -158, "y": -401, "w": 316, "h": 576}, "doveelbe": {"x": -233, "y": -98, "w": 465, "h": 118}, "kirchwerder": {"x": -188, "y": -249, "w": 377, "h": 357}, "museumsdorf": {"x": -193, "y": -269, "w": 386, "h": 315}, "leuchtturm": {"x": -75, "y": -290, "w": 150, "h": 325}, "galopprennbahn": {"x": -189, "y": -287, "w": 379, "h": 327}, "volksparkstadion": {"x": -224, "y": -244, "w": 449, "h": 367}, "planetarium": {"x": -171, "y": -359, "w": 341, "h": 536}, "moorguertel": {"x": -183, "y": -188, "w": 366, "h": 357}};
+const LM_UMRISS = {"flughafen": [0, -15, 450, 420], "fischmarkt": [0, -96, 480, 195], "hafen": [0, -15, 468, 120], "elbphilharmonie": [0, -24, 318, 465], "doveelbe": [0, -15, 450, 120], "kirchwerder": [0, -9, 390, 375], "museumsdorf": [0, -84, 390, 315], "leuchtturm": [0, -30, 150, 150], "galopprennbahn": [0, -114, 390, 345], "volksparkstadion": [0, -39, 450, 375], "planetarium": [0, 15, 300, 420], "moorguertel": [0, 15, 360, 360]}; // [Mitte x, Mitte y, Breite, Höhe] des Umrisses relativ zur Kreuzung
 // Spielfeldrand: links die Lager der Spieler, rechts Kartenstapel und Wahrzeichen
 const SIDE = { lager: { x: -1400, y: 1050, w: 1130, h: 720 }, piles: { x: 8650, y: 650 }, lm: { x: 8650, y: 3150, w: 1650, h: 410 } };
 const TABLE = { x: -1500, y: -300, w: 11900, h: 9300 };
@@ -296,10 +298,10 @@ function renderStart() {
       <button class="btn" id="join">Einem Spiel beitreten</button>
       ${cl ? `<button class="btn" id="rejoin">Wieder verbinden mit ${esc(cl.code)}</button>` : ''}
       <div class="row" style="justify-content:center">
-        <button class="btn ghost" id="rules">📜 Spielregeln</button>
-        <button class="btn ghost" id="tut">🎓 Kurz-Einführung</button>
-        <button class="btn ghost" id="fb">💬 Feedback</button>
-        ${LS.get('svh-entw', false) ? '<button class="btn ghost" id="entw">🛠 Entwicklermodus</button>' : ''}
+        <button class="btn ghost" id="rules">${ICON('regeln')}Spielregeln</button>
+        <button class="btn ghost" id="tut">${ICON('einfuehrung')}Kurz-Einführung</button>
+        <button class="btn ghost" id="fb">${ICON('feedback')}Feedback</button>
+        ${LS.get('svh-entw', false) ? '<button class="btn ghost" id="entw">' + ICON('entw') + 'Entwicklermodus</button>' : ''}
       </div>
     </div>
     <div class="version">Version ${VERSION} <button class="vinfo" id="vinfo" title="Versionsverlauf" aria-label="Versionsverlauf">i</button></div>
@@ -369,23 +371,23 @@ function renderLobby() {
     <h3>Mitspieler (${L.players.length}/${E.MAX_PLAYERS})</h3>
     <div class="lobby-players">${L.players.map((p, i) => {
       const mine = p.device === DEV; const bot = p.device === 'bot';
-      const dn = bot ? '🤖 Computer' : mine ? 'dieses Gerät' : (L.devices[p.device]?.name || 'Gerät');
+      const dn = bot ? 'Computer' : mine ? 'dieses Gerät' : (L.devices[p.device]?.name || 'Gerät');
       const canCol = mine || (isHost && bot);
       return `<div class="lp-row ${app.ui.colorPick === i ? 'picking' : ''}"><button class="swatch ${canCol ? 'can' : ''}" ${canCol ? `data-pick="${i}"` : 'disabled'} style="background:${colorHex(p.color)}" title="Farbe ändern"></button>
-        ${isHost && mine ? `<input data-name="${i}" value="${esc(p.name)}" maxlength="18">` : `<b>${esc(p.name)}</b>`}
-        <span class="devtag">${bot && isHost ? `<select data-lvl="${i}"><option value="">normal</option><option value="leicht" ${p.level === 'leicht' ? 'selected' : ''}>leicht</option></select>` : esc(dn)}</span>
+        ${isHost && mine ? `<input data-name="${i}" value="${esc(p.name)}" maxlength="18">` : `<b>${bot ? ICON('roboter') : ''}${esc(p.name)}</b>`}
+        <span class="devtag">${bot && isHost ? `<select data-lvl="${i}"><option value="">normal</option><option value="leicht" ${p.level === 'leicht' ? 'selected' : ''}>leicht</option></select>` : (bot ? ICON('roboter') : '') + esc(dn)}</span>
         ${(isHost || mine) ? `<button class="btn small ghost" data-del="${i}">✕</button>` : '<span></span>'}
         ${app.ui.colorPick === i ? `<div class="colors pickrow">${E.COLORS.map((c) => `<button data-setcol="${c.id}" style="background:${c.hex}" ${used.has(c.id) && c.id !== p.color ? 'disabled' : ''} class="${c.id === p.color ? 'sel' : ''}" title="${c.name}"></button>`).join('')}</div>` : ''}</div>`;
     }).join('')}</div>
     ${L.players.length < E.MAX_PLAYERS ? `<div class="row" style="margin-bottom:8px"><input id="np" placeholder="Name" maxlength="18" style="flex:1;min-width:120px">
       <div class="colors">${E.COLORS.map((c) => `<button data-col="${c.id}" style="background:${c.hex}" ${used.has(c.id) ? 'disabled' : ''} title="${c.name}"></button>`).join('')}</div>
-      <button class="btn" id="addp">+ Hinzufügen</button>${isHost ? '<button class="btn" id="addbot" title="Computer-Gegner hinzufügen">+ 🤖 Computer</button>' : ''}</div>` : ''}
+      <button class="btn" id="addp">+ Hinzufügen</button>${isHost ? '<button class="btn" id="addbot" title="Computer-Gegner hinzufügen">+ ' + ICON('roboter') + 'Computer</button>' : ''}</div>` : ''}
     ${isHost ? `
       <h3 style="margin-top:14px">Andere Geräte</h3>
       ${L.netOn && app.host ? `<div class="room"><div><div class="muted">Raumcode</div><div class="code">${L.code}</div>
         <div class="muted"><span class="net ${app.net}"></span> ${app.net === 'on' ? 'bereit' : 'verbindet…'} · ${Object.keys(L.devices).length - 1} Gerät(e)</div></div>
         <div class="qr" id="qr"></div><div class="muted" style="flex:1;min-width:180px">Auf dem anderen iPad/iPhone diese Seite öffnen, „Einem Spiel beitreten“ wählen und den Code eingeben, oder den QR-Code scannen.</div></div>`
-        : `<p class="muted">Jede/r kann auch auf einem eigenen iPhone oder iPad mitspielen. Dazu braucht es Internet.</p><button class="btn" id="net">📡 Andere Geräte einladen</button>`}
+        : `<p class="muted">Jede/r kann auch auf einem eigenen iPhone oder iPad mitspielen. Dazu braucht es Internet.</p><button class="btn" id="net">${ICON('einladen')}Andere Geräte einladen</button>`}
       <h3 style="margin-top:14px">Optionen</h3>
       <label class="chk"><input type="checkbox" id="opt-priv" ${L.opts.privacy ? 'checked' : ''}> Sichtschutz beim Weitergeben des Geräts</label>
       <label class="chk"><input type="checkbox" id="opt-dice" ${L.opts.realDice ? 'checked' : ''}> Mit echten Würfeln spielen (Augenzahl eintippen)</label>
@@ -433,8 +435,8 @@ function renderLobby() {
     else { app.client.send({ t: 'setColor', i, color: c }); renderLobby(); }
   }));
   if ($('#addbot')) $('#addbot').onclick = () => {
-    const nm = BOT_NAMES.find((n) => !L.players.some((p) => p.name === n + ' 🤖')) || 'Computer';
-    const err = addPlayer(nm + ' 🤖', col, 'bot'); if (err) return toast(err, true);
+    const nm = BOT_NAMES.find((n) => !L.players.some((p) => p.name === n || p.name === n + ' 🤖')) || 'Computer';
+    const err = addPlayer(nm, col, 'bot'); if (err) return toast(err, true);
     L.devices.bot = { name: 'Computer', online: true }; syncAll();
   };
   $('#back').onclick = leave;
@@ -776,13 +778,15 @@ function renderSide() {
   lmV.forEach((v, k) => {
     const L = E.LANDMARKS[v.landmark]; const f = LM_FIG[v.landmark]; const built = s.landmarks[v.id];
     const col = k % 2, row = Math.floor(k / 2); const x = M0.x + col * 840, y = M0.y + row * M0.h;
-    const sc = Math.min(320 / f.w, 330 / f.h);
-    const cx = x + 175, cy = y + 175;
+    // Umriss und Figur genau so zueinander wie auf dem Brett (Umriss-Maße aus tools/wahrzeichen/lmman.json), dann ins Feld eingepasst
+    const u = LM_UMRISS[v.landmark]; const ux0 = u[0] - u[2] / 2, uy0 = u[1] - u[3] / 2;
+    const bx0 = Math.min(ux0, f.x), by0 = Math.min(uy0, f.y), bx1 = Math.max(ux0 + u[2], f.x + f.w), by1 = Math.max(uy0 + u[3], f.y + f.h);
+    const sc = Math.min(330 / (bx1 - bx0), 340 / (by1 - by0));
+    const ox = x + 175 - (bx0 + bx1) / 2 * sc, oy = y + 190 - (by0 + by1) / 2 * sc; const cx = ox, cy = oy;
     h += `<g data-info="${v.id}" class="side-lm"><rect x="${x}" y="${y}" width="800" height="${M0.h - 30}" rx="30" fill="#fff8e6" fill-opacity=".55"/>`;
     // Umriss in Draufsicht, die Figur steht darauf (wie auf dem Brett: Bildrechteck relativ zur Umrissmitte)
-    const ow = Math.min(330, f.w * sc), oh = Math.min(300, f.h * sc * 0.9);
-    h += `<image href="assets/figuren/umriss_${v.landmark}.png" x="${cx - ow / 2}" y="${cy - oh / 2 + 20}" width="${ow}" height="${oh}" preserveAspectRatio="xMidYMid meet"/>`;
-    if (built == null) h += `<image href="assets/figuren/${v.landmark}.png" x="${cx - f.w * sc / 2}" y="${cy + 20 - f.h * sc * 0.62}" width="${f.w * sc}" height="${f.h * sc}" preserveAspectRatio="none" class="fig"/>`;
+    h += `<image href="assets/figuren/umriss_${v.landmark}.png" x="${ox + ux0 * sc}" y="${oy + uy0 * sc}" width="${u[2] * sc}" height="${u[3] * sc}" preserveAspectRatio="xMidYMid meet"/>`;
+    if (built == null) h += `<image href="assets/figuren/${v.landmark}.png" x="${ox + f.x * sc}" y="${oy + f.y * sc}" width="${f.w * sc}" height="${f.h * sc}" preserveAspectRatio="none" class="fig"/>`;
     else h += `<circle cx="${cx}" cy="${cy}" r="46" fill="${colorHex(s.players[built].color)}" stroke="#fff" stroke-width="8"/>`;
     h += T(x + 360, y + 110, (L.name.replace('Museumsdorf Volksdorf', 'Museumsdorf').replace('Leuchtturm Wittenbergen', 'Leuchtturm').replace('Kirchwerder Wiesen', 'Kirchwerder W.').replace('Hamburger Hafen', 'Hafen')), 74, 'data-fit="420"');
     // Belohnung als Symbole: Rohstoffkarten, Straße oder Entwicklungskarte, dazu der Siegpunkt
@@ -833,7 +837,7 @@ function dieHTML(n, anim) {
 function statusText() {
   const s = app.state; const p = s.players[s.current]; const nm = `<b>${esc(p.name)}</b>`;
   const mine = localSeats().includes(s.current);
-  if (s.phase === 'gameover') return `🏆 ${esc(s.players[s.winner].name)} hat gewonnen!`;
+  if (s.phase === 'gameover') return `${ICON('pokal')}${esc(s.players[s.winner].name)} hat gewonnen!`;
   if (s.phase === 'startroll') return `${nm} würfelt um den Start`;
   if (s.phase === 'setup') return `${nm} setzt ${s.setup.step === 'settlement' ? (s.setup.pos >= s.players.length ? 'die zweite Siedlung' : 'die erste Siedlung') : 'eine Straße'}`;
   if (s.pending?.discard) return `Karten abgeben: ${Object.keys(s.pending.discard).map((i) => esc(s.players[i].name)).join(', ')}`;
@@ -845,11 +849,15 @@ function statusText() {
   return `${nm} ist am Zug${s.hasBuilt ? ' · Bauphase' : ''}`;
 }
 
+// Gebäude-Wörter bekommen ihr Bau-Symbol davor (Straße, Siedlung, Stadt, Wahrzeichen) – einheitlich in Regeln, Verlauf, Einführung
+const BUILD_WORDS = /(?<![A-Za-zÄÖÜäöüß>-])(Straßen?|Siedlungen?|Stadt|Städte[n]?|Wahrzeichen)(?![A-Za-zÄÖÜäöüß-])(?![^<]*>)/g;
+const BUILD_OF = (w) => (w.startsWith('Stra') ? 'road' : w.startsWith('Sied') ? 'settlement' : w.startsWith('St') ? 'city' : 'landmark');
+function withBuildIcons(html) { return html.replace(BUILD_WORDS, (w) => `<span class="bword">${BI(BUILD_OF(w))}${w}</span>`); }
 // Texte mit Rohstoffen: „2 Holz“ wird zu zwei kleinen Holzkarten
 const RES_WORDS = new RegExp('(\\d+) (Holz|Lehm|Wolle|Getreide|Stahl)\\b', 'g');
 function logHTML(t) {
   const N2R = { Holz: 'holz', Lehm: 'lehm', Wolle: 'wolle', Getreide: 'getreide', Stahl: 'stahl' };
-  return esc(t).replace(/\b(Entwicklungskarten?)\b/g, (w) => `<span class="lchips">${DEV_CHIP()}</span>${w}`).replace(RES_WORDS, (m, n, w) => { n = +n; const r = N2R[w]; return n <= 4 ? `<span class="lchips" title="${n} ${w}">${resChips({ [r]: n })}</span>` : `<span class="lchips" title="${n} ${w}">${n}×${resChips({ [r]: 1 })}</span>`; });
+  return withBuildIcons(esc(t)).replace(/\b(Entwicklungskarten?)\b/g, (w) => `<span class="lchips">${DEV_CHIP()}</span>${w}`).replace(RES_WORDS, (m, n, w) => { n = +n; const r = N2R[w]; return n <= 4 ? `<span class="lchips" title="${n} ${w}">${resChips({ [r]: n })}</span>` : `<span class="lchips" title="${n} ${w}">${n}×${resChips({ [r]: 1 })}</span>`; });
 }
 // Kosten und Belohnungen als kleine Kartenbilder
 function resChips(cost) {
@@ -896,8 +904,8 @@ function renderGame() {
     const devName = app.lobby.devices[p.device]?.name;
     const myBtn = mineP.length > 1 && mineP.includes(p.i) && p.res ? `<button class="btn small mybtn" data-my="${p.i}" title="Nur ${esc(p.name)} schaut"><span class="ccard" style="background-image:url(assets/karten/rueckseite_rohstoff.png)"></span><span class="mbt">Meine Karten</span></button>` : '';
     return `<div class="pcard ${p.i === s.current ? 'cur' : ''} ${compact ? 'compact' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span><span class="pn">${esc(p.name)}</span><span class="vp" title="Siegpunkte">${vp}</span></div>
-      <div class="stats"><span class="rc" title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">${CHEST}${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span></div>
-      <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Piratenmacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">🤖 Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">📱 ${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}${myBtn}</div></div>`;
+      <div class="stats"><span class="rc" title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">${CHEST}${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span><span class="slm" title="Gebaute Wahrzeichen"><img class="stroad" src="assets/icons/b_landmark.png" alt="">${p.landmarks || 0}</span>${s.longest === p.i ? `<span class="stf" title="Längste Handelsstraße +2" data-tafel="longest"><img src="${TAFEL.longest}" alt=""></span>` : ''}${s.army === p.i ? `<span class="stf" title="Größte Piratenmacht +2" data-tafel="army"><img src="${TAFEL.army}" alt=""></span>` : ''}</div>
+      <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Piratenmacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">' + ICON('roboter') + 'Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">${ICON('handy')}${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}${myBtn}</div></div>`;
   }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${logHTML(l.t)}</div>`).join('')}</div>`;
   $('#players').querySelectorAll('[data-my]').forEach((b) => (b.onclick = () => myCards(+b.dataset.my)));
 
@@ -1008,10 +1016,10 @@ function renderHand(viewer, isCur) {
   let A = '';
   if (isCur && s.phase !== 'gameover') {
     const L = E.legal(s, viewer); const pend = !!s.pending;
-    if (s.phase === 'startroll') A += `<button class="btn primary" data-a="startroll">🎲 Würfeln (Start)</button>`;
+    if (s.phase === 'startroll') A += `<button class="btn primary" data-a="startroll">${ICON('wuerfel')}Würfeln (Start)</button>`;
     else if (s.phase === 'setup' && app.ui.tent) A += `<button class="btn" data-a="tentno">↶ Anders wählen</button><button class="btn primary" data-a="tentok">✓ ${app.ui.tent.kind === 'road' ? 'Straße' : 'Siedlung'} bestätigen</button>`;
     else if (s.phase === 'setup') A += `<span class="muted" style="color:#f1e2bf;align-self:center">Tippe auf einen leuchtenden Platz.</span>`;
-    else if (s.phase === 'roll' && !pend) A += `<button class="btn primary" data-a="roll">🎲 Würfeln</button>`;
+    else if (s.phase === 'roll' && !pend) A += `<button class="btn primary" data-a="roll">${ICON('wuerfel')}Würfeln</button>`;
     else if (s.phase === 'sbp' && !pend) {
       const bb = (k, lbl, ok) => `<button class="btn ${app.ui.build === k ? 'on' : ''} ${ok ? '' : 'off'}" data-b="${k}" ${ok ? '' : `data-why="${esc(whyNot(viewer, k))}"`}>${lbl}</button>`;
       A += `<span class="muted sbp-hint">Sonderbauphase: bauen oder Entwicklung kaufen, kein Handel.</span>`;
@@ -1303,7 +1311,8 @@ function stepperPicker(el, max, onChange, init = {}, limitMsg) {
   const val = Object.fromEntries(E.RES.map((r) => [r, init[r] || 0]));
   el.innerHTML = `<div class="picker">${E.RES.map((r) => `<div class="pick ${max && max[r] === 0 ? 'off' : ''}"><div class="tcard" style="background-image:url(${CARD_RES(r)})">${max && max[r] != null && !limitMsg ? `<span class="n">${max[r]}</span>` : ''}</div>
     <div class="stepper"><button data-m="${r}">−</button><b data-v="${r}">0</b><button data-p="${r}">+</button></div></div>`).join('')}</div>`;
-  const upd = () => { E.RES.forEach((r) => (el.querySelector(`[data-v="${r}"]`).textContent = val[r])); onChange(val); };
+  // Kartenzahl über der Karte zeigt live, was nach der Auswahl noch übrig bleibt
+  const upd = () => { E.RES.forEach((r) => { el.querySelector(`[data-v="${r}"]`).textContent = val[r]; const n = el.querySelector(`.pick:nth-child(${E.RES.indexOf(r) + 1}) .n`); if (n) { n.textContent = max[r] - val[r]; n.closest('.tcard').classList.toggle('leer', max[r] - val[r] <= 0); } }); onChange(val); };
   el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const r = b.dataset.m; if (val[r] > 0) val[r]--; upd(); }));
   const more = (r) => { if (!max || val[r] < (max[r] ?? 99)) { val[r]++; upd(); } else toast(limitMsg ? limitMsg(r) : max[r] === 0 ? `Du hast kein ${E.RES_NAME[r]}.` : `Du hast nur ${max[r]} ${E.RES_NAME[r]}.`, true); };
   el.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => more(b.dataset.p)));
@@ -1337,7 +1346,7 @@ function pendingDialogs(viewer) {
   // Sieg
   if (s.phase === 'gameover' && kind !== 'win') {
     const w = s.players[s.winner];
-    modal(`<h2>🏆 ${esc(w.name)} gewinnt!</h2>
+    modal(`<h2>${ICON('pokal')}${esc(w.name)} gewinnt!</h2>
       <table class="rules endtab" style="width:100%">${(() => { const hidOf = (p) => (p.dev ? p.dev.filter((d) => d.type === 'sieg').length : (p.devSieg || 0)); const pts = (p) => (p.dev ? E.vpTotal(s, p.i) : E.vpPublic(s, p.i) + hidOf(p));
         const rows = s.players.map((p) => ({ p, v: pts(p), hid: hidOf(p) })).sort((a, b) => (b.p.i === s.winner) - (a.p.i === s.winner) || b.v - a.v);
         let place = 0, last = null; return rows.map((r, k) => { if (k === 0 || r.v !== last) { place = k + 1; last = k === 0 ? null : r.v; } const p = r.p; const hid = r.hid;
@@ -1374,7 +1383,7 @@ function tradeDialog(seat) {
       tb.innerHTML = `<p>Gib ${E.VORRAT_TAUSCH} gleiche Karten ab und nimm dir 1 Karte deiner Wahl.</p><h3>Ich gebe ${E.VORRAT_TAUSCH}×</h3><div class="picker" id="g">${E.RES.map((r) => `<button class="tcard ${P.res[r] >= E.VORRAT_TAUSCH ? '' : 'off'}" data-r="${r}" style="background-image:url(${CARD_RES(r)})"><span class="n">${P.res[r]}</span></button>`).join('')}</div>
         <h3 style="margin-top:10px">Ich bekomme 1×</h3><div class="picker" id="r">${E.RES.map((r) => `<button class="tcard ${s.bank[r] ? '' : 'off'}" data-r="${r}" style="background-image:url(${CARD_RES(r)})"></button>`).join('')}</div>
         <div class="foot"><button class="btn primary" id="go" disabled>Tauschen</button></div>`;
-      const upd = () => { tb.querySelectorAll('#g [data-r]').forEach((b) => (b.style.outline = b.dataset.r === give ? '4px solid #c8963e' : '')); tb.querySelectorAll('#r [data-r]').forEach((b) => (b.style.outline = b.dataset.r === get ? '4px solid #c8963e' : '')); $('#go', tb).disabled = !give || !get || give === get; };
+      const upd = () => { tb.querySelectorAll('#g [data-r]').forEach((b) => { b.style.outline = b.dataset.r === give ? '4px solid #c8963e' : ''; const n = b.querySelector('.n'); if (n) n.textContent = P.res[b.dataset.r] - (b.dataset.r === give ? E.VORRAT_TAUSCH : 0) + (b.dataset.r === get ? 1 : 0); }); tb.querySelectorAll('#r [data-r]').forEach((b) => (b.style.outline = b.dataset.r === get ? '4px solid #c8963e' : '')); $('#go', tb).disabled = !give || !get || give === get; };
       if (!E.RES.some((r) => P.res[r] >= E.VORRAT_TAUSCH)) tb.insertAdjacentHTML('afterbegin', `<p class="muted">Du hast von keinem Rohstoff ${E.VORRAT_TAUSCH} Karten.</p>`);
       tb.querySelectorAll('#g [data-r]').forEach((b) => (b.onclick = () => { const r = b.dataset.r; if (P.res[r] < E.VORRAT_TAUSCH) return toast(`Für den Tausch mit dem Vorrat brauchst du ${E.VORRAT_TAUSCH} ${E.RES_NAME[r]}, du hast ${P.res[r] || 'keins'}.`, true); give = r; upd(); }));
       tb.querySelectorAll('#r [data-r]').forEach((b) => (b.onclick = () => { const r = b.dataset.r; if (!s.bank[r]) return toast(`Im Vorrat ist kein ${E.RES_NAME[r]} mehr.`, true); if (r === give) return toast('Du kannst nicht denselben Rohstoff zurücktauschen.', true); get = r; upd(); }));
@@ -1432,7 +1441,9 @@ function neighborText(s, vid) {
   return I.vHexes[vid].map((h) => { const H = I.H[h]; return `<span class="nb">${H.type !== 'wueste' ? `<span class="rchip" style="background-image:url(${RES_IMG(H.type)})"></span>` : `<span class="rchip" style="background-image:url(${RES_IMG('wueste')})"></span>`} ${E.HEX_NAME[H.type]}${H.number ? ' ' + H.number : ''}</span>`; }).join(' ');
 }
 function infoDialog(vid) {
-  const s = app.state; const v = E.idx(s).V[vid];
+  const s = app.state; const v0 = E.idx(s).V[vid];
+  // Bildtitel immer aus dem aktuellen Brett nehmen (ältere Spielstände haben noch alte Titel gespeichert)
+  const bv = BOARD.vertices[vid]; const v = bv && bv.kind === v0.kind ? { ...v0, bild: bv.bild, img: bv.img } : v0;
   if (v.kind === 'settle') {
     const b = s.buildings[vid];
     modal(`<h2>${esc(v.name)}</h2><div class="place-info"><span class="icard pl"><img src="${v.img}" alt="">${infoDot('pl:' + v.name)}</span><div><p style="font-size:20px"><b>${esc(v.bild)}</b></p>
@@ -1441,10 +1452,10 @@ function infoDialog(vid) {
   } else {
     const L = E.LANDMARKS[v.landmark]; const built = s.landmarks[vid];
     const rw = L.reward.res ? E.RES.filter((r) => L.reward.res[r]).map((r) => E.RES_NAME[r]).join(' + ') : L.reward.road ? 'eine kostenlose Straße' : L.reward.dev > 1 ? L.reward.dev + ' Entwicklungskarten' : 'eine Entwicklungskarte';
-    const m = modal(`<h2>${esc(L.name)}</h2><div class="place-info"><div class="view3d" id="v3d"><img src="assets/figuren/${v.landmark}.png" alt=""><span class="v3hint">Wird geladen…</span></div><div>
+    const m = modal(`<h2>${esc(L.name)} ${infoDot('lm:' + v.landmark).replace('class="idot"', 'class="idot inline"')}</h2><div class="place-info"><div class="view3d" id="v3d"><img src="assets/figuren/${v.landmark}.png" alt=""><span class="v3hint">Wird geladen…</span></div><div>
       <p class="iconrow"><span>Kosten</span>${resChips(E.COST.landmark)}</p><p class="iconrow"><span>Belohnung</span>${rewardIcons(L)}</p>
       <p>${built != null ? `Errichtet von <b>${esc(s.players[built].name)}</b>. Alle dürfen jetzt darüber hinweg bauen.` : 'Noch nicht gebaut. Straßen enden hier, bis das Wahrzeichen steht.'}</p>
-      <img src="${v.img}" alt="" style="max-width:160px"></div></div>`, { kind: 'info', wide: true });
+      <span class="icard pl lmimg"><img src="${v.img}" alt="">${infoDot('lm:' + v.landmark)}</span></div></div>`, { kind: 'info', wide: true });
     view3d($('#v3d', m), v.landmark);
   }
 }
@@ -1456,11 +1467,11 @@ function hexDialog(hid) {
   const tl = towns.map((v) => { const b = s.buildings[v.id]; const nm = v.kind === 'settle' ? v.name : E.LANDMARKS[v.landmark]?.name; return `<li>${esc(nm)}${b ? ` – ${b.type === 'city' ? 'Stadt' : 'Siedlung'} von <b>${esc(s.players[b.owner].name)}</b>` : ''}</li>`; }).join('');
   const robTxt = rob ? '<p>' + CHEST + ' <b>Die Schatzkiste steht auf der Zahl.</b> Solange sie hier steht, bringt dieses Feld keinen Ertrag.</p>' : '';
   if (H.type === 'wueste') {
-    modal(`<h2><img class="hicon" src="${RES_IMG('wueste')}" alt="">Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Pirat ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p><p>Wer die Schatzkiste von einem Rohstofffeld <b>zurück auf die Dünen</b> stellt, bekommt 1 Rohstoff dieses Feldes aus dem Vorrat. Auf den Dünen selbst wird nicht geraubt.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
+    modal(`<h2><img class="hicon hex" src="${RES_IMG('wueste')}" alt="">Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Pirat ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p><p>Wer die Schatzkiste von einem Rohstofffeld <b>zurück auf die Dünen</b> stellt, bekommt 1 Rohstoff dieses Feldes aus dem Vorrat. Auf den Dünen selbst wird nicht geraubt.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
     return;
   }
   const p = PIPS(H.number);
-  modal(`<h2>${E.RES_NAME[H.type]} · ${H.number}</h2>
+  modal(`<h2><img class="hicon hex" src="${RES_IMG(H.type)}" alt="">${E.RES_NAME[H.type]} · ${H.number}</h2>
     <p>Wird eine <b>${H.number}</b> gewürfelt, erhält jede Siedlung an diesem Feld 1 ${E.RES_NAME[H.type]}, jede Stadt 2.</p>
     <p class="muted">Wahrscheinlichkeit pro Wurf: ${p} von 36 (${Math.round(p / 36 * 100)} %) ${'●'.repeat(p)}</p>${robTxt}
     ${tl ? `<p>Stadtteile und Wahrzeichen an diesem Feld:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
@@ -1503,6 +1514,7 @@ async function view3d(el, name) {
 
 
 for (const [k, v] of Object.entries(PLACE_INFO)) CARD_INFO['pl:' + k] = v;
+for (const [k, v] of Object.entries(LANDMARK_INFO)) CARD_INFO['lm:' + k] = v;
 function infoKey(type, k) { return type === 'sieg' ? 'sieg' + (1 + (k % 5)) : type; }
 function infoDot(key) { return CARD_INFO[key] ? `<button class="idot" data-info="${esc(key)}" title="Wissenswertes" aria-label="Wissenswertes">i</button>` : ''; }
 function cardWithInfo(src, key, cls = '') { return `<span class="icard ${cls} ${key === 'longest' || key === 'army' ? 'tf' : ''}"><img src="${src}" alt="" loading="lazy">${infoDot(key)}</span>`; }
@@ -1518,7 +1530,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest?.('.idot[
 // Alle Kartenmotive und die beiden Sondertafeln
 function cardsDialog() {
   const img = (src, t, key) => `<figure class="cg">${key ? cardWithInfo(src, key) : `<img src="${src}" alt="" loading="lazy">`}<figcaption>${t}</figcaption></figure>`;
-  modal(`<h2>🃏 Karten</h2>
+  modal(`<h2>${ICON('karten', 'h')}Karten</h2>
     <h3>Rohstoffkarten</h3><div class="cgrid">${E.RES.map((r) => img(CARD_RES(r), E.RES_NAME[r])).join('')}</div>
     <h3>Entwicklungskarten</h3><div class="cgrid">${['ritter', 'monopol', 'erfindung', 'strassenbau'].map((t) => img(CARD_DEV(t), E.DEV_NAME[t], t)).join('')}${[0, 1, 2, 3, 4].map((k) => img(CARD_DEV('sieg', k), 'Siegpunkt', infoKey('sieg', k))).join('')}</div>
     <h3>Sondertafeln</h3><div class="cgrid tafeln">${img(TAFEL.longest, 'Längste Handelsstraße', 'longest')}${img(TAFEL.army, 'Größte Piratenmacht', 'army')}</div>
@@ -1552,7 +1564,7 @@ function feedbackText(list) {
 }
 function feedbackDialog() {
   const cl = LS.get('svh-client');
-  const m = modal(`<h2>💬 Feedback</h2><p>Was gefällt dir, was stört, was fehlt? Jede Idee hilft, das Spiel besser zu machen.</p>
+  const m = modal(`<h2>${ICON('feedback')}Feedback</h2><p>Was gefällt dir, was stört, was fehlt? Jede Idee hilft, das Spiel besser zu machen.</p>
     <textarea id="ft" rows="6" placeholder="Zum Beispiel: Beim Handeln wäre es praktisch, wenn …" style="width:100%;margin-top:8px"></textarea>
     <input id="fn" placeholder="Dein Name (freiwillig)" value="${esc(LS.get('svh-fbname', ''))}" style="width:100%;margin-top:8px">
     ${app.state ? '<label class="row" style="margin-top:8px;gap:8px;align-items:center"><input type="checkbox" id="fst"> Spielstand mitschicken (hilft, einen Fehler nachzustellen)</label>' : ''}
@@ -1608,7 +1620,7 @@ function rulesWithSymbols(html) {
     .replace(/<tr><td>(Straße|Siedlung|Stadt|Wahrzeichen|Gebautes Wahrzeichen)<\/td>/g, (m, w) => `<tr><td>${BI(BUILD[w])}${w}</td>`)
     .replace(/<tr><td>(Längste Handelsstraße|Größte Piratenmacht)<\/td>/g, (m, w) => `<tr><td><img class="hicon card" src="${TAFEL[w[0] === 'L' ? 'longest' : 'army']}" alt="">${w}</td>`)
     .replace(/<b>(Pirat|Straßenbau|Erfindung|Monopol|Siegpunkt):<\/b>/g, (m, w) => `${DEV_ICON[DEVB[w]]}<b>${w}:</b>`)
-    .replace(/(<p>[^]*?<\/p>)/g, (para) => para.replace(/\b(Entwicklungskarten?)\b(?![^<]*>)/g, (w) => `<span class="lchips">${DEV_CHIP()}</span>${w}`));
+    .replace(/(<p>[^]*?<\/p>)/g, (para) => withBuildIcons(para.replace(/\b(Entwicklungskarten?)\b(?![^<]*>)/g, (w) => `<span class="lchips">${DEV_CHIP()}</span>${w}`)));
 }
 function rulesWithVP(html) { return html.replace(/(\d+|einen|eine|ein) Siegpunkte?n?(?! [a-z]*karte)(?![^<]*<\/t[hd]>)(?=[ .,:;)<])/g, (m) => `<span class="spword"><img class="spimg" src="assets/sp.png" alt="">${m}</span>`); }
 function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithVP(rulesWithCards(rulesWithSymbols(RULES_HTML)))}</div>`, { wide: true, kind: 'rules' }); }
@@ -1616,15 +1628,15 @@ function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWi
 function menuDialog() {
   const isHost = app.mode === 'host';
   const m = modal(`<h2>Menü</h2><div class="menu-list">
-    <button class="btn" id="m-rules">📜 Spielregeln</button>
-    <button class="btn" id="m-tut">🎓 Kurz-Einführung</button>
-    <button class="btn" id="m-log">📖 Spielverlauf</button>
-    <button class="btn" id="m-dev">📱 Geräte &amp; Einladung</button>
-    <button class="btn" id="m-cards">🃏 Karten ansehen</button>
-    <button class="btn" id="m-voice">${LS.get('svh-voice', true) ? '🔊 Würfelansage ausschalten' : '🔈 Würfelansage einschalten'}</button>
-    <button class="btn" id="m-fb">💬 Feedback geben</button>
-    ${LS.get('svh-entw', false) ? '<button class="btn" id="m-entw">🛠 Entwicklermodus</button>' : ''}
-    <button class="btn" id="m-leave">🚪 Zum Startbildschirm${isHost ? ' (Spiel bleibt gespeichert)' : ''}</button>
+    <button class="btn" id="m-rules">${ICON('regeln')}Spielregeln</button>
+    <button class="btn" id="m-tut">${ICON('einfuehrung')}Kurz-Einführung</button>
+    <button class="btn" id="m-log">${ICON('verlauf')}Spielverlauf</button>
+    <button class="btn" id="m-dev">${ICON('geraete')}Geräte &amp; Einladung</button>
+    <button class="btn" id="m-cards">${ICON('karten')}Karten ansehen</button>
+    <button class="btn" id="m-voice">${LS.get('svh-voice', true) ? ICON('ton') + 'Würfelansage ausschalten' : ICON('tonaus') + 'Würfelansage einschalten'}</button>
+    <button class="btn" id="m-fb">${ICON('feedback')}Feedback geben</button>
+    ${LS.get('svh-entw', false) ? '<button class="btn" id="m-entw">' + ICON('entw') + 'Entwicklermodus</button>' : ''}
+    <button class="btn" id="m-leave">${ICON('start')}Zum Startbildschirm${isHost ? ' (Spiel bleibt gespeichert)' : ''}</button>
   </div><div class="version">Version ${VERSION} <button class="vinfo" id="m-vinfo" title="Versionsverlauf" aria-label="Versionsverlauf">i</button></div>`, { kind: 'menu' });
   $('#m-vinfo', m).onclick = changelogDialog;
   $('.version', m).onclick = entwTap;
@@ -1653,13 +1665,13 @@ function entwTap(e) {
 }
 function entwChange(text, fn) {
   const s = JSON.parse(JSON.stringify(app.state)); fn(s);
-  s.logN = (s.logN || s.log.length) + 1; s.log.push({ t: '🛠 Entwicklermodus: ' + text, p: null, n: s.logN });
+  s.logN = (s.logN || s.log.length) + 1; s.log.push({ t: 'Entwicklermodus: ' + text, p: null, n: s.logN });
   app.state = s; app.undo = null; syncAll(); toast(text);
 }
 function entwDialog() {
   const s = app.state; const isHost = app.mode === 'host' && !!s;
   const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(t)}</option>`;
-  const m = modal(`<h2>🛠 Entwicklermodus</h2>
+  const m = modal(`<h2>${ICON('entw')}Entwicklermodus</h2>
     <p class="muted">Nur zum Testen. Version ${VERSION}${s ? `, Zug ${s.turn}, Phase „${esc(s.phase)}“` : ''}. Änderungen am Spiel stehen im Spielverlauf.</p>
     ${isHost ? `<h3>Spiel verändern</h3><div class="menu-list">
       <div class="row">Für <select id="e-p">${s.players.map((p) => opt(p.i, p.name, p.i === s.current)).join('')}</select></div>
@@ -1672,7 +1684,7 @@ function entwDialog() {
       <textarea id="e-txt" rows="3" placeholder="Kopierten Spielstand hier einfügen"></textarea>
       <button class="btn" id="e-load">Spielstand laden (alle Plätze an diesem Gerät)</button>
     </div>
-    <h3>App</h3><div class="menu-list">
+    <h3>Technik</h3><p class="muted" style="margin-top:0">Hilft, wenn die App eine alte Version zeigt oder hängt.</p><div class="menu-list">
       <button class="btn" id="e-cache">Offline-Speicher leeren und neu laden</button>
       <button class="btn" id="e-off">Entwicklermodus ausschalten</button>
     </div>`, { kind: 'entw', wide: true });
@@ -1712,10 +1724,10 @@ function devicesDialog() {
   const L = app.lobby; const isHost = app.mode === 'host';
   const url = location.origin + location.pathname + '?join=' + L.code;
   const m = modal(`<h2>Geräte</h2>
-    ${isHost ? (app.host ? `<div class="room"><div><div class="muted">Raumcode</div><div class="code">${L.code}</div><div class="muted"><span class="net ${app.net}"></span> ${app.net === 'on' ? 'bereit' : 'verbindet…'}</div></div><div class="qr" id="qr"></div></div>` : `<p>Andere Geräte sind noch nicht eingeladen.</p><button class="btn" id="neton">📡 Andere Geräte einladen</button>`) : `<p><span class="net ${app.net}"></span> Verbunden mit Raum <b>${esc(L.code)}</b>.</p>`}
+    ${isHost ? (app.host ? `<div class="room"><div><div class="muted">Raumcode</div><div class="code">${L.code}</div><div class="muted"><span class="net ${app.net}"></span> ${app.net === 'on' ? 'bereit' : 'verbindet…'}</div></div><div class="qr" id="qr"></div></div>` : `<p>Andere Geräte sind noch nicht eingeladen.</p><button class="btn" id="neton">${ICON('einladen')}Andere Geräte einladen</button>`) : `<p><span class="net ${app.net}"></span> Verbunden mit Raum <b>${esc(L.code)}</b>.</p>`}
     <h3 style="margin-top:12px">Wer spielt wo?</h3>
     <div class="lobby-players">${L.players.map((p, i) => `<div class="lp-row" style="grid-template-columns:34px 1fr auto"><span class="swatch" style="background:${colorHex(p.color)}"></span><b>${esc(p.name)}</b>
-      ${isHost ? `<select data-seat="${i}">${Object.entries({ ...L.devices, bot: { name: '🤖 Computer übernimmt' } }).map(([d, info]) => `<option value="${d}" ${d === p.device ? 'selected' : ''}>${d === DEV ? 'Dieses Gerät' : esc(info.name)}${info.online === false ? ' (offline)' : ''}</option>`).join('')}</select>` : `<span class="devtag">${p.device === DEV ? 'dieses Gerät' : esc(L.devices[p.device]?.name || '')}</span>`}</div>`).join('')}</div>
+      ${isHost ? `<select data-seat="${i}">${Object.entries({ ...L.devices, bot: { name: 'Computer übernimmt' } }).map(([d, info]) => `<option value="${d}" ${d === p.device ? 'selected' : ''}>${d === DEV ? 'Dieses Gerät' : esc(info.name)}${info.online === false ? ' (offline)' : ''}</option>`).join('')}</select>` : `<span class="devtag">${p.device === DEV ? 'dieses Gerät' : esc(L.devices[p.device]?.name || '')}</span>`}</div>`).join('')}</div>
     ${isHost ? '<p class="muted">Fällt ein Gerät aus, kannst du den Spieler hier einem anderen Gerät zuordnen.</p>' : ''}`, { kind: 'devices' });
   if ($('#qr', m)) drawQR($('#qr', m), url);
   if ($('#neton', m)) $('#neton', m).onclick = async () => { await startHostNet(); devicesDialog(); };

@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.20', d: '2026-11-30 00:32', items: ["Neues Logo und App-Symbol im Stil eines Spieldeckels. Menü-Symbole passend zum Spiel. Rohstofffelder als Sechsecke ohne Zahl. Gebäude als Symbole in Regeln und Spielverlauf. Zahlen beim Abgeben und Tauschen ändern sich sofort mit. Spielerleiste zeigt wieder Straßen, Wahrzeichen und Tafeln. Querformat auf dem Handy. Infopunkte für alle Wahrzeichen. Flugzeug und Hufeisen in der Wahrzeichen-Ansicht korrigiert. Rotherbaum heißt jetzt Viscompark Media GmbH."] },
   { v: '1.0.19', d: '2026-11-30 00:05', items: ["Bibliotheken und Schriften sind jetzt in der App enthalten, sie hängt nicht mehr an fremden Servern", "Feedback schickt Gerät, Version und Fehlermeldungen mit, auf Wunsch auch den Spielstand"] },
   { v: '1.0.18', d: '2026-11-29 23:29', items: ["Einheitliche Symbole: Entwicklungskarten, Straßen, Gebäude und Sondertafeln auch in Regeln, Einführung und Spielverlauf als Bild"] },
   { v: '1.0.17', d: '2026-11-29 23:26', items: ["Handelsfenster zeigt nach dem Tausch sofort die neuen Kartenzahlen", "Als App am Handy kein leerer Streifen mehr unten", "Regeln: alles zur Schatzkiste in einem Abschnitt", "Neue und korrigierte Texte zu Schulterblatt, Viscompark, Richeystraße und Achternfelde"] },

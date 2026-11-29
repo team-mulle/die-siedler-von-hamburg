@@ -43,7 +43,8 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | --- | --- | --- |
 | `js/einstellungen.js` | **Alle Spielwerte:** Baukosten, Figuren, Kartenanzahl, Siegpunkte zum Gewinnen, Tausch 3:1, Handlimit, Sondertafeln, Farben, Wahrzeichen-Belohnungen | Ja, dafür ist sie da |
 | `js/texte.js` | Texte der Entwicklungskarten und „Wissenswertes“ hinter dem Info-Punkt (i) auf Karten und Tafeln | Ja |
-| `js/places.js` | Wissenswertes hinter dem Info-Punkt (i) an den Stadtteil-Bildern, ein Eintrag pro Stadtteil; Absätze mit `\n\n` trennen | Ja |
+| `js/places.js` | Wissenswertes hinter dem Info-Punkt (i) an den Stadtteil-Bildern (`PLACE_INFO`) und an den Wahrzeichen (`LANDMARK_INFO`); Absätze mit `\n\n` trennen | Ja |
+| `js/icons.js` | Menü-Symbole im Spielstil (Regeln, Verlauf, Roboter, Pokal …) als kleine Zeichnungen; im Programm `ICON('name')` | Selten |
 | `js/rules.js` | Spielregeln im Menü und die Kurz-Einführung. Zahlen in `${...}` kommen automatisch aus `einstellungen.js`. Rohstoffe, Entwicklungskarten, Gebäude, Siegpunkte und Sondertafeln werden beim Anzeigen automatisch als Bilder dargestellt – einfach das Wort schreiben (z. B. „2 Stahl“, „Entwicklungskarte“) | Ja, Text schon; `${...}` stehen lassen |
 | `js/changelog.js` | Versionsverlauf (wird von `tools/neue_version.py` ergänzt) | Selten von Hand |
 | `js/engine.js` | Spielregeln als Programm (was ist erlaubt, wer bekommt was) | Nur mit Vorsicht |
@@ -53,7 +54,8 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | `js/board.js` | Spielbrett, aus der Photoshop-Datei erzeugt | **Nie von Hand** |
 | `sw.js` | Offline-Speicher (Liste aller Dateien) | **Nie von Hand**, wird erzeugt |
 | `css/style.css` | Aussehen (Farben, Größen, Abstände) | Mit Vorsicht |
-| `assets/` | Bilder: Brett-Kacheln, Karten, Figuren, Stadtteile, 3D-Modelle | Bild austauschen: ja, gleicher Name |
+| `assets/` | Bilder: Brett-Kacheln, Karten, Figuren, Stadtteile, 3D-Modelle, Rohstofffelder als Sechsecke (`assets/felder/`) | Bild austauschen: ja, gleicher Name |
+| `assets/logo.png`, `assets/icon-*.png` | Spieldeckel-Logo und App-Symbole. **Nicht von Hand**, sondern `tools/logo/logo.html` ändern und mit laufendem `python3 -m http.server 8080` dann `node tools/logo/run.cjs` ausführen | Über das Werkzeug |
 | `assets/lib/`, `css/fonts.css` | Mitgelieferte Bibliotheken (3D, Mehrgeräte, QR-Code) und Schriften, siehe `assets/lib/LIESMICH.md` | Nein |
 | `tools/` | Werkzeuge und Prüfungen (siehe Abschnitt 9) | Selten |
 | `material/` | Gemini-Bilder, Prompts, Liste der großen Originale (`ORIGINALE.md`) | Ja |
