@@ -1,7 +1,8 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
-  { v: '1.0.12', d: '2026-11-29 17:39', items: ['Versionsverlauf hinter dem Info-Zeichen neben der Versionsnummer', 'Feedback kann zusätzlich per E-Mail an den Entwickler gehen', 'Schatzkiste in kräftigerer Farbe, das Leuchten um ihr Feld in derselben Farbe'] },
+  { v: '1.0.13', d: '2026-11-29 19:04', items: ['Feedback kommt jetzt per E-Mail beim Entwickler an und bleibt zusätzlich auf dem Gerät gespeichert'] },
+  { v: '1.0.12', d: '2026-11-29 17:39', items: ['Versionsverlauf hinter dem Info-Zeichen neben der Versionsnummer', 'Feedback per E-Mail vorbereitet', 'Schatzkiste in kräftigerer Farbe, das Leuchten um ihr Feld in derselben Farbe'] },
   { v: '1.0.11', d: '2026-11-29 13:42', items: ['Monopol: Auswahl mit den echten Rohstoffkarten', 'Gewürfelte Zahl wird laut angesagt (im Menü abschaltbar)', 'Beim Weitergeben des Geräts stehen die Würfe seit dem eigenen letzten Wurf', 'Geraubte Karte fliegt in der Meldung zu der Person, die geraubt hat', 'Faktencheck der Info-Texte, keine Animationen über dem Sichtschutz'] },
   { v: '1.0.10', d: '2026-11-29 10:39', items: ['Neue gemalte Entwicklungskarten und Sondertafeln', 'Info-Punkt auf jeder Entwicklungskarte und Tafel mit Wissenswertem zu Hamburg'] },
   { v: '1.0.9', d: '2026-11-29 10:07', items: ['Bis zu 8 Spieler, Sonderbauphase ab 6 Spielern', '24 statt 18 Karten pro Rohstoff', 'Schatzkiste zurück auf die Dünen bringt 1 Rohstoff', 'Tausch mit Zusagen und Gegenangeboten, Bots machen selbst Angebote, leichte Bots', 'Meine Karten und Angebot prüfen mit Sichtschutz, verdeckte Hand, kompakte Spielerleiste', 'Option „Nur Spielbrett“, Du-bist-dran-Signal, Bildschirm bleibt wach', 'Update ohne Rauswurf aus dem Spiel, Raumcode bleibt nach Neuladen', 'Einheitliche Symbole und Rohstoffkarten in allen Texten'] },

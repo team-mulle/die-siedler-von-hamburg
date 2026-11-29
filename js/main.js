@@ -22,7 +22,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.12';
+const VERSION = '1.0.13';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -1485,7 +1485,7 @@ function changelogDialog() {
 
 // ---------- Feedback ----------
 // Feedback per E-Mail an Johannes: über einen Formular-Dienst (Formspree). Die Formular-ID verrät keine Adresse.
-const FEEDBACK_URL = ''; // z. B. 'https://formspree.io/f/abcdwxyz'
+const FEEDBACK_URL = 'https://formspree.io/f/xeagwbvr';
 async function mailFeedback(fb) {
   if (!FEEDBACK_URL) return false;
   try {
@@ -1506,13 +1506,13 @@ function feedbackDialog() {
   const m = modal(`<h2>💬 Feedback</h2><p>Was gefällt dir, was stört, was fehlt? Jede Idee hilft, das Spiel besser zu machen.</p>
     <textarea id="ft" rows="6" placeholder="Zum Beispiel: Beim Handeln wäre es praktisch, wenn …" style="width:100%;margin-top:8px"></textarea>
     <input id="fn" placeholder="Dein Name (freiwillig)" value="${esc(LS.get('svh-fbname', ''))}" style="width:100%;margin-top:8px">
-    <p class="muted">${app.mode === 'client' ? 'Dein Feedback wird an das Gerät des Gastgebers geschickt.' : 'Das Feedback wird auf diesem Gerät gespeichert und kann unter „Gesammeltes Feedback“ gelesen und weitergeschickt werden.'}</p>
+    <p class="muted">${app.mode === 'client' ? 'Dein Feedback geht per E-Mail an den Entwickler und an das Gerät des Gastgebers.' : 'Dein Feedback geht per E-Mail an den Entwickler und bleibt außerdem auf diesem Gerät unter „Gesammeltes Feedback“ gespeichert.'}</p>
     <div class="foot"><button class="btn" id="fl">Gesammeltes Feedback</button><button class="btn primary" id="fs">Absenden</button></div>`, { kind: 'feedback' });
   $('#fs', m).onclick = () => {
     const text = $('#ft', m).value.trim(); if (text.length < 3) return toast('Bitte schreib kurz, worum es geht.', true);
     const name = $('#fn', m).value.trim().slice(0, 40); LS.set('svh-fbname', name);
     const fb = { text: text.slice(0, 4000), name, state: app.state ? { phase: app.state.phase, turn: app.state.turn } : null };
-    mailFeedback(fb).then((ok) => { if (ok) toast('Danke! Dein Feedback ist per E-Mail unterwegs.'); });
+    mailFeedback(fb).then((ok) => toast(ok ? 'Danke! Dein Feedback ist per E-Mail unterwegs.' : 'Danke! Die E-Mail klappte gerade nicht, das Feedback ist aber gespeichert.'));
     if (app.mode === 'client' && app.client) { if (!app.client.send({ t: 'feedback', fb })) { storeFeedback(fb); if (!FEEDBACK_URL) toast('Keine Verbindung – auf diesem Gerät gespeichert.'); } }
     else { storeFeedback({ ...fb, device: 'dieses Gerät' }); if (!FEEDBACK_URL) toast('Danke für dein Feedback!'); }
     closeModal();
