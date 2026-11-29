@@ -39,3 +39,4 @@ open('js/changelog.js', 'w', encoding='utf-8').write(cl)
 
 subprocess.run([sys.executable, 'tools/mksw.py'], check=True)
 print(f'Version {alt} -> {neu} erstellt. Jetzt testen, dann mit GitHub Desktop hochladen (Commit + Push).')
+print('Nicht vergessen: Haben sich Dateien, Abläufe oder Werkzeuge geändert? Dann PFLEGE.md und AGENTS.md mit anpassen.')

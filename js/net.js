@@ -1,6 +1,6 @@
 // Mehrgeräte-Spiel über WebRTC (PeerJS). Ein Gerät ist Gastgeber und hält den Spielstand,
 // die anderen verbinden sich über einen 4-stelligen Raumcode.
-const PEERJS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+const PEERJS = 'assets/lib/peerjs.min.js'; // mitgeliefert, siehe assets/lib/LIESMICH.md
 const PREFIX = 'siedler-hh-2026-';
 // Mehrere STUN-Server und ein öffentlicher TURN-Server als Umweg, falls sich iPhone und Android
 // nicht direkt erreichen (z.B. Mobilfunk, getrennte WLANs, strenge Router).
@@ -27,7 +27,7 @@ export function loadPeer() {
 
 // Ausweichweg, wenn keine direkte Verbindung zustande kommt (z.B. beide Geräte im Mobilfunk):
 // Nachrichten laufen dann über einen öffentlichen MQTT-Vermittler (WebSocket über HTTPS).
-const MQTT_JS = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+const MQTT_JS = 'assets/lib/mqtt.min.js';
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const TOPIC = (code) => 'siedler-hh-2026/' + code;
 let mqttLoading = null;

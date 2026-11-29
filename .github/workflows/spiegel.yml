@@ -1,0 +1,43 @@
+# Zweite Sicherung: spiegelt das Repository nach Codeberg (kostenlos, gemeinnützig, in Deutschland).
+# Läuft bei jedem Hochladen auf main und jeden Montag. Tut nichts, solange die Einrichtung fehlt.
+# Einrichtung (einmalig, siehe PFLEGE.md, Abschnitt 11):
+#   1. Auf https://codeberg.org ein Konto und ein leeres Repository "die-siedler-von-hamburg" anlegen
+#   2. Dort unter Einstellungen -> Anwendungen einen Zugangsschlüssel (Token) mit Schreibrecht für Repositories erzeugen
+#   3. Hier auf GitHub: Settings -> Secrets and variables -> Actions
+#      - Secret   CODEBERG_TOKEN = der Schlüssel
+#      - Variable CODEBERG_USER  = dein Codeberg-Benutzername
+name: Spiegel nach Codeberg
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spiegeln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Prüfen, ob der Spiegel eingerichtet ist
+        id: check
+        env:
+          TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+          NUTZER: ${{ vars.CODEBERG_USER }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$NUTZER" ]; then echo "an=ja" >> "$GITHUB_OUTPUT"; else echo "Spiegel noch nicht eingerichtet (CODEBERG_TOKEN / CODEBERG_USER fehlen) - nichts zu tun."; fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.an == 'ja'
+        with:
+          fetch-depth: 0
+      - name: Nach Codeberg spiegeln
+        if: steps.check.outputs.an == 'ja'
+        env:
+          TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+          NUTZER: ${{ vars.CODEBERG_USER }}
+        run: |
+          git push --force "https://${NUTZER}:${TOKEN}@codeberg.org/${NUTZER}/die-siedler-von-hamburg.git" HEAD:refs/heads/main --tags
