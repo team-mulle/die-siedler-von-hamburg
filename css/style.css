@@ -453,3 +453,12 @@ body .flycard { z-index: 400; }
 .clh { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--red); }
 .clh span { color: var(--ink2); font-size: 14px; }
 .cl ul { margin: 6px 0 0; padding-left: 20px; } .cl li { margin: 2px 0; }
+.cost .cn { flex-wrap: wrap; align-items: center; gap: 2px; justify-content: flex-start; }
+.cost .cn small { margin-left: auto; }
+.ghost { opacity: .75; filter: drop-shadow(0 0 30px #fff2b0) drop-shadow(0 0 12px #ffd23a); animation: pulse 1.2s infinite ease-in-out; }
+.endtab td.place { width: 2.2em; font-family: var(--head); font-size: 20px; color: var(--red); white-space: nowrap; }
+.endtab td.pts { white-space: nowrap; text-align: right; }
+.endtab tr.winrow td { font-weight: 700; }
+/* iPhone-Web-App: Seite füllt den ganzen Bildschirm, kein heller Streifen unter der Leiste */
+html { background: #2f1c0e; }
+body { position: fixed; inset: 0; height: auto; }

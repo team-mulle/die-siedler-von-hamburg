@@ -72,7 +72,11 @@ export const RULES_HTML = `
 
 <h3>Die 7 und die Schatzkiste</h3>
 <p>Bei einer 7 gibt es keine Erträge. Wer mehr als 7 Karten hat, gibt die Hälfte ab (abgerundet, z.B. 4 von 9). Dann versetzt der Spieler die Schatzkiste auf ein anderes Feld und raubt einem Mitspieler an diesem Feld eine Karte. Solange die Schatzkiste auf einem Feld steht, bringt es keine Erträge.</p>
+
+<h3>Die Schatzkiste auf den Boberger Dünen</h3>
+<p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Hier startet die Schatzkiste.</p>
 <p><b>Zurück auf die Dünen:</b> Wer die Schatzkiste von einem Rohstofffeld zurück auf die Boberger Dünen stellt, nimmt sich 1 Rohstoff dieses Feldes aus dem Vorrat (solange dort noch Karten liegen).</p>
+<p><b>Kein Raub auf den Dünen:</b> Steht die Schatzkiste auf den Dünen, darf man den Siedlungen dort (z.B. Lohbrügge) keine Karte wegnehmen.</p>
 
 <h3>Längste Handelsstraße</h3>
 <p>Wer zuerst einen zusammenhängenden Straßenzug aus mindestens 5 Straßen hat (Abzweigungen zählen nicht), erhält 2 Siegpunkte. Fremde Siedlungen unterbrechen den Straßenzug, Wahrzeichen und eigene Siedlungen nicht. Wer einen längeren Straßenzug baut, übernimmt die Karte.</p>

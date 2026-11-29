@@ -445,7 +445,8 @@ export function apply(state, actor, a) {
       if (I.H[a.hex].type === 'wueste' && old && old.type !== 'wueste' && RES.includes(old.type)) {
         if (s.bank[old.type] > 0) { s.bank[old.type]--; me.res[old.type]++; log(s, pn(s, actor) + ' stellt die Schatzkiste zurück auf die Boberger Dünen und erhält 1 ' + RES_NAME[old.type] + ' aus dem Vorrat.', actor, { dunes: true, p: actor, res: old.type }); }
       }
-      const victims = [...new Set(I.H[a.hex].verts.map((v) => s.buildings[v]?.owner).filter((o) => o != null && o !== actor && handSize(s.players[o]) > 0))];
+      // Auf den Boberger Dünen wird nicht geraubt
+      const victims = I.H[a.hex].type === 'wueste' ? [] : [...new Set(I.H[a.hex].verts.map((v) => s.buildings[v]?.owner).filter((o) => o != null && o !== actor && handSize(s.players[o]) > 0))];
       log(s, pn(s, actor) + ' versetzt die Schatzkiste.', actor);
       delete s.pending.robber;
       if (victims.length) s.pending.steal = victims;

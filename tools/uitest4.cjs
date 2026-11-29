@@ -16,7 +16,7 @@ const OUT = process.argv[2] || '.';
     if (st.ph === 'roll' || st.ph === 'main') break;
     if (st.cur === 0) {
       if (st.ph === 'startroll') await p.click('[data-a="startroll"]');
-      else { const sel = (await p.$('[data-tv]')) ? '[data-tv]' : '[data-te]'; const el = await p.$(sel); if (el) { const bb = await el.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); } }
+      else { const sel = (await p.$('[data-tv]')) ? '[data-tv]' : '[data-te]'; const el = await p.$(sel); if (el) { const bb = await el.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); { const ok = await p.$('[data-a="tentok"]'); if (ok) await ok.click(); } } }
     }
     await p.waitForTimeout(300);
   }

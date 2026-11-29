@@ -48,7 +48,7 @@ const OUT = process.argv[2] || '.';
       const els = await p.$$(sel); if (!els.length) { await p.waitForTimeout(300); continue; }
       const el = els[Math.floor(Math.random() * els.length)]; const bb = await el.boundingBox();
       if (!bb) { await p.waitForTimeout(300); continue; }
-      await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+      await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); { const ok = await p.$('[data-a="tentok"]'); if (ok) await ok.click(); }
     }
     await p.waitForTimeout(400);
   }

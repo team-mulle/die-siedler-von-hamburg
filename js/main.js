@@ -22,7 +22,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.13';
+const VERSION = '1.0.14';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -583,8 +583,14 @@ function onBoardTap(el) {
   if (!el) return;
   const s = app.state; const seat = s.current;
   const d = el.dataset || {};
-  if (d.tv != null) { act(seat, { type: 'place', kind: d.kind, id: +d.tv }); return; }
-  if (d.te != null) { act(seat, { type: 'place', kind: 'road', id: +d.te }); return; }
+  // Startaufstellung: erst vormerken, dann mit „Bestätigen“ setzen (Vertippen lässt sich so korrigieren)
+  if (s.phase === 'setup' && (d.tv != null || d.te != null)) {
+    app.ui.tent = d.tv != null ? { kind: d.kind, id: +d.tv } : { kind: 'road', id: +d.te };
+    renderGame(); return;
+  }
+  // nach dem Bauen ist die Auswahl beendet, der Hinweis verschwindet
+  if (d.tv != null) { if (!s.freeRoads) app.ui.build = null; act(seat, { type: 'place', kind: d.kind, id: +d.tv }); renderGame(); return; }
+  if (d.te != null) { if (!s.freeRoads) app.ui.build = null; act(seat, { type: 'place', kind: 'road', id: +d.te }); renderGame(); return; }
   if (d.th != null) { act(seat, { type: 'robber', hex: +d.th }); return; }
   if (d.tafel) { tafelDialog(d.tafel); return; }
   const lmEl = el.closest && el.closest('.side-lm'); if (lmEl) { infoDialog(+lmEl.dataset.info); return; }
@@ -662,6 +668,13 @@ function renderBoard() {
     if (build === 'landmark') vt(L.landmarks, 'landmark', 200);
     if (s.pending?.robber) for (const hid of L.hexes) { const h = I.H[hid]; tg += `<polygon class="htarget" points="${hexPts(h)}" data-th="${hid}"/>`; }
   }
+  // vorgemerkter Platz in der Startaufstellung: Figur halb durchsichtig zeigen
+  const T0 = app.ui.tent;
+  if (T0 && s.phase === 'setup' && (T0.kind === 'road') === (s.setup.step !== 'settlement') && mine.includes(s.current)) {
+    const col = pc(s.current);
+    if (T0.kind === 'road') { const e = I.E[T0.id], a = I.V[e.a], b = I.V[e.b]; const W = PIECE.road; const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; tg += `<image class="ghost" href="assets/pieces/road_${roadKind(a, b)}_${col}.png" x="${mx - W / 2}" y="${my - W / 2}" width="${W}" height="${W}" pointer-events="none"/>`; }
+    else { const v = I.V[T0.id]; const W = PIECE.settlement; tg += `<image class="ghost" href="assets/pieces/settlement_${col}.png" x="${v.x - W / 2}" y="${v.y - 206}" width="${W}" height="${W}" pointer-events="none"/>`; }
+  } else app.ui.tent = null;
   $('#l-targets').innerHTML = tg;
   renderSide();
   renderYield();
@@ -853,7 +866,7 @@ function renderGame() {
   // Baukosten
   const cOpen = LS.get('svh-costs-open', innerWidth > 900 && innerHeight < innerWidth);
   $('#costs').classList.toggle('closed', !cOpen); $('#game').classList.toggle('costs-closed', !cOpen);
-  $('#costs').innerHTML = `<h3 id="costs-t" title="Ein- und ausklappen">Baukosten <span class="tog">${cOpen ? '▾' : '▸'}</span></h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${k === 'dev' ? '' : BI(k)}${E.COST_NAME[k]}<small>${VP_FOR[k] ? `<span class="vpicon">+${VP_FOR[k]} SP</span>` : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : ''}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
+  $('#costs').innerHTML = `<h3 id="costs-t" title="Ein- und ausklappen">Baukosten <span class="tog">${cOpen ? '▾' : '▸'}</span></h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${BI(k)}${E.COST_NAME[k]}<small>${VP_FOR[k] ? `<span class="vpicon">+${VP_FOR[k]} SP</span>` : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : ''}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
   $('#costs-t').onclick = () => { LS.set('svh-costs-open', !cOpen); renderGame(); };
 
   // Hand
@@ -957,6 +970,7 @@ function renderHand(viewer, isCur) {
   if (isCur && s.phase !== 'gameover') {
     const L = E.legal(s, viewer); const pend = !!s.pending;
     if (s.phase === 'startroll') A += `<button class="btn primary" data-a="startroll">🎲 Würfeln (Start)</button>`;
+    else if (s.phase === 'setup' && app.ui.tent) A += `<button class="btn" data-a="tentno">↶ Anders wählen</button><button class="btn primary" data-a="tentok">✓ ${app.ui.tent.kind === 'road' ? 'Straße' : 'Siedlung'} bestätigen</button>`;
     else if (s.phase === 'setup') A += `<span class="muted" style="color:#f1e2bf;align-self:center">Tippe auf einen leuchtenden Platz.</span>`;
     else if (s.phase === 'roll' && !pend) A += `<button class="btn primary" data-a="roll">🎲 Würfeln</button>`;
     else if (s.phase === 'sbp' && !pend) {
@@ -1054,6 +1068,8 @@ function handAction(a, seat) {
   const s = app.state;
   if (a === 'trade') return tradeDialog(seat);
   if (a === 'undo') return doUndo(seat);
+  if (a === 'tentok') { const t = app.ui.tent; app.ui.tent = null; if (t) act(seat, { type: 'place', kind: t.kind, id: t.id }); return renderGame(); }
+  if (a === 'tentno') { app.ui.tent = null; return renderGame(); }
   if ((a === 'roll' || a === 'startroll') && s.realDice) return diceDialog(seat, a);
   if (a === 'endturn' || a === 'sbpdone') app.ui.build = null;
   act(seat, { type: a });
@@ -1065,7 +1081,8 @@ function renderBanner(viewer) {
   // Hinweis
   let ht = '';
   if (mine.includes(s.current)) {
-    if (s.phase === 'setup') ht = s.setup.step === 'settlement' ? BI('settlement') + 'Wähle einen Stadtteil für deine Siedlung' : BI('road') + 'Lege eine Straße an deine neue Siedlung';
+    if (s.phase === 'setup' && app.ui.tent) ht = '✓ Platz vorgemerkt: unten bestätigen oder einen anderen Platz antippen';
+    else if (s.phase === 'setup') ht = s.setup.step === 'settlement' ? BI('settlement') + 'Wähle einen Stadtteil für deine Siedlung' : BI('road') + 'Lege eine Straße an deine neue Siedlung';
     else if (s.pending?.robber && !s.pending.discard) ht = CHEST + 'Tippe auf ein Feld, um die Schatzkiste zu versetzen';
     else if (s.freeRoads) ht = BI('road') + `Baue ${s.freeRoads} kostenlose Straße${s.freeRoads > 1 ? 'n' : ''}`;
     else if (app.ui.build) ht = BI(app.ui.build) + { road: 'Tippe auf einen leuchtenden Weg', settlement: 'Tippe auf einen leuchtenden Stadtteil', city: 'Tippe auf eine deiner Siedlungen', landmark: 'Tippe auf ein leuchtendes Wahrzeichen' }[app.ui.build];
@@ -1282,7 +1299,10 @@ function pendingDialogs(viewer) {
   if (s.phase === 'gameover' && kind !== 'win') {
     const w = s.players[s.winner];
     modal(`<h2>🏆 ${esc(w.name)} gewinnt!</h2>
-      <table class="rules" style="width:100%">${s.players.map((p) => { const hid = p.dev ? p.dev.filter((d) => d.type === 'sieg').length : (p.devSieg || 0); return `<tr><td><span class="swatch" style="display:inline-block;width:16px;height:16px;background:${colorHex(p.color)}"></span> ${esc(p.name)}${hid ? `<div class="vpnote"><i class="mini ek"></i><span class="vpicon"></span> davon ${hid} Siegpunkt${hid > 1 ? 'e' : ''} aus Entwicklungskarten</div>` : ''}</td><td>${p.dev ? E.vpTotal(s, p.i) : E.vpPublic(s, p.i) + hid} SP</td></tr>`; }).join('')}</table>
+      <table class="rules endtab" style="width:100%">${(() => { const hidOf = (p) => (p.dev ? p.dev.filter((d) => d.type === 'sieg').length : (p.devSieg || 0)); const pts = (p) => (p.dev ? E.vpTotal(s, p.i) : E.vpPublic(s, p.i) + hidOf(p));
+        const rows = s.players.map((p) => ({ p, v: pts(p), hid: hidOf(p) })).sort((a, b) => (b.p.i === s.winner) - (a.p.i === s.winner) || b.v - a.v);
+        let place = 0, last = null; return rows.map((r, k) => { if (k === 0 || r.v !== last) { place = k + 1; last = k === 0 ? null : r.v; } const p = r.p; const hid = r.hid;
+          return `<tr class="${p.i === s.winner ? 'winrow' : ''}"><td class="place">${place}.</td><td><span class="swatch" style="display:inline-block;width:16px;height:16px;background:${colorHex(p.color)}"></span> ${esc(p.name)}${hid ? `<div class="vpnote"><i class="mini ek"></i><span class="vpicon"></span> davon ${hid} Siegpunkt${hid > 1 ? 'e' : ''} aus Entwicklungskarten</div>` : ''}</td><td class="pts">${r.v} SP</td></tr>`; }).join(''); })()}</table>
       <div class="foot"><button class="btn" data-close>Brett ansehen</button><button class="btn primary" id="again">Neues Spiel</button></div>`, { kind: 'win' });
     $('#again').onclick = () => { closeModal(); if (app.mode === 'host') { app.state = null; LS.set('svh-host', { lobby: app.lobby, state: null }); syncAll(); } else leave(); };
   }
@@ -1394,7 +1414,7 @@ function hexDialog(hid) {
   const tl = towns.map((v) => { const b = s.buildings[v.id]; const nm = v.kind === 'settle' ? v.name : E.LANDMARKS[v.landmark]?.name; return `<li>${esc(nm)}${b ? ` – ${b.type === 'city' ? 'Stadt' : 'Siedlung'} von <b>${esc(s.players[b.owner].name)}</b>` : ''}</li>`; }).join('');
   const robTxt = rob ? '<p>' + CHEST + ' <b>Die Schatzkiste steht auf der Zahl.</b> Solange sie hier steht, bringt dieses Feld keinen Ertrag.</p>' : '';
   if (H.type === 'wueste') {
-    modal(`<h2><img class="hicon" src="${RES_IMG('wueste')}" alt="">Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Pirat ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
+    modal(`<h2><img class="hicon" src="${RES_IMG('wueste')}" alt="">Boberger Dünen</h2><p>Die Boberger Dünen sind das einzige Feld ohne Zahl. Sie bringen nie Rohstoffe.</p><p>Zu Spielbeginn steht hier die <b>Schatzkiste</b>. Wird eine 7 gewürfelt oder ein Pirat ausgespielt, wird sie auf die Zahl eines anderen Feldes gestellt. Solange sie die Zahl verdeckt, bringt das Feld keinen Ertrag, und wer sie versetzt, nimmt einer Person mit Gebäude an diesem Feld eine Rohstoffkarte weg.</p><p>Wer die Schatzkiste von einem Rohstofffeld <b>zurück auf die Dünen</b> stellt, bekommt 1 Rohstoff dieses Feldes aus dem Vorrat. Auf den Dünen selbst wird nicht geraubt.</p>${robTxt}${tl ? `<p>Angrenzend:</p><ul>${tl}</ul>` : ''}`, { kind: 'info' });
     return;
   }
   const p = PIPS(H.number);

@@ -22,7 +22,7 @@ const THREE = process.env.THREE_DIR; // lokales three-Paket, falls unpkg nicht e
   console.log('Spieler', JSON.stringify(await p.evaluate(() => window.__app.lobby.players)));
   await p.click('#start'); await p.waitForSelector('#game');
   console.log('Zufallsmodus', await p.evaluate(() => window.__app.state.randomNumbers), 'Chips:', await p.evaluate(() => document.querySelectorAll('#l-chips .chip').length));
-  const clickTarget = async () => { const sel = (await p.$('[data-tv]')) ? '[data-tv]' : '[data-te]'; const els = await p.$$(sel); if (!els.length) return false; const bb = await els[Math.floor(Math.random() * els.length)].boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
+  const clickTarget = async () => { const sel = (await p.$('[data-tv]')) ? '[data-tv]' : '[data-te]'; const els = await p.$$(sel); if (!els.length) return false; const bb = await els[Math.floor(Math.random() * els.length)].boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); { const ok = await p.$('[data-a="tentok"]'); if (ok) await ok.click(); } return true; };
   let shotRoll = false, shotSteal = false;
   for (let k = 0; k < 500; k++) {
     const st = await p.evaluate(() => { const s = window.__app.state; return { ph: s.phase, cur: s.current, pend: s.pending, tu: s.turn }; });
@@ -36,7 +36,7 @@ const THREE = process.env.THREE_DIR; // lokales three-Paket, falls unpkg nicht e
     await p.evaluate(() => document.querySelector(".news button")?.click());
     if (st.cur === 0) {
       if (st.ph === 'startroll') await p.click('[data-a="startroll"]');
-      else if (st.pend?.robber) { const els = await p.$$('[data-th]'); const bb = await els[3].boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+      else if (st.pend?.robber) { const els = await p.$$('[data-th]'); const bb = await els[3].boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); { const ok = await p.$('[data-a="tentok"]'); if (ok) await ok.click(); } }
       else if (st.ph === 'setup') await clickTarget();
       else if (st.ph === 'roll') { await p.click('[data-a="roll"]'); await p.waitForTimeout(400); if (!shotRoll) { await p.screenshot({ path: OUT + '/u3_roll.png' }); shotRoll = true; } }
       else if (st.ph === 'main' && !st.pend) {

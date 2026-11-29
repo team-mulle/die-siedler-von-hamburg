@@ -8,7 +8,7 @@ const OUT = process.argv[2] || '.';
   await p.goto('http://localhost:8080/');
   await p.evaluate(() => localStorage.setItem('svh-tut-done', 'true'));
   await p.click('#new'); await p.click('#start'); await p.waitForSelector('#game');
-  const clickTarget = async () => { const sel = (await p.$('[data-tv]')) ? '[data-tv]' : '[data-te]'; const els = await p.$$(sel); if (!els.length) return false; const bb = await els[Math.floor(Math.random() * els.length)].boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(60); return true; };
+  const clickTarget = async () => { const sel = (await p.$('[data-tv]')) ? '[data-tv]' : '[data-te]'; const els = await p.$$(sel); if (!els.length) return false; const bb = await els[Math.floor(Math.random() * els.length)].boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); { const ok = await p.$('[data-a="tentok"]'); if (ok) await ok.click(); } await p.waitForTimeout(60); return true; };
   for (let i = 0; i < 30; i++) {
     const ph = await p.evaluate(() => window.__app.state.phase);
     if (ph === 'startroll') await p.click('[data-a="startroll"]');
