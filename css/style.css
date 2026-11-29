@@ -436,3 +436,10 @@ body .flycard { z-index: 400; }
 .ipbox .btn { display: block; margin-left: auto; }
 .icard.tf .idot { right: 7%; top: 50%; }
 .idot { transform-origin: center; }
+.mc-row.mono .tcard { width: 58px; cursor: pointer; transition: transform .15s; }
+.mc-row.mono .tcard.sel { transform: translateY(-8px) scale(1.08); box-shadow: 0 0 0 4px var(--gold), 0 8px 16px rgba(0,0,0,.45); }
+.rolls { margin: 16px auto 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; max-width: 520px; }
+.rolls .muted { width: 100%; color: #d9c49b; font-size: 15px; }
+.rollchip { display: inline-flex; align-items: center; gap: 6px; background: #fff6df; color: #3b2414; font: 700 22px var(--head); border-radius: 10px; padding: 4px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.rollchip.seven { background: #e9c26a; }
+.rollchip .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #0006; }

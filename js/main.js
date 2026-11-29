@@ -21,7 +21,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.10';
+const VERSION = '1.0.11';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -349,6 +349,7 @@ function renderLobby() {
       <label class="chk"><input type="checkbox" id="opt-priv" ${L.opts.privacy ? 'checked' : ''}> Sichtschutz beim Weitergeben des Geräts</label>
       <label class="chk"><input type="checkbox" id="opt-dice" ${L.opts.realDice ? 'checked' : ''}> Mit echten Würfeln spielen (Augenzahl eintippen)</label>
       <label class="chk"><input type="checkbox" id="opt-rnd" ${L.opts.randomNumbers ? 'checked' : ''}> Zufallsmodus: Zahlen zufällig auf die Felder verteilen${L.players.length >= 5 ? ' <span class="muted">(ab 5 Personen empfohlen, das feste Brett bevorzugt die ersten Startplätze)</span>' : ''}</label>
+      <label class="chk"><input type="checkbox" id="opt-voice" ${LS.get('svh-voice', true) ? 'checked' : ''}> Gewürfelte Zahl laut ansagen (auf diesem Gerät)</label>
       <label class="chk"><input type="checkbox" id="opt-board" ${L.opts.boardOnly ? 'checked' : ''}> Dieses Gerät ist nur das Spielbrett (alle spielen auf eigenen Geräten, große Anzeige für Würfel und Ertrag)</label>
       <p class="muted">${L.players.length >= E.SBP_FROM ? 'Ab ' + E.SBP_FROM + ' Personen gibt es die Sonderbauphase: Nach jedem Zug dürfen alle anderen der Reihe nach bauen oder eine Entwicklung kaufen, aber nicht handeln.' : 'Ab ' + E.SBP_FROM + ' Personen kommt automatisch die Sonderbauphase dazu.'}</p>
       <div class="foot"><button class="btn" id="back">Zurück</button><button class="btn primary" id="start" ${L.players.length < 2 ? 'disabled' : ''}>Spiel starten</button></div>`
@@ -377,6 +378,7 @@ function renderLobby() {
   if ($('#opt-priv')) $('#opt-priv').onchange = (e) => { L.opts.privacy = e.target.checked; saveHost(); };
   if ($('#opt-dice')) $('#opt-dice').onchange = (e) => { L.opts.realDice = e.target.checked; saveHost(); };
   if ($('#opt-rnd')) $('#opt-rnd').onchange = (e) => { L.opts.randomNumbers = e.target.checked; saveHost(); };
+  if ($('#opt-voice')) $('#opt-voice').onchange = (e) => LS.set('svh-voice', e.target.checked);
   if ($('#opt-board')) $('#opt-board').onchange = (e) => {
     L.opts.boardOnly = e.target.checked;
     if (L.opts.boardOnly && L.players.some((p) => p.device === DEV)) toast('Spieler an diesem Gerät bitte entfernen und auf eigenen Geräten beitreten lassen.', true);
@@ -879,7 +881,7 @@ function showNews(viewer) {
   const name = (i) => esc(s.players[i]?.name || '?');
   const item = (e) => {
     const x = e.ev;
-    if (x.steal) return `<div class="nw">${x.res ? `<div class="nwc" data-fly="${x.res}" style="background-image:url(${CARD_RES(x.res)})"></div>` : `<div class="nwc steal">${CHEST}</div>`}<div><b>${name(x.p)}</b> hat dir ${x.res ? `<b>1 ${E.RES_NAME[x.res]}</b>` : 'eine Rohstoffkarte'} geraubt.</div></div>`;
+    if (x.steal) return `<div class="nw">${x.res ? `<div class="nwc" data-fly="${x.res}" data-thief="${x.p}" style="background-image:url(${CARD_RES(x.res)})"></div>` : `<div class="nwc steal">${CHEST}</div>`}<div><b>${name(x.p)}</b> hat dir ${x.res ? `<b>1 ${E.RES_NAME[x.res]}</b>` : 'eine Rohstoffkarte'} geraubt.</div></div>`;
     let t = `<b>${name(x.p)}</b> spielt <b>${E.DEV_NAME[x.dev]}</b>`;
     if (x.dev === 'ritter') t += ' und versetzt die Schatzkiste.';
     else if (x.dev === 'erfindung') t += ' und nimmt sich ' + resChips(x.res) + ' aus dem Vorrat.';
@@ -891,20 +893,23 @@ function showNews(viewer) {
   const w = document.querySelector('.news');
   const close = () => { w.remove(); };
   w.querySelector('button').onclick = close; w.onclick = (e) => { if (e.target === w) close(); };
-  // Geraubte Karte fliegt nach oben zum Vorratsstapel
+  // Geraubte Karte fliegt zu der Person, die sie geraubt hat
   w.querySelectorAll('[data-fly]').forEach((c, k) => setTimeout(() => {
     const from = rectOf(c); if (!from) return;
-    const pile = rectOf($('#pile-' + c.dataset.fly)); const top = { left: innerWidth / 2 - 20, top: -40, width: 40, height: 60 };
-    const to = pile && pile.top >= 0 && pile.bottom <= innerHeight && pile.left >= 0 && pile.right <= innerWidth ? pile : top;
+    // zu der Person, die geraubt hat (ihre Spielerkarte), sonst nach oben
+    const th = rectOf(document.querySelectorAll('#players .pcard')[+c.dataset.thief]); const top = { left: innerWidth / 2 - 20, top: -40, width: 40, height: 60 };
+    const to = th && th.top >= 0 && th.bottom <= innerHeight && th.left >= 0 && th.right <= innerWidth ? th : top;
     flyCard(CARD_RES(c.dataset.fly), from, to, 0); c.classList.add('gone');
   }, 700 + k * 300));
 }
 
 // Neue Karten groß zeigen und in die eigene Hand fliegen lassen:
 // gezogene Entwicklungskarten sofort, Rohstoffe, die man zwischen den eigenen Zügen bekommen hat, beim Übergeben des Geräts
+function handHidden() { const s = app.state; const mine = localSeats(); return !!(app.lobby.opts?.privacy && mine.length > 1 && !mine.includes(s.current)); }
 function showNewCards(viewer) {
   const s = app.state; if (viewer == null || $('#handover')) return;
   const P = s.players[viewer]; if (!P.res) return;
+  if (handHidden()) return; // verdeckte Hand: neue Karten erst zeigen, wenn die Person selbst schaut
   app.ui.seen = app.ui.seen || {}; const key = gameKey(s);
   const prev = app.ui.seen[viewer]; const cur = { key, res: { ...P.res }, dev: (P.dev || []).length };
   const switched = app.ui.lastShownViewer !== viewer; app.ui.lastShownViewer = viewer; app.ui.seen[viewer] = cur;
@@ -1124,6 +1129,7 @@ function notify() {
   const lastN = s.log.length ? s.log[s.log.length - 1].n : 0;
   if (app.ui.logGame !== gameKey(s) || app.ui.lastLogN == null || app.ui.lastLogN > lastN) { app.ui.lastLogN = lastN; app.ui.logGame = gameKey(s); }
   const fresh = s.log.filter((l) => l.n > app.ui.lastLogN); app.ui.lastLogN = lastN;
+  const lastRoll = fresh.map((l) => /würfelt (\d+)\./.exec(l.t)).filter(Boolean).pop(); if (lastRoll && s.phase !== 'startroll') sayRoll(+lastRoll[1]);
   for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug|spielt|Boberger Dünen und erhält|tauscht mit/.test(l.t)) toast(logHTML(l.t), false, true);
   const st = s.lastSteal;
   if (st && st.seq !== app.ui.lastSteal) {
@@ -1150,7 +1156,7 @@ function flyCard(img, from, to, delay, back) {
 function animateCards() {
   const s = app.state; const snap = { game: gameKey(s), bank: { ...s.bank }, deck: s.deck.length, p: s.players.map((p) => ({ res: p.res ? { ...p.res } : null, hc: p.res ? E.handSize(p) : p.handCount, dc: p.dev ? p.dev.length : p.devCount })) };
   const prev = app.ui.animSnap; app.ui.animSnap = snap;
-  if (!prev || prev.game !== snap.game || document.hidden) return;
+  if (!prev || prev.game !== snap.game || document.hidden || $('#handover')) return;
   const box = rectOf($('#board')); if (!box) return;
   const clampR = (r) => { if (!r) return { left: box.right - 60, top: box.top + 20, width: 40, height: 60 }; const cx = Math.min(Math.max(r.left + r.width / 2, box.left + 20), box.right - 20), cy = Math.min(Math.max(r.top + r.height / 2, box.top + 20), box.bottom - 20); return { left: cx - 20, top: cy - 30, width: 40, height: 60 }; };
   const target = (i, r) => (i === app.ui.viewer ? (r === 'dev' ? handDevSlot() : r ? rectOf($(`#hand .rcard[data-r="${r}"]`)) : null) || rectOf($('#hand .cards')) : null) || rectOf(document.querySelectorAll('#players .pcard')[i]);
@@ -1176,6 +1182,7 @@ function animateCards() {
 // Geraubte Karte wird umgedreht
 function stealFlip(st) {
   const s = app.state; const mine = localSeats();
+  if ($('#handover')) return; // nicht über dem Sichtschutz zeigen
   const known = st.res && (mine.includes(st.thief) || mine.includes(st.victim));
   document.querySelector('.flipwrap')?.remove();
   const who = `${esc(s.players[st.thief].name)} raubt ${esc(s.players[st.victim].name)}`;
@@ -1184,6 +1191,25 @@ function stealFlip(st) {
   requestAnimationFrame(() => setTimeout(() => w.classList.add('go'), 60));
   w.onclick = () => w.remove();
   setTimeout(() => w.classList.add('out'), 2300); setTimeout(() => w.remove(), 2800);
+}
+
+// Welche Zahlen seit dem letzten eigenen Wurf gefallen sind (für das gemeinsame Gerät)
+function rollsSince(viewer) {
+  const s = app.state; const out = [];
+  for (let k = s.log.length - 1; k >= 0; k--) {
+    const e = s.log[k]; const m = /würfelt (\d+)\./.exec(e.t); if (!m) continue;
+    if (e.p === viewer) break; out.unshift({ n: +m[1], p: e.p });
+  }
+  if (!out.length) return '';
+  return `<div class="rolls"><div class="muted">Seit deinem letzten Wurf gewürfelt:</div>${out.slice(-10).map((r) => `<span class="rollchip ${r.n === 7 ? 'seven' : ''}" title="${esc(s.players[r.p]?.name || '')}"><span class="dot" style="background:${colorHex(s.players[r.p]?.color)}"></span>${r.n}</span>`).join('')}</div>`;
+}
+// Würfelzahl ansagen (Sprachausgabe des Geräts)
+function sayRoll(n) {
+  try {
+    if (!LS.get('svh-voice', true) || !('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(n === 7 ? 'Sieben! Die Schatzkiste wandert.' : String(n)); u.lang = 'de-DE'; u.rate = 1;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (_) {}
 }
 
 // Gerät weitergeben (mehrere Personen an einem Gerät)
@@ -1196,7 +1222,8 @@ function handover(viewer) {
   if (ov) ov.remove();
   const P = s.players[viewer];
   const why = s.pending?.discard?.[viewer] ? 'muss Karten abgeben' : s.phase === 'sbp' ? 'darf in der Sonderbauphase bauen' : 'ist am Zug';
-  document.body.insertAdjacentHTML('beforeend', `<div class="handover" id="handover" data-seat="${viewer}"><div><div class="dot" style="background:${colorHex(P.color)}"></div><h1>${esc(P.name)}</h1><p style="font-size:20px">${why}. Bitte das Gerät weitergeben.</p><button class="btn primary" style="font-size:22px;padding:14px 30px">Karten zeigen</button></div></div>`);
+  const rolls = rollsSince(viewer);
+  document.body.insertAdjacentHTML('beforeend', `<div class="handover" id="handover" data-seat="${viewer}"><div><div class="dot" style="background:${colorHex(P.color)}"></div><h1>${esc(P.name)}</h1><p style="font-size:20px">${why}. Bitte das Gerät weitergeben.</p>${rolls}<button class="btn primary" style="font-size:22px;padding:14px 30px">Karten zeigen</button></div></div>`);
   $('#handover button').onclick = () => { app.ui.revealed = viewer; $('#handover').remove(); renderGame(); };
 }
 
@@ -1317,9 +1344,9 @@ function devDialog(seat, type, neu) {
   let val = null, mono = null;
   if (type === 'erfindung') { val = stepperPicker($('#dx', m), Object.fromEntries(E.RES.map((r) => [r, 2])), (v) => ($('#play').disabled = sumR(v) !== 2), {}, () => 'Du darfst dir insgesamt zwei Karten nehmen.'); }
   if (type === 'monopol') {
-    $('#dx', m).innerHTML = `<div class="picker">${E.RES.map((r) => `<button class="rcard" data-r="${r}" style="background-image:url(${RES_IMG(r)});width:100%;height:64px"><span class="lbl">${E.RES_NAME[r]}</span></button>`).join('')}</div>`;
+    $('#dx', m).innerHTML = `<p class="muted" style="margin:10px 0 0">Welchen Rohstoff willst du haben?</p><div class="mc-row mono">${E.RES.map((r) => `<button class="tcard" data-r="${r}" title="${E.RES_NAME[r]}" style="background-image:url(${CARD_RES(r)})"></button>`).join('')}</div>`;
     $('#play').disabled = true;
-    m.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { mono = b.dataset.r; m.querySelectorAll('[data-r]').forEach((x) => (x.style.outline = x === b ? '4px solid #c8963e' : '')); $('#play').disabled = false; }));
+    m.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { mono = b.dataset.r; m.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('sel', x === b)); $('#play').disabled = false; }));
   }
   $('#play').onclick = () => { closeModal(); act(seat, { type: 'playdev', card: type, res: type === 'erfindung' ? { ...val } : mono }); };
 }
@@ -1412,7 +1439,7 @@ async function view3d(el, name) {
 // Wissenswertes zu den Kartenmotiven: der kleine Info-Punkt auf jeder Karte
 const CARD_INFO = {
   ritter: { t: 'Klaus Störtebeker', x: 'Um 1400 war Klaus Störtebeker der bekannteste Seeräuber in Nord- und Ostsee. Er gehörte zu den Vitalienbrüdern, die sich auch „Likedeeler“ nannten, „Gleichteiler“, weil sie ihre Beute gerecht teilten. Sie überfielen vor allem Handelsschiffe der Hanse. Mit Koggen wie auf dem Bild, den typischen Hanse-Schiffen, segelten sie über die Meere. 1401 stellte eine Hamburger Flotte Störtebeker vor Helgoland. Er wurde auf dem Grasbrook in Hamburg hingerichtet. Heute erinnert ein Denkmal in der HafenCity an ihn.' },
-  monopol: { t: 'Die Hamburger Pfeffersäcke', x: '„Pfeffersäcke“ ist ein alter Spitzname für die reichen Hamburger Kaufleute. Gewürze wie Pfeffer waren lange sehr kostbar, und wer mit ihnen handelte, konnte ein Vermögen machen. In der Speicherstadt lagerten Kaffee, Tee, Gewürze und Teppiche. Sie wurde ab 1883 gebaut und ist der größte zusammenhängende Lagerhauskomplex der Welt. Seit 2015 ist sie zusammen mit dem Kontorhausviertel UNESCO-Welterbe. Wer wie auf der Karte einen Rohstoff ganz für sich hat, besitzt ein Monopol und kann den Preis bestimmen.' },
+  monopol: { t: 'Die Hamburger Pfeffersäcke', x: '„Pfeffersäcke“ ist ein alter Spitzname für die reichen Hamburger Kaufleute. Gewürze wie Pfeffer waren lange sehr kostbar, und wer mit ihnen handelte, konnte ein Vermögen machen. In der Speicherstadt lagerten Kaffee, Tee, Gewürze und Teppiche. Sie wurde ab 1883 gebaut und ist der größte auf Eichenpfählen gegründete Lagerhauskomplex der Welt. Seit 2015 ist sie zusammen mit dem Kontorhausviertel UNESCO-Welterbe. Wer wie auf der Karte einen Rohstoff ganz für sich hat, besitzt ein Monopol und kann den Preis bestimmen.' },
   erfindung: { t: 'Heinrich Hertz', x: 'Heinrich Hertz wurde 1857 in Hamburg geboren. Als Physiker in Karlsruhe wies er 1886 bis 1888 als Erster nach, dass es elektromagnetische Wellen gibt. Damit legte er den Grundstein für Radio, Fernsehen, Handy und WLAN. Nach ihm ist die Einheit Hertz (Hz) benannt, die angibt, wie oft etwas pro Sekunde schwingt. In Hamburg trägt der Fernsehturm seinen Namen: Der Heinrich-Hertz-Turm ist 279 Meter hoch und wurde 1968 fertig.' },
   strassenbau: { t: 'Die Köhlbrandbrücke', x: 'Die Köhlbrandbrücke überspannt den Köhlbrand, einen Arm der Elbe mitten im Hamburger Hafen. Sie wurde 1974 eröffnet und ist mit ihren Rampen rund 3,6 Kilometer lang. Damit ist sie eine der längsten Brücken Deutschlands. Ihre Fahrbahn hängt an schräg gespannten Stahlseilen, die an zwei hohen Pylonen befestigt sind. Unter ihr fahren große Containerschiffe hindurch, und sie verbindet die Hafengebiete auf beiden Seiten. So wie die Brücke Straßen über das Wasser führt, baust du mit dieser Karte zwei Straßen auf einmal.' },
   sieg1: { t: 'Der Michel', x: 'Die Hauptkirche St. Michaelis, kurz „Michel“, ist das bekannteste Wahrzeichen Hamburgs. Ihr Turm ist 132 Meter hoch, und die Turmuhr ist die größte Kirchturmuhr Deutschlands: Jedes Zifferblatt hat 8 Meter Durchmesser. Nach einem großen Brand 1906 wurde die Kirche wieder aufgebaut. Für viele Seeleute war der Michel früher das erste Zeichen dafür, dass sie wieder zu Hause sind. Jeden Tag bläst ein Türmer vom Turm einen Choral in alle vier Himmelsrichtungen.' },
@@ -1507,6 +1534,7 @@ function menuDialog() {
     <button class="btn" id="m-log">📖 Spielverlauf</button>
     <button class="btn" id="m-dev">📱 Geräte &amp; Einladung</button>
     <button class="btn" id="m-cards">🃏 Karten ansehen</button>
+    <button class="btn" id="m-voice">${LS.get('svh-voice', true) ? '🔊 Würfelansage ausschalten' : '🔈 Würfelansage einschalten'}</button>
     <button class="btn" id="m-fb">💬 Feedback geben</button>
     <button class="btn" id="m-leave">🚪 Zum Startbildschirm${isHost ? ' (Spiel bleibt gespeichert)' : ''}</button>
   </div><div class="version">Version ${VERSION}</div>`, { kind: 'menu' });
@@ -1515,6 +1543,7 @@ function menuDialog() {
   $('#m-log', m).onclick = () => modal(`<h2>Spielverlauf</h2><div class="rules">${app.state.log.slice().reverse().map((l) => `<div style="border-bottom:1px dotted #d8bf8c;padding:3px 0">${logHTML(l.t)}</div>`).join('')}</div>`, { wide: true });
   $('#m-dev', m).onclick = devicesDialog;
   $('#m-fb', m).onclick = feedbackDialog;
+  $('#m-voice', m).onclick = () => { const on = !LS.get('svh-voice', true); LS.set('svh-voice', on); closeModal(); toast(on ? 'Die gewürfelte Zahl wird angesagt.' : 'Würfelansage ist aus.'); if (on) sayRoll(8); };
   $('#m-cards', m).onclick = cardsDialog;
   $('#m-leave', m).onclick = () => leave();
 }
