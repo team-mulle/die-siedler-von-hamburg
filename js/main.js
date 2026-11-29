@@ -24,7 +24,7 @@ const CARD_DEV = (t, k = 0) => `assets/karten/dev_${t === 'sieg' ? 'sieg' + (1 +
 const TAFEL = { longest: 'assets/karten/tafel_handelsstrasse.webp', army: 'assets/karten/tafel_piratenmacht.webp' };
 const colorHex = (id) => (E.COLORS.find((c) => c.id === id) || E.COLORS[0]).hex;
 const gameKey = (s) => s.gameId || (s.log[0]?.t + s.players.length);
-const VERSION = '1.0.17';
+const VERSION = '1.0.18';
 const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
 // Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
 const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
@@ -822,7 +822,7 @@ function statusText() {
 const RES_WORDS = new RegExp('(\\d+) (Holz|Lehm|Wolle|Getreide|Stahl)\\b', 'g');
 function logHTML(t) {
   const N2R = { Holz: 'holz', Lehm: 'lehm', Wolle: 'wolle', Getreide: 'getreide', Stahl: 'stahl' };
-  return esc(t).replace(RES_WORDS, (m, n, w) => { n = +n; const r = N2R[w]; return n <= 4 ? `<span class="lchips" title="${n} ${w}">${resChips({ [r]: n })}</span>` : `<span class="lchips" title="${n} ${w}">${n}×${resChips({ [r]: 1 })}</span>`; });
+  return esc(t).replace(/\b(Entwicklungskarten?)\b/g, (w) => `<span class="lchips">${DEV_CHIP()}</span>${w}`).replace(RES_WORDS, (m, n, w) => { n = +n; const r = N2R[w]; return n <= 4 ? `<span class="lchips" title="${n} ${w}">${resChips({ [r]: n })}</span>` : `<span class="lchips" title="${n} ${w}">${n}×${resChips({ [r]: 1 })}</span>`; });
 }
 // Kosten und Belohnungen als kleine Kartenbilder
 function resChips(cost) {
@@ -1565,8 +1565,24 @@ function rulesWithCards(html) {
     return `<td><span class="rulecards">${resChips(cost)}</span></td>`;
   }).replace(new RegExp(`(<p>[^]*?</p>)`, 'g'), (para) => para.replace(new RegExp(`\\b(${words})\\b(?![^<]*>)`, 'g'), (w) => `<span class="lchips">${resChips({ [NAME2R[w]]: 1 })}</span>${w}`));
 }
+// Einheitliche Symbolik in den Regeln: Entwicklungskarten als Kartenrückseite, Gebäude mit ihrem Bau-Symbol,
+// die einzelnen Entwicklungskarten mit ihrem Bild – genauso wie im Spiel.
+const DEV_CHIP = (n = 1) => Array.from({ length: n }, () => `<span class="ccard" title="Entwicklungskarte" style="background-image:url(assets/karten/rueckseite_entwicklung.png)"></span>`).join('');
+const ROAD_CHIP = '<span class="ricon" title="Kostenlose Straße" style="background-image:url(assets/icons/b_road.png)"></span>';
+function rulesWithSymbols(html) {
+  const BUILD = { 'Straße': 'road', 'Siedlung': 'settlement', 'Stadt': 'city', 'Wahrzeichen': 'landmark', 'Gebautes Wahrzeichen': 'landmark' };
+  const DEVB = { 'Pirat': 'ritter', 'Straßenbau': 'strassenbau', 'Erfindung': 'erfindung', 'Monopol': 'monopol', 'Siegpunkt': 'sieg' };
+  return html
+    .replace(/<tr><td>Entwicklungskarte<\/td>/g, `<tr><td>${BI('dev')}Entwicklungskarte</td>`)
+    .replace(/<td>(?:(\d+) )?Entwicklungskarten?<\/td>/g, (m, n) => `<td><span class="rulecards">${DEV_CHIP(+n || 1)}</span></td>`)
+    .replace(/<td>(?:(\d+) )?[Kk]ostenlose Straßen?<\/td>/g, (m, n) => `<td><span class="rulecards">${ROAD_CHIP.repeat(+n || 1)}</span></td>`)
+    .replace(/<tr><td>(Straße|Siedlung|Stadt|Wahrzeichen|Gebautes Wahrzeichen)<\/td>/g, (m, w) => `<tr><td>${BI(BUILD[w])}${w}</td>`)
+    .replace(/<tr><td>(Längste Handelsstraße|Größte Piratenmacht)<\/td>/g, (m, w) => `<tr><td><img class="hicon card" src="${TAFEL[w[0] === 'L' ? 'longest' : 'army']}" alt="">${w}</td>`)
+    .replace(/<b>(Pirat|Straßenbau|Erfindung|Monopol|Siegpunkt):<\/b>/g, (m, w) => `${DEV_ICON[DEVB[w]]}<b>${w}:</b>`)
+    .replace(/(<p>[^]*?<\/p>)/g, (para) => para.replace(/\b(Entwicklungskarten?)\b(?![^<]*>)/g, (w) => `<span class="lchips">${DEV_CHIP()}</span>${w}`));
+}
 function rulesWithVP(html) { return html.replace(/(\d+|einen|eine|ein) Siegpunkte?n?(?! [a-z]*karte)(?![^<]*<\/t[hd]>)(?=[ .,:;)<])/g, (m) => `<span class="spword"><img class="spimg" src="assets/sp.png" alt="">${m}</span>`); }
-function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithVP(rulesWithCards(RULES_HTML))}</div>`, { wide: true, kind: 'rules' }); }
+function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithVP(rulesWithCards(rulesWithSymbols(RULES_HTML)))}</div>`, { wide: true, kind: 'rules' }); }
 
 function menuDialog() {
   const isHost = app.mode === 'host';
@@ -1685,7 +1701,7 @@ function renderTutorial() {
   document.querySelector('.tut')?.remove();
   const k = app.ui.tutorial; if (k < 0 || k >= TUTORIAL.length) { app.ui.tutorial = -1; LS.set('svh-tut-done', true); return; }
   const T = TUTORIAL[k];
-  document.body.insertAdjacentHTML('beforeend', `<div class="tut"><h3>${esc(T.t)}</h3><p>${esc(T.x)}</p><div class="row"><span class="steps">${k + 1} / ${TUTORIAL.length}</span><span>
+  document.body.insertAdjacentHTML('beforeend', `<div class="tut"><h3>${esc(T.t)}</h3><p>${logHTML(T.x)}</p><div class="row"><span class="steps">${k + 1} / ${TUTORIAL.length}</span><span>
     <button class="btn small ghost" id="t-skip">Überspringen</button>${k > 0 ? '<button class="btn small" id="t-back">Zurück</button>' : ''}<button class="btn small primary" id="t-next">${k === TUTORIAL.length - 1 ? 'Los geht’s!' : 'Weiter'}</button></span></div></div>`);
   $('#t-skip').onclick = () => { app.ui.tutorial = -1; renderTutorial(); };
   $('#t-next').onclick = () => { app.ui.tutorial++; renderTutorial(); };

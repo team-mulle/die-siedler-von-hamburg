@@ -472,3 +472,9 @@ body { position: fixed; inset: 0; height: auto; }
   html, body { height: 100vh; }
   body { bottom: auto; }
 }
+/* 1.0.18: einheitliche Symbole in den Regeln */
+.rules td .bi { width: 22px; height: 22px; vertical-align: -5px; margin-right: 6px; }
+.rulecards .ricon { width: 40px; height: 40px; }
+.rules .hicon { display: inline-block; vertical-align: -6px; margin-right: 6px; width: 30px; height: 24px; object-fit: contain; }
+.rules .hicon.card { width: 17px; height: 25px; border-radius: 3px; object-fit: cover; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.rules .chest { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
