@@ -597,3 +597,31 @@ body:has(.handover) .flycard, body:has(#handover) .flycard { display: none; }
   #hand > :not(.who):not(.cards):not(.devcards):not(.actions) { grid-column: 1 / -1; }
 }
 @media (orientation: landscape) and (max-height: 520px) { .pcard .stats { gap: 2px 4px; } #hand > .cards { padding-top: 6px; padding-right: 6px; } }
+/* 1.0.24: Würfe im Sichtschutz als Würfel in der Farbe der Person, die gewürfelt hat */
+.ho-card .rollchip { --pc: #fffaf0; width: 46px; height: 46px; min-width: 0; padding: 0; border-radius: 10px; justify-content: center; background: radial-gradient(circle at 30% 25%, #ffffff55, transparent 60%), var(--pc); color: #fff; border: 2px solid #3b241466; box-shadow: inset 0 -3px 0 #0003, 0 2px 4px rgba(0,0,0,.3); font-size: 22px; text-shadow: 0 1px 2px #0008; position: relative; }
+.ho-card .rollchip.light { color: #3b2414; text-shadow: none; }
+.ho-card .rollchip .dot { display: none; }
+.ho-card .rollchip.seven { background: radial-gradient(circle at 30% 25%, #ffffff55, transparent 60%), var(--pc); outline: 3px solid #c8963e; outline-offset: 1px; }
+.ho-card .rollchip::before, .ho-card .rollchip::after { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .55; }
+.ho-card .rollchip::before { left: 6px; top: 6px; } .ho-card .rollchip::after { right: 6px; bottom: 6px; }
+/* 1.0.24: Querformat am Handy platzsparend – schmalere Seitenspalten, flachere Kopfzeile, kleinere Zoomknöpfe, mehr Spielfeld */
+@media (orientation: landscape) and (max-height: 520px) {
+  #game, #game.costs-closed { grid-template-columns: calc(128px + var(--safe-l)) 1fr calc(206px + var(--safe-r)); grid-template-rows: calc(34px + var(--safe-t)) 1fr auto; }
+  #topbar { gap: 6px; } #topbar .btn { min-height: 28px; padding: 2px 8px; } #status { font-size: 15px; }
+  .pcard, .pcard.compact { padding: 2px 5px; border-radius: 9px; }
+  .pcard .nm, .pcard.compact .nm { font-size: 12px; gap: 4px; }
+  .pcard .nm .vp { font-size: 14px; } .pcard .nm .dot { width: 11px; height: 11px; }
+  .pcard .stats { font-size: 10px; gap: 1px 4px; }
+  .pcard .stats .stroad { width: 13px; height: 13px; } .pcard .stats .chest { width: 12px; height: 11px; }
+  .pcard .stats .mini { transform: scale(.85); }
+  #hand { grid-template-columns: 38px 1fr; column-gap: 8px; padding: 4px calc(4px + var(--safe-r)) calc(4px + var(--safe-b)) 4px; }
+  #hand .who b { font-size: 14px; } #hand .who small { font-size: 11px; }
+  #hand > .cards .rcard { width: 34px; height: 48px; } #hand > .cards { gap: 4px; padding-top: 6px; padding-right: 0; }
+  #hand > .actions { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+  #hand > .actions .btn { flex: none; width: 100%; min-height: 30px; padding: 2px 6px; font-size: 12.5px; justify-content: flex-start; gap: 6px; }
+  #hand > .actions .btn .bi { width: 20px; height: 20px; }
+  #hand > .actions .btn.primary { justify-content: center; }
+  .zoom-ctl { right: 6px; bottom: 6px; gap: 4px; } .zoom-ctl .btn { width: 34px; min-height: 34px; height: 34px; font-size: 17px; }
+  .yield { font-size: 12px; padding: 3px 6px; top: 4px; right: 4px; max-width: 55%; }
+  #costs { padding: 2px calc(6px + var(--safe-r)) 2px 6px; }
+}

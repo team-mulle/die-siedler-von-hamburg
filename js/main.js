@@ -44,7 +44,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.23';
+export const VERSION = '1.0.24';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -166,6 +166,8 @@ function addPlayer(name, color, device) {
 
 // Rückgängig: der Gastgeber merkt sich den Stand vor der letzten Bau- oder Tauschaktion
 const UNDO_LABEL = { place: 'Bauen', bank: 'Tausch mit dem Vorrat' };
+// Erfindung lässt sich auch zurücknehmen (falls die falschen Rohstoffe gewählt wurden); die Karte kommt zurück auf die Hand
+const undoLabel = (a) => (a.type === 'playdev' ? (a.card === 'erfindung' ? 'Erfindung' : null) : UNDO_LABEL[a.type]);
 function runAction(seat, a) {
   try {
     const before = app.state;
@@ -177,8 +179,8 @@ function runAction(seat, a) {
     const next = E.apply(st, seat, a);
     if (st !== before) next.realDice = before.realDice;
     const human = app.lobby.players[seat]?.device !== 'bot';
-    const ok = human && UNDO_LABEL[a.type] && seat === before.current && next.phase !== 'gameover' && next.deck.length === before.deck.length && !next.pending;
-    app.undo = ok ? { state: before, seat, label: UNDO_LABEL[a.type], seq: next.seq + ':' + next.log.length } : null;
+    const ok = human && undoLabel(a) && seat === before.current && next.phase !== 'gameover' && next.deck.length === before.deck.length && !next.pending;
+    app.undo = ok ? { state: before, seat, label: undoLabel(a), seq: next.seq + ':' + next.log.length } : null;
     app.state = next; syncAll(); return null;
   }
   catch (e) { return e.message; }
@@ -1226,8 +1228,8 @@ function animateCards() {
 function stealFlip(st) {
   const s = app.state; const mine = localSeats();
   if ($('#handover')) return; // nicht über dem Sichtschutz zeigen
-  // Am gemeinsamen Gerät sieht der ganze Tisch zu, deshalb dort verdeckt (Räuber und Opfer sehen die Karte in ihrer Hand)
-  const known = st.res && mine.length <= 1 && (mine.includes(st.thief) || mine.includes(st.victim));
+  // Eigenes Gerät: Räuber und Opfer sehen die Karte. Gemeinsames Gerät: nur wenn gerade der Räuber das Gerät hat (seine Hand ist aufgedeckt)
+  const known = st.res && (mine.length <= 1 ? (mine.includes(st.thief) || mine.includes(st.victim)) : mine.includes(st.thief) && (!app.lobby.opts?.privacy || app.ui.revealed === st.thief));
   document.querySelector('.flipwrap')?.remove();
   const who = `${esc(s.players[st.thief].name)} raubt ${esc(s.players[st.victim].name)}`;
   document.body.insertAdjacentHTML('beforeend', `<div class="flipwrap"><div class="flip ${known ? '' : 'hidden'}"><div class="fb" style="--c:${colorHex(s.players[st.victim].color)}"></div><div class="ff" style="background-image:url(${known ? CARD_RES(st.res) : ''})"></div></div><div class="fliptxt">${who}${known ? ' 1 ' + E.RES_NAME[st.res] : ' eine Karte'}</div></div>`);
@@ -1241,6 +1243,8 @@ function stealFlip(st) {
 }
 
 // Welche Zahlen seit dem letzten eigenen Wurf gefallen sind (für das gemeinsame Gerät)
+// Helle Spielerfarben (z. B. Weiß) brauchen dunkle Schrift
+function isLight(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return false; const v = parseInt(m[1], 16); return (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) > 170; }
 function rollsSince(viewer) {
   const s = app.state; const out = [];
   for (let k = s.log.length - 1; k >= 0; k--) {
@@ -1248,7 +1252,7 @@ function rollsSince(viewer) {
     if (e.p === viewer) break; out.unshift({ n: +m[1], p: e.p });
   }
   if (!out.length) return '';
-  return `<div class="rolls"><div class="muted">Seit deinem letzten Wurf gewürfelt</div>${out.slice(-10).map((r) => `<span class="rollchip ${r.n === 7 ? 'seven' : ''}" title="${esc(s.players[r.p]?.name || '')}"><span class="dot" style="background:${colorHex(s.players[r.p]?.color)}"></span>${r.n}</span>`).join('')}</div>`;
+  return `<div class="rolls"><div class="muted">Seit deinem letzten Wurf gewürfelt</div>${out.slice(-10).map((r) => { const c = colorHex(s.players[r.p]?.color); return `<span class="rollchip ${r.n === 7 ? 'seven' : ''} ${isLight(c) ? 'light' : ''}" style="--pc:${c}" title="${esc(s.players[r.p]?.name || '')}"><span class="dot" style="background:${c}"></span>${r.n}</span>`; }).join('')}</div>`;
 }
 // Würfelzahl ansagen (Sprachausgabe des Geräts)
 function sayRoll(n) {

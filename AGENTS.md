@@ -45,6 +45,8 @@ Mehrgeräte-Ablauf (seit 1.0.22): Ist eine Person, auf die das Spiel wartet, üb
 
 Layout: Hochformat, Tablet und ein eigenes Querformat fürs Handy (`@media (orientation: landscape) and (max-height: 520px)` in `css/style.css`); dort stehen die Handkarten als Spalte, die Knöpfe daneben (`#hand` als Grid). Der Sichtschutz beim Weitergeben ist `handover()` in main.js (Pergament-Karte `.ho-card`).
 
+Rückgängig: `undoLabel()` in main.js legt fest, welche Aktionen zurückgenommen werden können (Bauen, Tausch mit dem Vorrat, Erfindung). Geraubte Karte: am gemeinsamen Gerät nur sichtbar, wenn die Hand des Räubers gerade aufgedeckt ist (`stealFlip`).
+
 Infotexte (`places.js`, `texte.js`) enthalten nur Fakten, die mit einer Quelle geprüft sind; Unsicheres weglassen (Wunsch des Besitzers).
 
 ## Testhilfen
