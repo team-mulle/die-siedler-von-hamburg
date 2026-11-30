@@ -194,7 +194,7 @@ Zum Testen, ohne ein halbes Spiel zu spielen.
 
 Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht nur am Gerät des Gastgebers.
 
-**Ältere Version ausprobieren (seit 1.0.25):** Im Entwicklermodus steht im Versionsverlauf (das „i“ neben der Versionsnummer) bei den letzten 5 älteren Versionen der Knopf **„Diese Version ausprobieren“**. Die alte Version öffnet sich unter `…/v/<Version>/`, oben steht „Testversion … · zur aktuellen Version“. Sie hat ihren **eigenen Speicher**: Dein echtes Spiel, deine Einstellungen und der Offline-Speicher der aktuellen Version bleiben unberührt. Einen Spielstand kannst du über „Spielstand kopieren“ / „Spielstand laden“ mitnehmen. Die alten Versionen legt die automatische Veröffentlichung selbst ab (`tools/alte_versionen.py`), du musst dafür nichts tun.
+**Ältere Version ausprobieren (seit 1.0.25):** Im Entwicklermodus steht im Versionsverlauf (das „i“ neben der Versionsnummer) bei allen älteren Versionen (ab 1.0.0) der Knopf **„Diese Version ausprobieren“**. Die alte Version öffnet sich unter `…/v/<Version>/`, oben steht „Testversion … · zur aktuellen Version“. Sie hat ihren **eigenen Speicher**: Dein echtes Spiel, deine Einstellungen und der Offline-Speicher der aktuellen Version bleiben unberührt. Einen Spielstand kannst du über „Spielstand kopieren“ / „Spielstand laden“ mitnehmen. Die alten Versionen legt die automatische Veröffentlichung selbst ab (`tools/alte_versionen.py`), du musst dafür nichts tun. Platz sparen: Große Dateien (Bilder, Skripte) liegen nur einmal auf der Seite und werden von allen Versionen gemeinsam genutzt (Ordner `_dateien/`). Alle Versionen zusammen brauchen so etwa 110 MB von 1 GB, die GitHub Pages erlaubt. Wird es einmal knapp: im Workflow hinter `alte_versionen.py _site` eine Zahl schreiben (z. B. `10`), dann werden nur so viele alte Versionen abgelegt. Die frühen Stände 1.0.0 bis 1.0.6 hatten noch keine Nummer im Commit; sie werden über die Uhrzeit im Versionsverlauf zugeordnet.
 
 ---
 
@@ -218,7 +218,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | --- | --- |
 | `neue_version.py` | Neue Version erstellen (Abschnitt 4) |
 | `mksw.py` | Offline-Speicher `sw.js` neu erzeugen |
-| `alte_versionen.py` | Legt beim Veröffentlichen die letzten 5 älteren Versionen nach `v/<Version>/` (eigener Speicher, Hinweisleiste). Läuft automatisch |
+| `alte_versionen.py` | Legt beim Veröffentlichen alle älteren Versionen nach `v/<Version>/` (eigener Speicher, Hinweisleiste, große Dateien gemeinsam in `_dateien/`). Läuft automatisch |
 | `pruefen.mjs` | Prüfung ohne Browser (Abschnitt 5) |
 | `rauchtest.cjs` | Prüfung im Browser (Abschnitt 5) |
 | `botsim.mjs`, `simulate.mjs`, `zahlensim.mjs` | Viele Spiele simulieren, Zahlenverteilung auswerten (`node tools/zahlensim.mjs`) |

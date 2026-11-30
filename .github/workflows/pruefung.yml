@@ -57,11 +57,11 @@ jobs:
           fetch-depth: 0 # ganze Geschichte, damit die älteren Versionen gefunden werden
       - name: Offline-Speicher (sw.js) zur aktuellen Version erzeugen
         run: python3 tools/mksw.py
-      - name: Seite zusammenstellen, dazu die letzten 5 älteren Versionen in v/<Version>/ (nur für den Entwicklermodus)
+      - name: Seite zusammenstellen, dazu alle älteren Versionen in v/<Version>/ (nur für den Entwicklermodus)
         run: |
           mkdir _site
           tar --exclude=./.git --exclude=./_site -cf - . | tar -xf - -C _site
-          python3 tools/alte_versionen.py _site 5
+          python3 tools/alte_versionen.py _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
