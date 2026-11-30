@@ -625,3 +625,4 @@ body:has(.handover) .flycard, body:has(#handover) .flycard { display: none; }
   .yield { font-size: 12px; padding: 3px 6px; top: 4px; right: 4px; max-width: 55%; }
   #costs { padding: 2px calc(6px + var(--safe-r)) 2px 6px; }
 }
+.changelog .try .btn { margin-top: 4px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }

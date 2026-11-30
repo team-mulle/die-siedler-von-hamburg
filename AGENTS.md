@@ -27,6 +27,7 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 | `js/changelog.js` | Versionsverlauf, neueste Version zuerst |
 | `js/board.js` | Generiert aus der Photoshop-Datei – nie von Hand ändern |
 | `sw.js` | Service Worker, generiert mit `python3 tools/mksw.py` – nie von Hand ändern |
+| `tools/alte_versionen.py` | Beim Deploy (Workflow, `fetch-depth: 0`): letzte 5 Versionen aus der Git-Geschichte nach `_site/v/<Version>/` + `v/versionen.json`; Commit-Titel müssen mit „Version X.Y.Z“ beginnen. Testversionen bekommen localStorage-Vorsilbe `svh-test-<V>:` und Cache `test-siedler-hh-<V>`. Knopf nur im Entwicklermodus (`changelogDialog`) |
 
 ## Regeln für Änderungen
 

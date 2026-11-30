@@ -44,7 +44,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.24';
+export const VERSION = '1.0.25';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -1498,7 +1498,11 @@ function tafelDialog(k) { modal(`<div style="text-align:center">${cardWithInfo(T
 // ---------- Versionsverlauf ----------
 function changelogDialog() {
   const fmt = (d) => { const [day, t] = d.split(' '); const [y, mo, da] = day.split('-'); return `${+da}.${+mo}.${y}, ${t} Uhr`; };
-  modal(`<h2>Versionsverlauf</h2><p class="muted">Du nutzt Version ${VERSION}. Zeiten in deutscher Zeit.</p><div class="changelog">${CHANGELOG.map((c) => `<div class="cl ${c.v === VERSION ? 'cur' : ''}"><div class="clh"><b>Version ${c.v}</b><span>${fmt(c.d)}</span></div><ul>${c.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div><p class="muted">Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.</p>`, { kind: 'changelog' });
+  modal(`<h2>Versionsverlauf</h2><p class="muted">Du nutzt Version ${VERSION}. Zeiten in deutscher Zeit.</p><div class="changelog">${CHANGELOG.map((c) => `<div class="cl ${c.v === VERSION ? 'cur' : ''}"><div class="clh"><b>Version ${c.v}</b><span>${fmt(c.d)}</span></div><ul>${c.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul><div class="try" data-v="${c.v}"></div></div>`).join('')}</div><p class="muted">Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.</p>`, { kind: 'changelog' });
+  // Nur im Entwicklermodus: ältere Versionen ausprobieren (beim Veröffentlichen in v/<Version>/ abgelegt, eigener Speicher)
+  if (LS.get('svh-entw', false)) fetch('v/versionen.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).then((vs) => {
+    for (const v of vs) { const el = document.querySelector(`.changelog .try[data-v="${v}"]`); if (el) el.innerHTML = `<a class="btn small" href="v/${v}/">${ICON('entw')}Diese Version ausprobieren</a>`; }
+  }).catch(() => {});
 }
 
 function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithVP(rulesWithCards(rulesWithSymbols(RULES_HTML)))}</div>`, { wide: true, kind: 'rules' }); }
