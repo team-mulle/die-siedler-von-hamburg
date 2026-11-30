@@ -67,8 +67,10 @@ def kopf(v):
     return ("<script>(function(){var P='svh-test-" + v + ":',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k=S.key;"
             "S.getItem=function(x){return g.call(this,P+x)};S.setItem=function(x,y){return s.call(this,P+x,y)};S.removeItem=function(x){return r.call(this,P+x)};"
             "S.clear=function(){for(var i=this.length-1;i>=0;i--){var n=k.call(this,i);if(n&&n.indexOf(P)===0)r.call(this,n)}};"
-            "var sw=navigator.serviceWorker;window.__svhStart=function(l){if(!sw||sw.controller)return l();document.documentElement.style.visibility='hidden';"
-            "sw.register('sw.js').then(function(){return sw.ready}).then(function(){location.reload()},function(){document.documentElement.style.visibility='';l()})};"
+            "var sw=navigator.serviceWorker;window.__svhStart=function(l){var me=new URL('sw.js',location.href).href,f='svh-neu';"
+            # Achtung: Ist die echte App installiert, steuert zunächst deren Service Worker die Seite. Nur der eigene zählt.
+            "if(!sw||(sw.controller&&sw.controller.scriptURL===me)||sessionStorage.getItem(f))return l();document.documentElement.style.visibility='hidden';"
+            "sw.register('sw.js').then(function(){return sw.ready}).then(function(){sessionStorage.setItem(f,'1');location.reload()},function(){document.documentElement.style.visibility='';l()})};"
             "addEventListener('DOMContentLoaded',function(){var d=document.createElement('a');d.href='../../';d.textContent='Testversion " + v + " \\u00b7 zur aktuellen Version';"
             "d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(2px + env(safe-area-inset-top));z-index:9999;background:#8e2a14;color:#fff6df;font:600 12px sans-serif;padding:3px 10px;border-radius:10px;text-decoration:none;box-shadow:0 2px 6px #0006;opacity:.92;white-space:nowrap';"
             "document.body.appendChild(d)})})();</script>")
