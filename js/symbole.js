@@ -4,8 +4,8 @@ import * as E from './engine.js';
 import { CARD_RES, esc, TAFEL } from './hilfen.js';
 
 export const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" alt="">';
-// Überall dieselben Symbole: Schatzkiste, Siegpunkt, Kartenbilder und die 3D-Straße
-export const DEV_ICON = { ritter: CHEST, sieg: '<img class="hicon flat" src="assets/sp.png" alt="">', erfindung: '<img class="hicon flat card" src="assets/karten/dev_erfindung.webp" alt="">', monopol: '<img class="hicon flat card" src="assets/karten/dev_monopol.webp" alt="">', strassenbau: '<img class="hicon flat" src="assets/icons/b_road.png" alt="">' };
+// Entwicklungskarten überall mit ihrem eigenen Kartenbild (einheitlich, auch Pirat, Straßenbau und Siegpunkt)
+export const DEV_ICON = Object.fromEntries(['ritter', 'strassenbau', 'erfindung', 'monopol', 'sieg'].map((t) => [t, `<img class="hicon flat card" src="assets/karten/dev_${t === 'sieg' ? 'sieg1' : t}.webp" alt="">`])); // jede Entwicklungskarte mit ihrem Kartenbild
 // Gebäude-Wörter bekommen ihr Bau-Symbol davor (Straße, Siedlung, Stadt, Wahrzeichen) – einheitlich in Regeln, Verlauf, Einführung
 const BUILD_WORDS = /(?<![A-Za-zÄÖÜäöüß>-])(Straßen?|Siedlungen?|Stadt|Städte[n]?|Wahrzeichen)(?![A-Za-zÄÖÜäöüß-])(?![^<]*>)/g;
 const BUILD_OF = (w) => (w.startsWith('Stra') ? 'road' : w.startsWith('Sied') ? 'settlement' : w.startsWith('St') ? 'city' : 'landmark');

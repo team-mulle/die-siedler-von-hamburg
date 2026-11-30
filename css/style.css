@@ -552,3 +552,48 @@ h2 img.gi { width: 22px; height: 33px; }
 /* Raub-Animation blockiert keine Tipps (Würfeln, Handeln, Zug beenden) */
 .flipwrap { pointer-events: none; }
 body:has(.handover) .flycard, body:has(#handover) .flycard { display: none; }
+/* 1.0.23: Sondertafeln stehen in der Namenszeile neben den Siegpunkten (wurden in der schmalen Leiste abgeschnitten) */
+.pcard .nm .stf img { height: 18px; border-radius: 2px; vertical-align: -4px; box-shadow: 0 1px 2px #0005; }
+.pcard.compact .nm .stf img { height: 15px; }
+.pcard:not(.compact) .nm .stf { display: none; }
+.pcard.compact .nm .stf { display: inline !important; flex: none; }
+
+/* 1.0.23: Sichtschutz beim Weitergeben im Stil des Spiels */
+.handover { background: radial-gradient(ellipse at 50% 35%, #5a3920 0%, #3b2414 55%, #1d0f06 100%); padding: calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b)); overflow: auto; }
+.ho-card { position: relative; width: min(440px, 100%); background: linear-gradient(#f6e9cc, #ecdab3); color: #3b2414; border: 2px solid #3b2414; border-radius: 18px; padding: 18px 20px 16px; box-shadow: 0 0 0 5px #c8963e66, 0 12px 40px rgba(0,0,0,.6); }
+.ho-card::before { content: ''; position: absolute; inset: 6px; border: 1px solid #c8963e; border-radius: 13px; pointer-events: none; }
+.ho-logo { display: block; width: 62%; margin: -2px auto 10px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.ho-label { font: 15px var(--head); letter-spacing: .08em; color: #8a6a43; text-transform: none; }
+.ho-crest { width: 78px; height: 78px; border-radius: 50%; margin: 10px auto 6px; background: radial-gradient(circle at 35% 30%, #fff8, transparent 55%), var(--pc); border: 3px solid #f6e7c6; box-shadow: 0 0 0 2px #3b2414, 0 4px 10px rgba(0,0,0,.4); display: grid; place-items: center; }
+.ho-crest img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 2px 2px #0007); }
+.handover .ho-card h1 { color: var(--red); font-size: clamp(34px, 9vw, 52px); margin: 2px 0 0; line-height: 1.05; }
+.ho-why { font-size: 17px; margin: 2px 0 4px; color: #5a3920; }
+.ho-card .rolls { margin: 12px auto 4px; padding-top: 10px; border-top: 1px solid #c8963e; }
+.ho-card .rolls .muted { color: #8a6a43; font: 14px var(--head); letter-spacing: .05em; }
+.ho-card .rollchip { background: #fffaf0; border: 1px solid #c9b088; box-shadow: 0 2px 3px rgba(0,0,0,.2); font-size: 20px; min-width: 46px; justify-content: center; }
+.ho-card .rollchip.seven { background: #f0cf86; border-color: #c8963e; }
+.ho-btn { width: 100%; margin-top: 14px; font-size: 21px; padding: 12px 18px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.ho-btn img.gi { width: 20px; height: 30px; }
+.ho-hint { margin-top: 10px; font-size: 13px; color: #8a6a43; }
+@media (orientation: landscape) and (max-height: 520px) { .ho-logo { display: none; } .ho-crest { width: 56px; height: 56px; margin: 4px auto; } .ho-crest img { width: 34px; height: 34px; } .ho-card { padding: 12px 16px; } }
+/* 1.0.23: ruhigere Raub-Animation – Karte hebt sich, fliegt in die Mitte und dreht sich einmal (kein Kippen, kein Nachwippen) */
+.cardback { transition: transform .25s ease-out, opacity .25s, box-shadow .25s; }
+.backs.chosen .cardback:not(.picked) { opacity: .3; }
+.cardback.picked { transform: translateY(-10px) scale(1.08); }
+.flip { transition: transform .5s cubic-bezier(.25,.8,.3,1); transform: translateY(24px) scale(.85); }
+.flipwrap.go .flip, .flipwrap.go .flip.hidden { transform: none; }
+.flipwrap.turn .flip:not(.hidden) { transform: rotateY(180deg); transition: transform .65s cubic-bezier(.45,0,.25,1); }
+/* 1.0.23: Querformat am Handy – Handkarten als Spalte untereinander, Knöpfe daneben */
+@media (orientation: landscape) and (max-height: 520px) {
+  #game, #game.costs-closed { grid-template-columns: calc(162px + var(--safe-l)) 1fr calc(290px + var(--safe-r)); }
+  #hand { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; grid-template-areas: "who who" "cards dev" "cards act"; align-content: start; column-gap: 10px; row-gap: 6px; }
+  #hand > .who { grid-area: who; }
+  #hand > .cards { grid-area: cards; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 5px; align-self: start; }
+  #hand > .cards.hidden-hand { flex-direction: row; flex-wrap: wrap; grid-column: 1 / -1; }
+  #hand > .devcards { grid-area: dev; flex-wrap: wrap; gap: 6px; padding: 4px 0 0; overflow: visible; }
+  #hand > .actions { grid-area: act; align-self: start; }
+  #hand > .cards .rcard { width: 36px; height: 50px; }
+  #hand > .devcards .dcard { width: 32px; height: 48px; }
+  #hand > :not(.who):not(.cards):not(.devcards):not(.actions) { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .pcard .stats { gap: 2px 4px; } #hand > .cards { padding-top: 6px; padding-right: 6px; } }

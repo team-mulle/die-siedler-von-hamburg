@@ -44,7 +44,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.22';
+export const VERSION = '1.0.23';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -875,8 +875,8 @@ function renderGame() {
     const vp = E.vpPublic(s, p.i) + (p.dev && p.i === viewer ? p.dev.filter((d) => d.type === 'sieg').length : 0);
     const devName = app.lobby.devices[p.device]?.name;
     const myBtn = mineP.length > 1 && mineP.includes(p.i) && p.res ? `<button class="btn small mybtn" data-my="${p.i}" title="Nur ${esc(p.name)} schaut"><span class="ccard" style="background-image:url(assets/karten/rueckseite_rohstoff.png)"></span><span class="mbt">Meine Karten</span></button>` : '';
-    return `<div class="pcard ${p.i === s.current ? 'cur' : ''} ${compact ? 'compact' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span><span class="pn">${esc(p.name)}</span><span class="vp" title="Siegpunkte">${vp}</span></div>
-      <div class="stats"><span class="rc" title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">${CHEST}${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span><span class="slm" title="Gebaute Wahrzeichen"><img class="stroad" src="assets/icons/b_landmark.png" alt="">${p.landmarks || 0}</span>${s.longest === p.i ? `<span class="stf" title="Längste Handelsstraße +2" data-tafel="longest"><img src="${TAFEL.longest}" alt=""></span>` : ''}${s.army === p.i ? `<span class="stf" title="Größte Piratenmacht +2" data-tafel="army"><img src="${TAFEL.army}" alt=""></span>` : ''}</div>
+    return `<div class="pcard ${p.i === s.current ? 'cur' : ''} ${compact ? 'compact' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span><span class="pn">${esc(p.name)}</span>${s.longest === p.i ? `<span class="stf" title="Längste Handelsstraße +2" data-tafel="longest"><img src="${TAFEL.longest}" alt=""></span>` : ''}${s.army === p.i ? `<span class="stf" title="Größte Piratenmacht +2" data-tafel="army"><img src="${TAFEL.army}" alt=""></span>` : ''}<span class="vp" title="Siegpunkte">${vp}</span></div>
+      <div class="stats"><span class="rc" title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">${CHEST}${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span><span class="slm" title="Gebaute Wahrzeichen"><img class="stroad" src="assets/icons/b_landmark.png" alt="">${p.landmarks || 0}</span></div>
       <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Piratenmacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">' + ICON('roboter') + 'Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">${ICON('handy')}${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}${myBtn}</div></div>`;
   }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${logHTML(l.t)}</div>`).join('')}</div>`;
   $('#players').querySelectorAll('[data-my]').forEach((b) => (b.onclick = () => myCards(+b.dataset.my)));
@@ -1231,9 +1231,13 @@ function stealFlip(st) {
   document.querySelector('.flipwrap')?.remove();
   const who = `${esc(s.players[st.thief].name)} raubt ${esc(s.players[st.victim].name)}`;
   document.body.insertAdjacentHTML('beforeend', `<div class="flipwrap"><div class="flip ${known ? '' : 'hidden'}"><div class="fb" style="--c:${colorHex(s.players[st.victim].color)}"></div><div class="ff" style="background-image:url(${known ? CARD_RES(st.res) : ''})"></div></div><div class="fliptxt">${who}${known ? ' 1 ' + E.RES_NAME[st.res] : ' eine Karte'}</div></div>`);
-  const w = document.querySelector('.flipwrap');
-  requestAnimationFrame(() => setTimeout(() => w.classList.add('go'), 60));
-  setTimeout(() => w.classList.add('out'), 2300); setTimeout(() => w.remove(), 2800);
+  const w = document.querySelector('.flipwrap'); const f = w.querySelector('.flip');
+  // Die gezogene Karte fliegt von ihrem Platz ruhig in die Mitte und dreht sich dann einmal um (ohne Wackeln)
+  const from = app.ui.stealFrom; app.ui.stealFrom = null;
+  if (from && Date.now() - from.t < 3000) { const c = f.getBoundingClientRect(); const sc = from.r.width / c.width; f.style.transition = 'none'; f.style.transform = `translate(${from.r.left + from.r.width / 2 - (c.left + c.width / 2)}px, ${from.r.top + from.r.height / 2 - (c.top + c.height / 2)}px) scale(${sc})`; }
+  requestAnimationFrame(() => setTimeout(() => { f.style.transition = ''; f.style.transform = ''; w.classList.add('go'); }, 40));
+  if (known) setTimeout(() => w.classList.add('turn'), 560);
+  setTimeout(() => w.classList.add('out'), 2600); setTimeout(() => w.remove(), 3000);
 }
 
 // Welche Zahlen seit dem letzten eigenen Wurf gefallen sind (für das gemeinsame Gerät)
@@ -1244,7 +1248,7 @@ function rollsSince(viewer) {
     if (e.p === viewer) break; out.unshift({ n: +m[1], p: e.p });
   }
   if (!out.length) return '';
-  return `<div class="rolls"><div class="muted">Seit deinem letzten Wurf gewürfelt:</div>${out.slice(-10).map((r) => `<span class="rollchip ${r.n === 7 ? 'seven' : ''}" title="${esc(s.players[r.p]?.name || '')}"><span class="dot" style="background:${colorHex(s.players[r.p]?.color)}"></span>${r.n}</span>`).join('')}</div>`;
+  return `<div class="rolls"><div class="muted">Seit deinem letzten Wurf gewürfelt</div>${out.slice(-10).map((r) => `<span class="rollchip ${r.n === 7 ? 'seven' : ''}" title="${esc(s.players[r.p]?.name || '')}"><span class="dot" style="background:${colorHex(s.players[r.p]?.color)}"></span>${r.n}</span>`).join('')}</div>`;
 }
 // Würfelzahl ansagen (Sprachausgabe des Geräts)
 function sayRoll(n) {
@@ -1266,8 +1270,19 @@ function handover(viewer) {
   const P = s.players[viewer];
   const why = s.pending?.discard?.[viewer] ? 'muss Karten abgeben' : s.phase === 'sbp' ? 'darf in der Sonderbauphase bauen' : 'ist am Zug';
   const rolls = rollsSince(viewer);
-  document.body.insertAdjacentHTML('beforeend', `<div class="handover" id="handover" data-seat="${viewer}"><div><div class="dot" style="background:${colorHex(P.color)}"></div><h1>${esc(P.name)}</h1><p style="font-size:20px">${why}. Bitte das Gerät weitergeben.</p>${rolls}<button class="btn primary" style="font-size:22px;padding:14px 30px">Karten zeigen</button></div></div>`);
-  $('#handover button').onclick = () => { app.ui.revealed = viewer; $('#handover').remove(); renderGame(); };
+  // Sichtschutz im Stil des Spiels: Pergament-Karte auf Holz, Wappen in Spielerfarbe, gewürfelte Zahlen als Würfel
+  const kind = s.pending?.discard?.[viewer] ? 'Karten abgeben' : s.phase === 'sbp' ? 'Sonderbauphase' : 'Dein Zug';
+  document.body.insertAdjacentHTML('beforeend', `<div class="handover" id="handover" data-seat="${viewer}"><div class="ho-card" style="--pc:${colorHex(P.color)}">
+    <img class="ho-logo" src="assets/logo.png" alt="">
+    <div class="ho-label">Gerät weitergeben an</div>
+    <div class="ho-crest"><img src="assets/icons/b_settlement.png" alt=""></div>
+    <h1>${esc(P.name)}</h1>
+    <div class="ho-why">${why[0].toUpperCase() + why.slice(1)}.</div>
+    ${rolls}
+    <button class="btn primary ho-btn">${ICON('karten')}Meine Karten zeigen</button>
+    <div class="ho-hint">${kind} · Die anderen schauen bitte kurz weg.</div>
+  </div></div>`);
+  $('#handover .ho-btn').onclick = () => { app.ui.revealed = viewer; $('#handover').remove(); renderGame(); };
 }
 
 // ---------- Dialoge ----------
@@ -1342,7 +1357,7 @@ function stealDialog(victim) {
   const m = modal(`<h2>Karte von ${esc(P.name)} ziehen</h2><p>Die Karten liegen verdeckt und gemischt. Tippe eine an.</p>
     <div class="backs">${Array.from({ length: n }, (_, k) => `<button class="cardback" data-k="${k}" style="--c:${colorHex(P.color)}"></button>`).join('')}</div>
     ${s.pending.steal.length > 1 ? '<div class="foot"><button class="btn" id="other">Anderen Spieler wählen</button></div>' : ''}`, { noClose: true, kind: 'steal' });
-  m.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { b.classList.add('picked'); setTimeout(() => { closeModal(); act(s.current, { type: 'steal', victim, pick: +b.dataset.k }); }, 350); }));
+  m.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { if (b.closest('.backs').classList.contains('chosen')) return; b.closest('.backs').classList.add('chosen'); b.classList.add('picked'); setTimeout(() => { app.ui.stealFrom = { r: b.getBoundingClientRect(), t: Date.now() }; closeModal(); act(s.current, { type: 'steal', victim, pick: +b.dataset.k }); }, 380); }));
   if ($('#other', m)) $('#other', m).onclick = () => stealDialog(null);
 }
 

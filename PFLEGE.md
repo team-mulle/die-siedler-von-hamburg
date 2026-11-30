@@ -43,7 +43,7 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | --- | --- | --- |
 | `js/einstellungen.js` | **Alle Spielwerte:** Baukosten, Figuren, Kartenanzahl, Siegpunkte zum Gewinnen, Tausch 3:1, Handlimit, Sondertafeln, Farben, Wahrzeichen-Belohnungen, Wartezeit bei Computer-Tauschangeboten (`BOT_ANGEBOT_WARTEN_S`) | Ja, dafür ist sie da |
 | `js/texte.js` | Texte der Entwicklungskarten und „Wissenswertes“ hinter dem Info-Punkt (i) auf Karten und Tafeln | Ja |
-| `js/places.js` | Wissenswertes hinter dem Info-Punkt (i) an den Stadtteil-Bildern (`PLACE_INFO`) und an den Wahrzeichen (`LANDMARK_INFO`); Absätze mit `\n\n` trennen | Ja |
+| `js/places.js` | Wissenswertes hinter dem Info-Punkt (i) an den Stadtteil-Bildern (`PLACE_INFO`) und an den Wahrzeichen (`LANDMARK_INFO`); Absätze mit `\n\n` trennen. Nur geprüfte Fakten hineinschreiben (Stand 1.0.23: alle Wahrzeichen-Texte mit Quellen geprüft) | Ja |
 | `js/icons.js` | Menü-Symbole im Spielstil (Regeln, Verlauf, Roboter, Pokal …) als kleine Zeichnungen; im Programm `ICON('name')` | Selten |
 | `js/rules.js` | Spielregeln im Menü und die Kurz-Einführung. Zahlen in `${...}` kommen automatisch aus `einstellungen.js`. Rohstoffe, Entwicklungskarten, Gebäude, Siegpunkte und Sondertafeln werden beim Anzeigen automatisch als Bilder dargestellt – einfach das Wort schreiben (z. B. „2 Stahl“, „Entwicklungskarte“) | Ja, Text schon; `${...}` stehen lassen |
 | `js/changelog.js` | Versionsverlauf (wird von `tools/neue_version.py` ergänzt) | Selten von Hand |
