@@ -545,3 +545,10 @@ h2 img.gi { width: 22px; height: 33px; }
 .idot.inline { position: static; display: inline-grid; vertical-align: 4px; margin-left: 6px; animation: idot 2.4s ease-in-out 3; }
 /* 1.0.20: Spieldeckel als Logo auf dem Startbildschirm */
 .title-card .logo-word { width: min(640px, 100%); border-radius: 16px; box-shadow: 0 6px 18px rgba(40, 14, 6, .45); margin: 0 auto 10px; }
+
+/* 1.0.22: Hinweis beim Gastgeber, wenn jemand offline ist */
+#offline { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60; width: min(94vw, 460px); }
+#offline .banner { position: static; transform: none; max-width: none; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+/* Raub-Animation blockiert keine Tipps (Würfeln, Handeln, Zug beenden) */
+.flipwrap { pointer-events: none; }
+body:has(.handover) .flycard, body:has(#handover) .flycard { display: none; }

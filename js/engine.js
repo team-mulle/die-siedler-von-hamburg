@@ -376,7 +376,7 @@ export function apply(state, actor, a) {
         for (const p of s.players) { const n = handSize(p); if (n > HANDLIMIT) dis[p.i] = Math.floor(n / 2); }
         s.pending = { robber: true };
         if (Object.keys(dis).length) { s.pending.discard = dis; log(s, 'Eine 7! ' + Object.keys(dis).map((k) => pn(s, +k) + ' gibt ' + dis[k] + ' ab').join(', ') + '.'); }
-        else log(s, 'Eine 7! Versetze die Schatzkiste.');
+        else log(s, 'Eine 7! ' + pn(s, s.current) + ' versetzt die Schatzkiste.', s.current);
       } else produce(s, t);
       break;
     }
@@ -429,7 +429,7 @@ export function apply(state, actor, a) {
       if (!canAfford(me, a.give)) err('Das hast du nicht.');
       if (!sum(a.give) || !sum(a.get)) err('Beide Seiten brauchen Karten.');
       s.trade = { id: ++s.seq, from: actor, give: a.give, get: a.get, to: a.to ?? null, declined: [], accepted: [], counters: {} };
-      if (a.bot) s.botOfferTurn = s.turn + ':' + actor;
+      if (a.bot) { s.botOfferTurn = s.turn + ':' + actor; s.lastBotOffer = s.turn; }
       log(s, pn(s, actor) + ' bietet einen Tausch an.', actor);
       break;
     }
@@ -504,10 +504,13 @@ export function apply(state, actor, a) {
       s.freeRoads = 0; s.trade = null;
       if (s.sbp && s.players.length > 1) {
         // Sonderbauphase: alle anderen dürfen der Reihe nach bauen oder eine Entwicklung kaufen (kein Handel)
-        const n = s.players.length; const q = []; for (let k = 1; k < n; k++) q.push((actor + k) % n);
-        s.sbpState = { owner: actor, queue: q }; s.phase = 'sbp'; s.current = q[0]; s.hasBuilt = false;
-        log(s, 'Sonderbauphase: ' + pn(s, s.current) + ' darf bauen.', s.current);
-        break;
+        // Wer sich nichts leisten kann, wird still übersprungen
+        const n = s.players.length; const q = []; for (let k = 1; k < n; k++) if (canSbp(s, (actor + k) % n)) q.push((actor + k) % n);
+        if (q.length) {
+          s.sbpState = { owner: actor, queue: q }; s.phase = 'sbp'; s.current = q[0]; s.hasBuilt = false;
+          log(s, 'Sonderbauphase: ' + pn(s, s.current) + ' darf bauen.', s.current);
+          break;
+        }
       }
       nextTurn(s, actor);
       break;
@@ -516,7 +519,8 @@ export function apply(state, actor, a) {
       if (s.phase !== 'sbp' || !isCur || s.pending) err('Gerade nicht möglich.');
       s.freeRoads = 0;
       const q = s.sbpState.queue; q.shift();
-      if (q.length) { s.current = q[0]; break; }
+      while (q.length && !canSbp(s, q[0])) q.shift();
+      if (q.length) { s.current = q[0]; log(s, 'Sonderbauphase: ' + pn(s, s.current) + ' darf bauen.', s.current); break; }
       const owner = s.sbpState.owner; s.sbpState = null; nextTurn(s, owner);
       break;
     }
@@ -527,6 +531,13 @@ export function apply(state, actor, a) {
   if (s.pending === null && state.pending?.back === 'roll' && a.type !== 'roll') s.phase = 'roll';
   if (s.pending && !Object.keys(s.pending).filter((k) => k !== 'back').length) s.pending = null;
   return s;
+}
+// Kann Spieler i in der Sonderbauphase überhaupt etwas bauen oder kaufen?
+export function canSbp(s, i) {
+  const P = s.players[i];
+  if (s.deck.length && canAfford(P, COST.dev)) return true;
+  const t = legal({ ...s, phase: 'sbp', current: i, pending: null, freeRoads: 0 }, i);
+  return t.roads.length + t.settlements.length + t.cities.length + t.landmarks.length > 0;
 }
 function nextTurn(s, from) {
   s.current = (from + 1) % s.players.length; s.turn++;

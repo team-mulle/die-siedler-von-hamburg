@@ -41,6 +41,8 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 8. Der Entwicklermodus (5-mal auf die Versionsnummer tippen) gibt Rohstoffe, Karten, feste Würfe und kann Spielstände laden – nützlich zum Nachstellen von Fehlern.
 9. Mit jeder Version `PFLEGE.md` und diese Datei prüfen und mitändern, wenn sich Dateien, Abläufe oder Werkzeuge geändert haben (Wunsch des Besitzers).
 
+Mehrgeräte-Ablauf (seit 1.0.22): Ist eine Person, auf die das Spiel wartet, über 20 s offline, zeigt der Gastgeber `#offline` (`offlineNotice()` in main.js); „Computer spielt für …“ setzt `device = 'bot'` und merkt `awayFrom`, beim nächsten `hello` des Geräts wird zurückgetauscht. Sonderbauphase überspringt Personen ohne Baumöglichkeit (`canSbp` in engine.js).
+
 Layout: Hochformat, Tablet und ein eigenes Querformat fürs Handy (`@media (orientation: landscape) and (max-height: 520px)` in `css/style.css`).
 
 ## Testhilfen

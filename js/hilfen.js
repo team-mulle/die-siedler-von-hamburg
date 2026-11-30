@@ -31,7 +31,8 @@ export const BG = { x: -2700, y: -1500, w: 14300, h: 11800 }; // großes Pergame
 
 export function toast(msg, err, html) {
   const t = document.createElement('div'); if (html) t.innerHTML = msg; else t.textContent = msg; if (err) t.className = 'err';
-  $('#toast').appendChild(t); setTimeout(() => t.remove(), 3500);
+  const box = $('#toast'); box.appendChild(t); setTimeout(() => t.remove(), 3500);
+  while (box.children.length > 3) box.firstChild.remove(); // nicht stapeln
 }
 
 export const hexPts = (h, sc = 0.94) => [[0, -HEX_R], [HEX_W, -HEX_R / 2], [HEX_W, HEX_R / 2], [0, HEX_R], [-HEX_W, HEX_R / 2], [-HEX_W, -HEX_R / 2]].map(([x, y]) => `${h.x + x * sc},${h.y + y * sc}`).join(' ');

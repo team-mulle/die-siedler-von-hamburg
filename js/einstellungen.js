@@ -56,6 +56,9 @@ export const TAFEL_PUNKTE = 2;        // Siegpunkte pro Sondertafel
 
 // Spielerzahl
 export const MAX_PLAYERS = 8;
+// Computer-Gegner: höchstens ein Tauschangebot pro Runde (alle Computer zusammen), danach so viele Sekunden warten
+export const BOT_ANGEBOT_WARTEN_S = 8;
+
 export const SBP_FROM = 6; // ab so vielen Personen gibt es die Sonderbauphase
 
 // Spielerfarben (Name und Farbcode)

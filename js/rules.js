@@ -44,7 +44,7 @@ export const RULES_HTML = `
 <p><b>3. Bauen:</b> Straßen, Siedlungen, Städte, Wahrzeichen bauen und Entwicklungskarten kaufen. Wer gebaut hat, darf in diesem Zug nicht mehr handeln.</p>
 
 <h3>Sonderbauphase (ab ${SBP_FROM} Spielern)</h3>
-<p>Ab ${SBP_FROM} Spielern dürfen nach jedem Zug alle anderen der Reihe nach noch bauen oder Entwicklungskarten kaufen, bevor der nächste Spieler würfelt. In der Sonderbauphase wird nicht gehandelt und keine Entwicklungskarte ausgespielt.</p>
+<p>Ab ${SBP_FROM} Spielern dürfen nach jedem Zug alle anderen der Reihe nach noch bauen oder Entwicklungskarten kaufen, bevor der nächste Spieler würfelt. Wer sich gerade nichts leisten kann, wird automatisch übersprungen. In der Sonderbauphase wird nicht gehandelt und keine Entwicklungskarte ausgespielt.</p>
 
 <h3>Baukosten</h3>
 <table>

@@ -215,8 +215,8 @@ export function botAct(s, i) {
     return { type: 'place', kind: 'settlement', id: best[0] };
   }
   if (L.landmarks.length) return { type: 'place', kind: 'landmark', id: L.landmarks[0] };
-  // Tauschangebot an die Mitspieler (einmal pro Zug): 1 überzählige Karte gegen 1 fehlende
-  if (!s.hasBuilt && !s.trade && s.botOfferTurn !== s.turn + ':' + i && !easy) {
+  // Tauschangebot an die Mitspieler (höchstens eins pro Runde für alle Computer zusammen): 1 überzählige Karte gegen 1 fehlende
+  if (!s.hasBuilt && !s.trade && s.botOfferTurn !== s.turn + ':' + i && !easy && (s.lastBotOffer == null || s.turn - s.lastBotOffer >= s.players.length)) {
     const w2 = wantedRes(s, i);
     if (w2 && w2.need.length) {
       const need = w2.need.find((k) => (w2.cost[k] || 0) - P.res[k] === 1) || w2.need[0];

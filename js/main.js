@@ -12,6 +12,7 @@ import { BI, CHEST, DEV_ICON, logHTML, resChips, rewardIcons, rulesWithCards, ru
 import { view3d } from './modell3d.js';
 import { feedbackDialog, storeFeedback } from './feedback.js';
 import { entwDialog, entwTap } from './entwickler.js';
+import { BOT_ANGEBOT_WARTEN_S } from './einstellungen.js';
 
 // ---------- Fehlerprotokoll und Spielstand (Hilfen wie $, LS, toast stehen in hilfen.js) ----------
 // Fehlerprotokoll: die letzten Fehlermeldungen merken, damit sie im Feedback mitgeschickt werden können
@@ -43,7 +44,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.21';
+export const VERSION = '1.0.22';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -102,7 +103,9 @@ function hostMessage(dev, m) {
   if (m.t === 'hello') {
     delete app.sent[dev];
     L.devices[dev] = { name: m.name || 'Gerät', online: true };
-    syncAll(); toast((m.name || 'Ein Gerät') + ' ist verbunden.');
+    // Hat der Computer vertretungsweise gespielt, gehört der Platz wieder diesem Gerät
+    for (const [i, P] of L.players.entries()) if (P.awayFrom === dev) { P.device = dev; delete P.awayFrom; if (app.state) app.state.players[i].device = dev; toast(P.name + ' spielt wieder selbst.'); }
+    syncAll(); toast((m.name || 'Ein Gerät') + ' ist verbunden.'); render();
     return;
   }
   if (m.t === 'addPlayer') {
@@ -132,7 +135,24 @@ function hostMessage(dev, m) {
     if (err) app.host.send(dev, { t: 'err', msg: err });
   }
 }
-function hostLeave(dev) { if (app.lobby.devices[dev]) { app.lobby.devices[dev].online = false; render(); toast((app.lobby.devices[dev].name || 'Ein Gerät') + ' hat die Verbindung verloren.'); } }
+function hostLeave(dev) { if (app.lobby.devices[dev]) { app.lobby.devices[dev].online = false; app.lobby.devices[dev].offSince = Date.now(); render(); setTimeout(render, OFFLINE_HINWEIS_S * 1000 + 200); toast((app.lobby.devices[dev].name || 'Ein Gerät') + ' hat die Verbindung verloren.'); } }
+
+// Gastgeber: Ist jemand, auf den das Spiel wartet, länger offline, Hinweis mit Knopf „Computer spielt für …“
+const OFFLINE_HINWEIS_S = 20;
+function offlineNotice() {
+  let el = $('#offline'); const s = app.state; const L = app.lobby;
+  const wait = !s || app.mode !== 'host' || s.phase === 'gameover' ? [] : [...new Set([s.current, ...Object.keys(s.pending?.discard || {}).map(Number)])]
+    .filter((i) => { const d = L.players[i]?.device; const info = L.devices[d]; return d && d !== DEV && d !== 'bot' && info?.online === false && Date.now() - (info.offSince || 0) >= OFFLINE_HINWEIS_S * 1000; });
+  if (!wait.length) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'offline'; document.body.appendChild(el); }
+  el.innerHTML = wait.map((i) => `<div class="banner"><b>${esc(L.players[i].name)}</b> ist offline. <button class="btn small primary" data-bot="${i}">${ICON('roboter')}Computer spielt für ${esc(L.players[i].name)}</button></div>`).join('');
+  el.querySelectorAll('[data-bot]').forEach((b) => (b.onclick = () => {
+    const i = +b.dataset.bot; const P = L.players[i];
+    P.awayFrom = P.device; P.device = 'bot'; if (app.state) app.state.players[i].device = 'bot';
+    L.devices.bot = L.devices.bot || { name: 'Computer', online: true };
+    toast(`Der Computer spielt für ${P.name}, bis das Gerät zurück ist.`); syncAll(); render();
+  }));
+}
 
 function addPlayer(name, color, device) {
   const L = app.lobby;
@@ -177,8 +197,8 @@ export function scheduleBots() {
   const s = app.state; if (s.phase === 'gameover') return;
   const seats = app.lobby.players.map((p, i) => (p.device === 'bot' ? i : -1)).filter((i) => i >= 0);
   if (!seats.length) return;
-  // Tauschangebot eines Computers: nach 25 Sekunden ohne Zusage zurückziehen
-  if (s.trade && seats.includes(s.trade.from)) { const id = s.trade.id; clearTimeout(app.botOfferT); app.botOfferT = setTimeout(() => { if (app.state?.trade?.id === id && !(app.state.trade.accepted || []).length) runAction(app.state.trade.from, { type: 'decline' }); }, 25000); }
+  // Tauschangebot eines Computers: nach BOT_ANGEBOT_WARTEN_S Sekunden ohne Zusage zurückziehen
+  if (s.trade && seats.includes(s.trade.from)) { const id = s.trade.id; clearTimeout(app.botOfferT); app.botOfferT = setTimeout(() => { if (app.state?.trade?.id === id && !(app.state.trade.accepted || []).length) runAction(app.state.trade.from, { type: 'decline' }); }, BOT_ANGEBOT_WARTEN_S * 1000); }
   const order = [...seats.filter((i) => s.pending?.discard?.[i]), ...seats.filter((i) => s.trade && i !== s.current), ...seats.filter((i) => i === s.current)];
   for (const i of order) {
     const a = botAct(s, i); if (!a) continue;
@@ -250,8 +270,13 @@ function startClient(code, name) {
 // ---------- Rendering ----------
 export function render() {
   if (!app.mode) return renderStart();
-  if (!app.state) return renderLobby();
-  renderGame();
+  if (!app.state) {
+    renderLobby();
+    // Wer mit dem eigenen Handy beitritt, bekommt die Einführung beim ersten Mal in der Wartehalle angeboten
+    if (app.mode === 'client' && app.lobby && !LS.get('svh-tut-done') && !app.ui.tutOffered && app.ui.tutorial < 0) { app.ui.tutOffered = true; app.ui.tutorial = 0; renderTutorial(); }
+    return;
+  }
+  renderGame(); offlineNotice();
   if (tradeRefresh && $('#modal-root')?.dataset.kind === 'trade' && $('#modal-root .modal')) tradeRefresh();
 }
 
@@ -368,6 +393,8 @@ function renderLobby() {
     : `<p class="muted"><span class="net ${app.net}"></span> Verbunden mit Raum <b>${esc(L.code)}</b>. Warte, bis der Gastgeber das Spiel startet.</p>
       <div class="foot"><button class="btn" id="back">Verlassen</button></div>`}
   </div></div>`;
+  // Nur Spielbrett: Raumcode und QR-Code ganz nach oben, damit niemand scrollen muss
+  const room = document.querySelector('.title-card .room'); if (isHost && L.opts.boardOnly && room) document.querySelector('.title-card .subtitle').after(room);
   let col = E.COLORS.find((c) => !used.has(c.id))?.id;
   const selCol = () => document.querySelectorAll('[data-col]').forEach((b) => b.classList.toggle('sel', b.dataset.col === col));
   selCol();
@@ -1098,13 +1125,16 @@ function renderBanner(viewer) {
     if (i === t.from) continue;
     if (t.to != null && t.to !== i) continue;
     if (t.declined.includes(i) || acc.includes(i) || cnt[i]) continue;
-    if (shared) btns += `<button class="btn small" data-tr="check" data-i="${i}">Angebot prüfen (${esc(s.players[i].name)})</button>`;
+    // Gemeinsames Gerät: die Person am Zug wählt direkt, mit wem sie tauscht; nur diese Person schaut kurz und bestätigt
+    if (shared && mine.includes(t.from)) btns += `<button class="btn small" data-tr="check" data-i="${i}">${esc(s.players[i].name)}</button>`;
+    else if (shared) btns += `<button class="btn small" data-tr="check" data-i="${i}">Angebot prüfen (${esc(s.players[i].name)})</button>`;
     else {
       const lack = E.RES.filter((k) => (t.get[k] || 0) > (s.players[i].res?.[k] ?? 99));
       btns += `<button class="btn small primary ${lack.length ? 'off' : ''}" data-tr="acc" data-i="${i}" ${lack.length ? `data-why="${esc('Du hast nicht genug ' + lack.map((k) => E.RES_NAME[k]).join(' und ') + '.')}"` : ''}>Annehmen</button><button class="btn small" data-tr="ctr" data-i="${i}">Gegenangebot</button><button class="btn small" data-tr="dec" data-i="${i}">Ablehnen</button>`;
     }
   }
   const nm = (l) => l.map((k) => esc(s.players[k].name)).join(', ');
+  if (shared && mine.includes(t.from) && btns.includes('data-tr="check"')) btns = btns.replace('<button class="btn small" data-tr="check"', '<span class="muted">Tauschen mit:</span> <button class="btn small" data-tr="check"');
   b.innerHTML = `<div class="banner"><b>${esc(from.name)}</b> bietet <b>${desc(t.give)}</b> und möchte <b>${desc(t.get)}</b>${t.to != null ? ' von ' + esc(s.players[t.to].name) : ''}.
     ${acc.length ? `<div class="muted">Würden tauschen: ${nm(acc)}</div>` : ''}${Object.keys(cnt).length ? `<div class="muted">Gegenangebot: ${nm(Object.keys(cnt).map(Number))}</div>` : ''}${t.declined.length ? `<div class="muted">Abgelehnt: ${nm(t.declined)}</div>` : ''}<div class="row">${btns}</div></div>`;
   b.querySelectorAll('[data-tr]').forEach((x) => (x.onclick = () => {
@@ -1116,9 +1146,9 @@ function renderBanner(viewer) {
     else if (k === 'ctr') counterDialog(who);
     else if (k === 'check') myCards(who, (m) => {
       const lack = E.RES.filter((r) => (t.get[r] || 0) > (s.players[who].res?.[r] ?? 0));
-      $('#mc-extra', m).innerHTML = `<p><b>${esc(from.name)}</b> bietet ${desc(t.give)} und möchte ${desc(t.get)}.</p>${lack.length ? `<p class="muted">Dafür fehlt dir ${lack.map((r) => E.RES_NAME[r]).join(' und ')}.</p>` : ''}
-        <div class="row">${lack.length ? '' : '<button class="btn primary" id="mc-acc">Annehmen</button>'}<button class="btn" id="mc-ctr">Gegenangebot</button><button class="btn" id="mc-dec">Ablehnen</button></div>`;
-      if ($('#mc-acc', m)) $('#mc-acc', m).onclick = () => { closeModal(); act(who, { type: 'accept' }); };
+      $('#mc-extra', m).innerHTML = `<p><b>${esc(s.players[who].name)}</b>, ${mine.includes(t.from) ? 'möchtest du tauschen?' : 'hier ist das Angebot.'} <b>${esc(from.name)}</b> bietet ${desc(t.give)} und möchte ${desc(t.get)}.</p>${lack.length ? `<p class="muted">Dafür fehlt dir ${lack.map((r) => E.RES_NAME[r]).join(' und ')}.</p>` : ''}
+        <div class="row">${lack.length ? '' : `<button class="btn primary" id="mc-acc">${mine.includes(t.from) ? 'Tauschen' : 'Annehmen'}</button>`}<button class="btn" id="mc-ctr">Gegenangebot</button><button class="btn" id="mc-dec">Ablehnen</button></div>`;
+      if ($('#mc-acc', m)) $('#mc-acc', m).onclick = () => { closeModal(); act(who, { type: 'accept' }); if (mine.includes(t.from)) act(t.from, { type: 'confirm', with: who }); };
       $('#mc-dec', m).onclick = () => { closeModal(); act(who, { type: 'decline' }); };
       $('#mc-ctr', m).onclick = () => counterDialog(who);
     });
@@ -1142,7 +1172,7 @@ function notify() {
   if (app.ui.logGame !== gameKey(s) || app.ui.lastLogN == null || app.ui.lastLogN > lastN) { app.ui.lastLogN = lastN; app.ui.logGame = gameKey(s); }
   const fresh = s.log.filter((l) => l.n > app.ui.lastLogN); app.ui.lastLogN = lastN;
   const lastRoll = fresh.map((l) => /würfelt (\d+)\./.exec(l.t)).filter(Boolean).pop(); if (lastRoll && s.phase !== 'startroll') sayRoll(+lastRoll[1]);
-  for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug|spielt|Boberger Dünen und erhält|tauscht mit/.test(l.t)) toast(logHTML(l.t), false, true);
+  if (s.phase !== 'gameover') for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug|spielt|Boberger Dünen und erhält|tauscht mit/.test(l.t)) toast(logHTML(l.t), false, true);
   const st = s.lastSteal;
   if (st && st.seq !== app.ui.lastSteal) {
     app.ui.lastSteal = st.seq;
@@ -1155,6 +1185,7 @@ function rectOf(el) { const r = el?.getBoundingClientRect(); return r && r.width
 function handDevSlot() { const d = document.querySelectorAll('#hand .devcards .dcard'); return rectOf(d[d.length - 1]) || rectOf($('#hand .devcards')) || rectOf($('#hand .cards')); }
 function flyCard(img, from, to, delay, back) {
   const W = 46, H = 69;
+  if (document.querySelector('#handover, .handover')) return; // nicht über dem Sichtschutz
   const el = document.createElement('div'); el.className = 'flycard';
   el.style.backgroundImage = `url(${back || img})`;
   const sx = from.left + from.width / 2 - W / 2, sy = from.top + from.height / 2 - H / 2;
@@ -1195,13 +1226,13 @@ function animateCards() {
 function stealFlip(st) {
   const s = app.state; const mine = localSeats();
   if ($('#handover')) return; // nicht über dem Sichtschutz zeigen
-  const known = st.res && (mine.includes(st.thief) || mine.includes(st.victim));
+  // Am gemeinsamen Gerät sieht der ganze Tisch zu, deshalb dort verdeckt (Räuber und Opfer sehen die Karte in ihrer Hand)
+  const known = st.res && mine.length <= 1 && (mine.includes(st.thief) || mine.includes(st.victim));
   document.querySelector('.flipwrap')?.remove();
   const who = `${esc(s.players[st.thief].name)} raubt ${esc(s.players[st.victim].name)}`;
   document.body.insertAdjacentHTML('beforeend', `<div class="flipwrap"><div class="flip ${known ? '' : 'hidden'}"><div class="fb" style="--c:${colorHex(s.players[st.victim].color)}"></div><div class="ff" style="background-image:url(${known ? CARD_RES(st.res) : ''})"></div></div><div class="fliptxt">${who}${known ? ' 1 ' + E.RES_NAME[st.res] : ' eine Karte'}</div></div>`);
   const w = document.querySelector('.flipwrap');
   requestAnimationFrame(() => setTimeout(() => w.classList.add('go'), 60));
-  w.onclick = () => w.remove();
   setTimeout(() => w.classList.add('out'), 2300); setTimeout(() => w.remove(), 2800);
 }
 
@@ -1491,7 +1522,7 @@ function devicesDialog() {
   if ($('#qr', m)) drawQR($('#qr', m), url);
   if ($('#neton', m)) $('#neton', m).onclick = async () => { await startHostNet(); devicesDialog(); };
   m.querySelectorAll('[data-seat]').forEach((sel) => (sel.onchange = () => {
-    const i = +sel.dataset.seat; L.players[i].device = sel.value;
+    const i = +sel.dataset.seat; L.players[i].device = sel.value; delete L.players[i].awayFrom;
     if (app.state) app.state.players[i].device = sel.value;
     syncAll();
   }));
