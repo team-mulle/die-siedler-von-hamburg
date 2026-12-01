@@ -44,7 +44,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.25';
+export const VERSION = '1.0.26';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -285,7 +285,7 @@ export function render() {
 function renderStart() {
   const saved = LS.get('svh-host');
   const cl = LS.get('svh-client');
-  $('#app').innerHTML = `<div class="screen"><div class="title-card">
+  $('#app').innerHTML = `<div class="screen"><div class="title-card start">
     <img class="logo-word" src="assets/logo.png" alt="Die Siedler von Hamburg">
     <p class="subtitle">Ein Brettspiel für 2 bis 8 Hamburger:innen</p>
     <div class="menu-list">
@@ -521,7 +521,7 @@ function setupBoard() {
   const svg = $('#svg'); const box = $('#board');
   const xs = BOARD.hexes.map((h) => h.x), ys = BOARD.hexes.map((h) => h.y);
   const fit = { x: Math.min(...xs) - 650, y: Math.min(...ys) - 700, w: Math.max(...xs) - Math.min(...xs) + 1300, h: Math.max(...ys) - Math.min(...ys) + 1400 };
-  if (!app.ui.view) app.ui.view = { ...fit };
+  const fresh = !app.ui.view; if (fresh) app.ui.view = { ...fit };
   const V = app.ui.view;
   // sichtbarer Ausschnitt (das SVG zeigt bei abweichendem Seitenverhältnis mehr als die viewBox)
   const vis = () => { const r = svg.getBoundingClientRect(); const ar = r.width && r.height ? r.width / r.height : V.w / V.h; return { w: Math.max(V.w, V.h * ar), h: Math.max(V.h, V.w / ar) }; };
@@ -538,9 +538,11 @@ function setupBoard() {
     const ar = r.width / r.height; const phone = Math.min(innerWidth, innerHeight) < 600;
     let w = fit.w, h = fit.h;
     if (phone) { if (w / h > ar) w = h * ar; else h = w / ar; }
+    // Breite Bildschirme (z. B. Laptop 16:9): Fehlt nur wenig, dann Lager links und Wahrzeichen-Liste rechts ganz zeigen
+    else if (fit.h * ar < TABLE.w && fit.h * ar > TABLE.w * 0.85) { const y0 = Math.min(fit.y, SIDE.piles.y - 200); Object.assign(V, { x: TABLE.x, y: y0, w: TABLE.w, h: fit.y + fit.h - y0 }); apply(); return; }
     Object.assign(V, { x: fit.x + (fit.w - w) / 2, y: fit.y + (fit.h - h) / 2, w, h }); apply();
   };
-  apply();
+  apply(); if (fresh) requestAnimationFrame(() => app.ui.resetView());
   const k = () => { const r = svg.getBoundingClientRect(); return Math.max(V.w / r.width, V.h / r.height); };
   const toSvg = (px, py) => { const r = svg.getBoundingClientRect(); const kk = k(); const ox = (r.width - V.w / kk) / 2, oy = (r.height - V.h / kk) / 2; return [V.x + (px - r.left - ox) * kk, V.y + (py - r.top - oy) * kk]; };
   const zoom = (f, px, py) => {
@@ -885,7 +887,7 @@ function renderGame() {
 
   $('#players').querySelectorAll('[data-tafel]').forEach((b) => (b.onclick = () => tafelDialog(b.dataset.tafel)));
   // Baukosten
-  const cOpen = LS.get('svh-costs-open', innerWidth > 900 && innerHeight < innerWidth);
+  const cOpen = LS.get('svh-costs-open', innerWidth > 900 && innerHeight < innerWidth && innerHeight > 520);
   $('#costs').classList.toggle('closed', !cOpen); $('#game').classList.toggle('costs-closed', !cOpen);
   $('#costs').innerHTML = `<h3 id="costs-t" title="Ein- und ausklappen">Baukosten <span class="tog">${cOpen ? '▾' : '▸'}</span></h3>` + ['road', 'settlement', 'city', 'dev', 'landmark'].map((k) => `<div class="cost"><div class="cn">${BI(k)}${E.COST_NAME[k]}<small>${VP_FOR[k] ? `<span class="vpicon">+${VP_FOR[k]} SP</span>` : k === 'dev' ? `<i class="mini ek"></i>${s.deck.length}` : ''}</small></div><div class="cr">${resChips(E.COST[k])}</div></div>`).join('');
   $('#costs-t').onclick = () => { LS.set('svh-costs-open', !cOpen); renderGame(); };

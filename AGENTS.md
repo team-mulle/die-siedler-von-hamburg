@@ -44,7 +44,7 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 
 Mehrgeräte-Ablauf (seit 1.0.22): Ist eine Person, auf die das Spiel wartet, über 20 s offline, zeigt der Gastgeber `#offline` (`offlineNotice()` in main.js); „Computer spielt für …“ setzt `device = 'bot'` und merkt `awayFrom`, beim nächsten `hello` des Geräts wird zurückgetauscht. Sonderbauphase überspringt Personen ohne Baumöglichkeit (`canSbp` in engine.js).
 
-Layout: Hochformat, Tablet und ein eigenes Querformat fürs Handy (`@media (orientation: landscape) and (max-height: 520px)` in `css/style.css`); dort stehen die Handkarten als Spalte, die Knöpfe daneben (`#hand` als Grid). Der Sichtschutz beim Weitergeben ist `handover()` in main.js (Pergament-Karte `.ho-card`).
+Layout: Hochformat, Tablet und ein eigenes Querformat fürs Handy (`@media (orientation: landscape) and (max-height: 520px)` in `css/style.css`); dort stehen die Handkarten als Spalte, die Knöpfe daneben (`#hand` als Grid). Der Sichtschutz beim Weitergeben ist `handover()` in main.js (Pergament-Karte `.ho-card`). Seit 1.0.26 im Handy-Querformat: Startseite als Raster (`.title-card.start`), Fenster kompakt (`.modal …`), Baukosten standardmäßig zu; im Hochformat `#game` mit `minmax(0, 1fr)`, damit nichts die Seite verbreitert. Meldungen (`#toast`) rutschen bei offenem Fenster nach unten. Grundansicht des Bretts: `app.ui.resetView` (auch beim ersten Aufbau); auf breiten Bildschirmen zeigt sie Lager und Wahrzeichen-Liste ganz.
 
 Rückgängig: `undoLabel()` in main.js legt fest, welche Aktionen zurückgenommen werden können (Bauen, Tausch mit dem Vorrat, Erfindung). Geraubte Karte: am gemeinsamen Gerät nur sichtbar, wenn die Hand des Räubers gerade aufgedeckt ist (`stealFlip`).
 
