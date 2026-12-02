@@ -12,7 +12,11 @@ const BUILD_OF = (w) => (w.startsWith('Stra') ? 'road' : w.startsWith('Sied') ? 
 function withBuildIcons(html) { return html.replace(BUILD_WORDS, (w) => `<span class="bword">${BI(BUILD_OF(w))}${w}</span>`); }
 // Texte mit Rohstoffen: „2 Holz“ wird zu zwei kleinen Holzkarten
 const RES_WORDS = new RegExp('(\\d+) (Holz|Lehm|Wolle|Getreide|Stahl)\\b', 'g');
-export function logHTML(t) {
+// Würfelzahl als Würfel in der Farbe der Person, die gewürfelt hat
+function hell(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return true; const v = parseInt(m[1], 16); return (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) > 170; }
+export const dieChip = (n, color) => `<span class="ldie ${hell(color) ? 'light' : ''}" style="--pc:${color || '#fffdf5'}">${n}</span>`;
+export function logHTML(t, color) {
+  if (color !== undefined) return logHTML(t).replace(/würfelt (\d+)\./, (m, n) => `würfelt ${dieChip(n, color)}`);
   const N2R = { Holz: 'holz', Lehm: 'lehm', Wolle: 'wolle', Getreide: 'getreide', Stahl: 'stahl' };
   return withBuildIcons(esc(t)).replace(/\b(Entwicklungskarten?)\b/g, (w) => `<span class="lchips">${DEV_CHIP()}</span>${w}`).replace(RES_WORDS, (m, n, w) => { n = +n; const r = N2R[w]; return n <= 4 ? `<span class="lchips" title="${n} ${w}">${resChips({ [r]: n })}</span>` : `<span class="lchips" title="${n} ${w}">${n}×${resChips({ [r]: 1 })}</span>`; });
 }

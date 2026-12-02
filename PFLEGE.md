@@ -14,6 +14,7 @@ Fehler finden und notfalls zurück zur letzten guten Version. Du brauchst dafür
 - Bei jedem Hochladen prüft GitHub automatisch, ob alles funktioniert. Nur wenn die Prüfung grün ist, geht die neue Version live.
 - **Nichts geht verloren.** Jede frühere Version liegt auf GitHub und lässt sich in Minuten wiederherstellen (Abschnitt 6, Ablauf D).
 - Spielwerte stehen in `js/einstellungen.js`, Texte in `js/texte.js`, `js/places.js` und `js/rules.js`.
+- Das App-Symbol entsteht mit `node tools/logo/run.cjs` (Server auf 8080 nötig) aus `tools/logo/logo.html`.
 - Wahlregeln werden vor dem Spiel in der Wartehalle unter „Optionen“ eingeschaltet, z. B. die Sonderbauphase (seit 1.0.27, Standard aus). Die Option steht in `js/main.js` bei `opt-sbp`, die Regel selbst in `js/engine.js`.
 
 ---

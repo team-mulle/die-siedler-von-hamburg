@@ -44,7 +44,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.28';
+export const VERSION = '1.0.29';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -363,7 +363,7 @@ function renderLobby() {
   const joinUrl = location.origin + location.pathname + '?join=' + L.code;
   $('#app').innerHTML = `<div class="screen"><div class="title-card">
     <h1 class="big-title" style="font-size:34px">Neues Spiel</h1>
-    <p class="subtitle">${isHost ? 'Lege fest, wer mitspielt. Mehrere Personen können sich ein Gerät teilen.' : 'Füge die Personen hinzu, die auf diesem Gerät spielen.'}</p>
+    <p class="subtitle">${isHost ? 'Wer spielt mit? Mehrere können sich ein Gerät teilen.' : 'Füge die Personen hinzu, die auf diesem Gerät spielen.'}</p>
     <h3>Mitspieler (${L.players.length}/${E.MAX_PLAYERS})</h3>
     <div class="lobby-players">${L.players.map((p, i) => {
       const mine = p.device === DEV; const bot = p.device === 'bot';
@@ -382,15 +382,15 @@ function renderLobby() {
       <h3 style="margin-top:14px">Andere Geräte</h3>
       ${L.netOn && app.host ? `<div class="room"><div><div class="muted">Raumcode</div><div class="code">${L.code}</div>
         <div class="muted"><span class="net ${app.net}"></span> ${app.net === 'on' ? 'bereit' : 'verbindet…'} · ${Object.keys(L.devices).length - 1} Gerät(e)</div></div>
-        <div class="qr" id="qr"></div><div class="muted" style="flex:1;min-width:180px">Auf dem anderen iPad/iPhone diese Seite öffnen, „Einem Spiel beitreten“ wählen und den Code eingeben, oder den QR-Code scannen.</div></div>`
-        : `<p class="muted">Jede/r kann auch auf einem eigenen iPhone oder iPad mitspielen. Dazu braucht es Internet.</p><button class="btn" id="net">${ICON('einladen')}Andere Geräte einladen</button>`}
+        <div class="qr" id="qr"></div><div class="muted" style="flex:1;min-width:180px">QR-Code scannen oder „Einem Spiel beitreten“ wählen und den Code eingeben.</div></div>`
+        : `<p class="muted">Mitspielen auf eigenen Handys (braucht Internet).</p><button class="btn" id="net">${ICON('einladen')}Andere Geräte einladen</button>`}
       <h3 style="margin-top:14px">Optionen</h3>
-      <label class="chk"><input type="checkbox" id="opt-priv" ${L.opts.privacy ? 'checked' : ''}> Sichtschutz beim Weitergeben des Geräts</label>
-      <label class="chk"><input type="checkbox" id="opt-dice" ${L.opts.realDice ? 'checked' : ''}> Mit echten Würfeln spielen (Augenzahl eintippen)</label>
-      <label class="chk"><input type="checkbox" id="opt-rnd" ${L.opts.randomNumbers ? 'checked' : ''}> Zufallsmodus: Zahlen zufällig auf die Felder verteilen${L.players.length >= 5 ? ' <span class="muted">(ab 5 Personen empfohlen, das feste Brett bevorzugt die ersten Startplätze)</span>' : ''}</label>
-      <label class="chk"><input type="checkbox" id="opt-voice" ${LS.get('svh-voice', true) ? 'checked' : ''}> Gewürfelte Zahl laut ansagen (auf diesem Gerät)</label>
-      <label class="chk"><input type="checkbox" id="opt-board" ${L.opts.boardOnly ? 'checked' : ''}> Dieses Gerät ist nur das Spielbrett (alle spielen auf eigenen Geräten, große Anzeige für Würfel und Ertrag)</label>
-      <label class="chk"><input type="checkbox" id="opt-sbp" ${L.opts.sbp ? 'checked' : ''}> Sonderbauphase (ab ${E.SBP_FROM} Personen): Nach jedem Zug dürfen alle anderen der Reihe nach bauen oder eine Entwicklung kaufen, aber nicht handeln${L.players.length < E.SBP_FROM ? ' <span class="muted">(bei weniger Personen ohne Wirkung)</span>' : ''}</label>
+      <label class="chk"><input type="checkbox" id="opt-priv" ${L.opts.privacy ? 'checked' : ''}> Sichtschutz beim Weitergeben</label>
+      <label class="chk"><input type="checkbox" id="opt-dice" ${L.opts.realDice ? 'checked' : ''}> Echte Würfel benutzen</label>
+      <label class="chk"><input type="checkbox" id="opt-rnd" ${L.opts.randomNumbers ? 'checked' : ''}> Zahlen zufällig verteilen${L.players.length >= 5 ? ' <span class="muted">(empfohlen)</span>' : ''}</label>
+      <label class="chk"><input type="checkbox" id="opt-voice" ${LS.get('svh-voice', true) ? 'checked' : ''}> Würfelzahl ansagen</label>
+      <label class="chk"><input type="checkbox" id="opt-board" ${L.opts.boardOnly ? 'checked' : ''}> Dieses Gerät ist nur das Spielbrett</label>
+      <label class="chk"><input type="checkbox" id="opt-sbp" ${L.opts.sbp ? 'checked' : ''}> Sonderbauphase <span class="muted">(ab ${E.SBP_FROM} Personen, siehe Spielregeln)</span></label>
       <div class="foot"><button class="btn" id="back">Zurück</button><button class="btn primary" id="start" ${L.players.length < 2 ? 'disabled' : ''}>Spiel starten</button></div>`
     : `<p class="muted"><span class="net ${app.net}"></span> Verbunden mit Raum <b>${esc(L.code)}</b>. Warte, bis der Gastgeber das Spiel startet.</p>
       <div class="foot"><button class="btn" id="back">Verlassen</button></div>`}
@@ -883,7 +883,7 @@ function renderGame() {
     return `<div class="pcard ${p.i === s.current ? 'cur' : ''} ${compact ? 'compact' : ''}"><div class="nm"><span class="dot" style="background:${colorHex(p.color)}"></span><span class="pn">${esc(p.name)}</span>${s.longest === p.i ? `<span class="stf" title="Längste Handelsstraße +2" data-tafel="longest"><img src="${TAFEL.longest}" alt=""></span>` : ''}${s.army === p.i ? `<span class="stf" title="Größte Piratenmacht +2" data-tafel="army"><img src="${TAFEL.army}" alt=""></span>` : ''}<span class="vp" title="Siegpunkte">${vp}</span></div>
       <div class="stats"><span class="rc" title="Rohstoffkarten"><i class="mini rk"></i>${hc}</span><span title="Entwicklungskarten"><i class="mini ek"></i>${dc}</span><span title="Ausgespielte Piraten">${CHEST}${p.knights}</span><span title="Längste zusammenhängende Straße"><img class="stroad" src="assets/icons/b_road.png" alt="">${E.longestRoad(s, p.i)}</span><span class="slm" title="Gebaute Wahrzeichen"><img class="stroad" src="assets/icons/b_landmark.png" alt="">${p.landmarks || 0}</span></div>
       <div class="badges">${s.longest === p.i ? '<span class="badge tafel" data-tafel="longest"><img src="' + TAFEL.longest + '" alt="">Handelsstraße +2</span>' : ''}${s.army === p.i ? '<span class="badge tafel" data-tafel="army"><img src="' + TAFEL.army + '" alt="">Piratenmacht +2</span>' : ''}${p.landmarks ? `<span class="badge">${p.landmarks}× Wahrzeichen</span>` : ''}${p.device === 'bot' ? '<span class="badge off" style="background:#e9d9b4">' + ICON('roboter') + 'Computer</span>' : ''}${p.device !== DEV && p.device !== 'bot' && devName ? `<span class="badge off" style="background:#e9d9b4">${ICON('handy')}${esc(devName)}${app.lobby.devices[p.device]?.online === false ? ' (offline)' : ''}</span>` : ''}${myBtn}</div></div>`;
-  }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${logHTML(l.t)}</div>`).join('')}</div>`;
+  }).join('') + `<div class="log" id="log">${s.log.slice(-14).reverse().map((l) => `<div>${logHTML(l.t, rollColor(l))}</div>`).join('')}</div>`;
   $('#players').querySelectorAll('[data-my]').forEach((b) => (b.onclick = () => myCards(+b.dataset.my)));
 
   $('#players').querySelectorAll('[data-tafel]').forEach((b) => (b.onclick = () => tafelDialog(b.dataset.tafel)));
@@ -1115,7 +1115,7 @@ function renderBanner(viewer) {
   let ht = '';
   if (mine.includes(s.current)) {
     if (s.phase === 'setup' && app.ui.tent) ht = '✓ Platz vorgemerkt: unten bestätigen oder einen anderen Platz antippen';
-    else if (s.phase === 'setup') ht = s.setup.step === 'settlement' ? BI('settlement') + 'Wähle einen Stadtteil für deine Siedlung' : BI('road') + 'Lege eine Straße an deine neue Siedlung';
+    else if (s.phase === 'setup') ht = s.setup.step === 'settlement' ? BI('settlement') + `Wähle einen Stadtteil für deine ${s.setup.pos >= s.players.length ? 'zweite' : 'erste'} Siedlung` : BI('road') + `Lege eine Straße an deine ${s.setup.pos >= s.players.length ? 'zweite' : 'erste'} Siedlung`;
     else if (s.pending?.robber && !s.pending.discard) ht = CHEST + 'Tippe auf ein Feld, um die Schatzkiste zu versetzen';
     else if (s.freeRoads) ht = BI('road') + `Baue ${s.freeRoads} kostenlose Straße${s.freeRoads > 1 ? 'n' : ''}`;
     else if (app.ui.build) ht = BI(app.ui.build) + { road: 'Tippe auf einen leuchtenden Weg', settlement: 'Tippe auf einen leuchtenden Stadtteil', city: 'Tippe auf eine deiner Siedlungen', landmark: 'Tippe auf ein leuchtendes Wahrzeichen' }[app.ui.build];
@@ -1180,6 +1180,8 @@ function counterDialog(seat) {
   $('#cgo', m).onclick = () => { closeModal(); act(seat, { type: 'counter', give: { ...g }, get: { ...r } }); };
 }
 
+// Farbe der Person, die gewürfelt hat (für den Würfel im Spielverlauf)
+function rollColor(l) { const p = l.p != null ? app.state?.players[l.p] : null; return p ? colorHex(p.color) : null; }
 function notify() {
   const s = app.state; const mine = localSeats();
   if (!app.ui.stealInit) { app.ui.stealInit = true; app.ui.lastSteal = s.lastSteal?.seq || 0; }
@@ -1187,7 +1189,9 @@ function notify() {
   if (app.ui.logGame !== gameKey(s) || app.ui.lastLogN == null || app.ui.lastLogN > lastN) { app.ui.lastLogN = lastN; app.ui.logGame = gameKey(s); }
   const fresh = s.log.filter((l) => l.n > app.ui.lastLogN); app.ui.lastLogN = lastN;
   const lastRoll = fresh.map((l) => /würfelt (\d+)\./.exec(l.t)).filter(Boolean).pop(); if (lastRoll && s.phase !== 'startroll') sayRoll(+lastRoll[1]);
-  if (s.phase !== 'gameover') for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug|spielt|Boberger Dünen und erhält|tauscht mit/.test(l.t)) toast(logHTML(l.t), false, true);
+  // Bauen auf einem anderen Gerät (oder vom Computer) wird kurz gemeldet, damit alle mitbekommen, was entsteht
+  const fremd = (l) => l.p != null && !mine.includes(l.p) && /baut eine Straße|gründet eine Siedlung|zur Stadt aus/.test(l.t) && s.phase !== 'setup';
+  if (s.phase !== 'gameover') for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug|spielt|Boberger Dünen und erhält|tauscht mit/.test(l.t) || fremd(l)) toast(logHTML(l.t, rollColor(l)), false, true);
   const st = s.lastSteal;
   if (st && st.seq !== app.ui.lastSteal) {
     app.ui.lastSteal = st.seq;
@@ -1472,7 +1476,7 @@ function infoDialog(vid) {
     const m = modal(`<h2>${esc(L.name)} ${infoDot('lm:' + v.landmark).replace('class="idot"', 'class="idot inline"')}</h2><div class="place-info"><div class="view3d" id="v3d"><img src="assets/figuren/${v.landmark}.png" alt=""><span class="v3hint">Wird geladen…</span></div><div>
       <p class="iconrow"><span>Kosten</span>${resChips(E.COST.landmark)}</p><p class="iconrow"><span>Belohnung</span>${rewardIcons(L)}</p>
       <p>${built != null ? `Errichtet von <b>${esc(s.players[built].name)}</b>. Alle dürfen jetzt darüber hinweg bauen.` : 'Noch nicht gebaut. Straßen enden hier, bis das Wahrzeichen steht.'}</p>
-      <span class="icard pl lmimg"><img src="${v.img}" alt="">${infoDot('lm:' + v.landmark)}</span></div></div>`, { kind: 'info', wide: true });
+      <span class="icard pl lmimg"><img src="${v.img}" alt=""></span></div></div>`, { kind: 'info', wide: true });
     view3d($('#v3d', m), v.landmark);
   }
 }
@@ -1549,7 +1553,7 @@ export function menuDialog() {
   if ($('#m-entw', m)) $('#m-entw', m).onclick = entwDialog;
   $('#m-rules', m).onclick = rulesDialog;
   $('#m-tut', m).onclick = () => { closeModal(); app.ui.tutorial = 0; renderTutorial(); };
-  $('#m-log', m).onclick = () => modal(`<h2>Spielverlauf</h2><div class="rules">${app.state.log.slice().reverse().map((l) => `<div style="border-bottom:1px dotted #d8bf8c;padding:3px 0">${logHTML(l.t)}</div>`).join('')}</div>`, { wide: true });
+  $('#m-log', m).onclick = () => modal(`<h2>Spielverlauf</h2><div class="rules">${app.state.log.slice().reverse().map((l) => `<div style="border-bottom:1px dotted #d8bf8c;padding:3px 0">${logHTML(l.t, rollColor(l))}</div>`).join('')}</div>`, { wide: true });
   $('#m-dev', m).onclick = devicesDialog;
   $('#m-fb', m).onclick = feedbackDialog;
   $('#m-voice', m).onclick = () => { const on = !LS.get('svh-voice', true); LS.set('svh-voice', on); closeModal(); toast(on ? 'Die gewürfelte Zahl wird angesagt.' : 'Würfelansage ist aus.'); if (on) sayRoll(8); };
