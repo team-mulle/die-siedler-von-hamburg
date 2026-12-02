@@ -30,7 +30,7 @@ jobs:
           NUTZER: ${{ vars.CODEBERG_USER }}
         run: |
           if [ -n "$TOKEN" ] && [ -n "$NUTZER" ]; then echo "an=ja" >> "$GITHUB_OUTPUT"; else echo "Spiegel noch nicht eingerichtet (CODEBERG_TOKEN / CODEBERG_USER fehlen) - nichts zu tun."; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.check.outputs.an == 'ja'
         with:
           fetch-depth: 0
