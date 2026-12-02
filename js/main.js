@@ -44,7 +44,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.30';
+export const VERSION = '1.0.31';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -82,7 +82,7 @@ function sendSync(dev) {
     if (sent.board === key) { delete st.board; st.boardRef = key; } else sent.board = key;
     if (st.log.length > 40) { st.logTail = true; st.log = st.log.slice(-40); }
   }
-  app.host.send(dev, { t: 'sync', lobby: app.lobby, state: st, undo: app.state ? seats.filter((i) => undoAvail(i)) : [] });
+  app.host.send(dev, { t: 'sync', v: VERSION, lobby: app.lobby, state: st, undo: app.state ? seats.filter((i) => undoAvail(i)) : [] });
 }
 // Mitspieler-Gerät: Brett und Verlauf wieder zusammensetzen
 function mergeSync(st) {
@@ -103,6 +103,9 @@ function hostMessage(dev, m) {
   if (m.t === 'hello') {
     delete app.sent[dev];
     L.devices[dev] = { name: m.name || 'Gerät', online: true };
+    // Andere Version auf dem Gerät (ältere schicken gar keine mit): Hinweis, damit alle gleich spielen
+    const vt = app.ui.vToast || (app.ui.vToast = {});
+    if (m.v !== VERSION && vt[dev] !== (m.v || '-')) { vt[dev] = m.v || '-'; toast((m.name || 'Ein Gerät') + ' hat ' + (m.v ? 'Version ' + m.v : 'eine ältere Version') + ', hier ist ' + VERSION + '. Auf dem Gerät die App schließen und neu öffnen.', true); }
     // Hat der Computer vertretungsweise gespielt, gehört der Platz wieder diesem Gerät
     for (const [i, P] of L.players.entries()) if (P.awayFrom === dev) { P.device = dev; delete P.awayFrom; if (app.state) app.state.players[i].device = dev; toast(P.name + ' spielt wieder selbst.'); }
     syncAll(); toast((m.name || 'Ein Gerät') + ' ist verbunden.'); render();
@@ -255,8 +258,10 @@ function startClient(code, name) {
   app.mode = 'client'; app.lobby = null; app.state = null;
   LS.set('svh-client', { code, name }); LS.set('svh-last', 'client');
   app.client = new Client(code, DEV, name, {
+    version: VERSION,
     message: (m) => {
       if (m.t === 'sync') {
+        if (m.v && m.v !== VERSION && app.ui.vWarn !== m.v) { app.ui.vWarn = m.v; versionHint(m.v); }
         if (m.state && !m.state.board && app.cBoard?.key !== m.state.boardRef) { app.client.send({ t: 'needBoard' }); return; }
         app.lobby = m.lobby; app.state = mergeSync(m.state); app.clientUndo = m.undo || []; render();
       }
@@ -267,6 +272,19 @@ function startClient(code, name) {
   });
   app.client.start().catch((e) => toast(e.message, true));
   render();
+}
+
+// Gastgeber und dieses Gerät haben verschiedene Versionen
+function versionHint(hv) {
+  const neuer = (x) => x.split('.').map(Number).reduce((a, n) => a * 1000 + n, 0);
+  const alt = neuer(hv) > neuer(VERSION);
+  modal(`<h2>Verschiedene Versionen</h2><p>Der Gastgeber hat Version ${esc(hv)}, dieses Gerät Version ${VERSION}.</p>
+    <p>${alt ? 'Hol dir hier die neue Version. Danach verbindet sich das Gerät von selbst wieder.' : 'Bitte auf dem Gerät des Gastgebers die App schließen und neu öffnen, damit es die neue Version lädt.'}</p>
+    <div class="foot">${alt ? '<button class="btn primary" id="v-upd">Jetzt aktualisieren</button>' : ''}<button class="btn" data-close>Weiter so</button></div>`, { kind: 'version' });
+  if ($('#v-upd')) $('#v-upd').onclick = () => {
+    const go = () => location.reload();
+    navigator.serviceWorker?.getRegistration().then((r) => r && r.update()).catch(() => {}).finally(() => setTimeout(go, 1500));
+  };
 }
 
 // ---------- Rendering ----------

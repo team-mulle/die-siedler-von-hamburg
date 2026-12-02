@@ -19,7 +19,7 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 | `js/hilfen.js` | `$`, `esc`, `LS`, `toast`, Bildpfade (`CARD_RES`, `TAFEL` …) und feste Maße (Brett, Wahrzeichen-Figuren). Ohne Spielzustand |
 | `js/symbole.js` | Einheitliche Symbolik: `resChips`, `BI`, `DEV_ICON`, `DEV_CHIP`, `withBuildIcons`, `logHTML` (2. Argument Farbe: „würfelt N“ wird zum Würfel `dieChip` in Spielerfarbe, Farbe über `rollColor(l)` in main.js), `rulesWith*` |
 | `js/feedback.js`, `js/entwickler.js`, `js/modell3d.js` | Feedback-Dialog und Versand, Entwicklermodus, 3D-Ansicht der Wahrzeichen. feedback.js und entwickler.js importieren `app`, `modal` … aus main.js (Kreis-Import, funktioniert, weil sie erst beim Antippen laufen; auf oberster Ebene dort nichts aus main.js aufrufen) |
-| `js/net.js` | Mehrgeräte (PeerJS/WebRTC, MQTT-Ausweichweg). Heikel, nur mit gutem Grund ändern |
+| `js/net.js` | Mehrgeräte (PeerJS/WebRTC, MQTT-Ausweichweg). Heikel, nur mit gutem Grund ändern. Seit 1.0.31: Gastgeber abonniert alle `BROKERS` (erster über Port 443), Mitspieler nimmt den ersten erreichbaren; kein TURN mehr (openrelay tot). `hello` und `sync` tragen die Version (`v`); bei Abweichung Toast beim Gastgeber bzw. `versionHint()` beim Mitspieler |
 | `js/bot.js` | Computer-Gegner (`botAct`, `botFallback`) |
 | `js/texte.js`, `js/places.js`, `js/rules.js` | Texte (`places.js`: `PLACE_INFO` Stadtteile, `LANDMARK_INFO` Wahrzeichen); `rules.js` nutzt Template-Strings mit Werten aus `einstellungen.js` |
 | `js/icons.js` | Menü-/Oberflächen-Symbole als Inline-SVG im Spielstil: `ICON(name)`. Keine Emojis in der Oberfläche |

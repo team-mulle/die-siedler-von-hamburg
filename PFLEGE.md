@@ -242,8 +242,8 @@ Alles läuft heute für **0 €**. Bibliotheken (3D, Mehrgeräte, QR-Code) und S
 | --- | --- | --- |
 | GitHub (Repository, Pages, Actions) | Code, Veröffentlichung, Prüfung | App nicht erreichbar; installierte Apps laufen offline weiter |
 | Codeberg (freiwillig) | Zweite Sicherung des Repositorys (Abschnitt 11) | Nur die Sicherung fehlt |
-| PeerJS-Server, openrelay (in `js/net.js`) | Geräte finden sich über den Raumcode | Kein Mehrgeräte-Spiel |
-| MQTT-Vermittler emqx, hivemq (in `js/net.js`) | Ausweichweg im Mobilfunk | Nur der Ausweichweg fehlt |
+| PeerJS-Server (in `js/net.js`) | Geräte finden sich über den Raumcode | Kein Mehrgeräte-Spiel |
+| MQTT-Vermittler shiftr.io (Port 443), emqx, hivemq, mosquitto (in `js/net.js`) | Ausweichweg, wenn sich Geräte nicht direkt erreichen (Mobilfunk, getrennte oder strenge Netze). Der Gastgeber hört auf allen, ein Mitspieler nimmt den ersten, der klappt. Einen TURN-Server gibt es nicht mehr (der kostenlose openrelay.metered.ca ist seit Ende 2026 abgeschaltet) | Nur der Ausweichweg fehlt |
 | Formspree (`FEEDBACK_URL` in `js/feedback.js`) | Feedback per Mail, 50 Nachrichten im Monat frei | Feedback bleibt nur auf dem Gerät |
 
 ---
