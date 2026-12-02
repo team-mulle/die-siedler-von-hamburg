@@ -50,7 +50,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,4 +67,12 @@ jobs:
         with:
           path: _site
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true # GitHub meldet manchmal kurz „No artifacts …“ oder „try again later“
+      - name: Kurz warten, falls GitHub eine Störung hatte
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+      - id: deployment2
+        name: Zweiter Versuch
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5

@@ -212,7 +212,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | Apostroph im Text bricht etwas | In Texten mit `'...'` braucht ein Apostroph einen Schrägstrich davor: `\'` |
 | Mehrgeräte-Spiel verbindet nicht | Die Vermittlungsdienste sind kostenlos und ohne Garantie (Abschnitt 10). Ein Gerät für alle geht immer |
 | Deploy rot mit „Pages“-Fehler | Auf github.com: Settings → Pages → „Source“ muss auf „GitHub Actions“ stehen |
-| Deploy rot mit „Deployment failed, try again later“ oder „No artifacts named github-pages“ | Kurze Störung bei GitHub. Auf github.com unter „Actions“ den Lauf öffnen und „Re-run all jobs“ tippen (nicht nur die fehlgeschlagenen, sonst meldet GitHub „Multiple artifacts“) |
+| Deploy rot mit „Deployment failed, try again later“ oder „No artifacts named github-pages“ | Kurze Störung bei GitHub. Seit 2.12.2026 versucht der Ablauf es nach 45 Sekunden selbst ein zweites Mal; nur wenn auch das scheitert, kommt eine rote Mail. Auf github.com unter „Actions“ den Lauf öffnen und „Re-run all jobs“ tippen (nicht nur die fehlgeschlagenen, sonst meldet GitHub „Multiple artifacts“) |
 
 ---
 
