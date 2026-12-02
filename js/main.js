@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.33';
+export const VERSION = '1.0.34';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -272,6 +272,8 @@ function startClient(code, name) {
     status: (s, e) => { app.net = s; if (e && e.type === 'peer-unavailable') app.netMsg = 'Gastgeber mit Code ' + code + ' nicht erreichbar, versuche erneut…'; else if (e && e.type === 'relay') app.netMsg = 'Direkte Verbindung klappt nicht, ich versuche es über einen Vermittler…'; else if (e && e.type === 'norelay') app.netMsg = 'Auch der Vermittler ist nicht erreichbar. Bitte Internetverbindung prüfen.'; else if (e && e.type === 'timeout') app.netMsg = 'Der Gastgeber ist gefunden, aber die Verbindung kommt nicht zustande. Ich versuche es über einen Umweg erneut… Tipp: Beide Geräte ins selbe WLAN, Gastgeber-Gerät nicht sperren.'; else app.netMsg = ''; render(); },
   });
   app.client.start().catch((e) => toast(e.message, true));
+  // Hängt es länger, liegt es oft an einer älteren Version auf dem Gastgeber-Gerät
+  clearTimeout(app._langT); app._langT = setTimeout(() => { if (app.mode === 'client' && !app.lobby) { app.netMsg = 'Das dauert ungewöhnlich lange. Bitte auf dem Gastgeber-Gerät die App ganz schließen und neu öffnen (es braucht mindestens Version 1.0.33), dann hier „Zurück“ und neu beitreten.'; render(); } }, 20000);
   render();
 }
 

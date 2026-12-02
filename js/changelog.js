@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.34', d: '2026-12-02 22:13', items: ["Mehrere Geräte: Hängt das Verbinden länger als 20 Sekunden, steht da jetzt, was zu tun ist."] },
   { v: '1.0.33', d: '2026-12-02 22:06', items: ["Mehrere Geräte: Umweg über die Vermittler noch zuverlässiger (der Gastgeber antwortet auf jedem Weg, über den sich ein Gerät meldet)."] },
   { v: '1.0.32', d: '2026-12-02 22:03', items: ["Mehrere Geräte: Android- und Windows-Geräte hingen bei „Verbinde…“, wenn die direkte Leitung zwar aufging, aber nichts ankam. Jetzt wechselt das Gerät nach wenigen Sekunden selbst auf den Umweg über die Vermittler und sucht dort auf allen gleichzeitig."] },
   { v: '1.0.31', d: '2026-12-02 21:24', items: ["Mehrere Geräte: Verbinden klappt wieder in mehr Netzen (neuer Vermittler über den normalen Internet-Anschluss, Gastgeber hört auf allen Vermittlern). Haben Geräte verschiedene Versionen, gibt es einen Hinweis zum Aktualisieren."] },
