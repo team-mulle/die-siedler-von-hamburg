@@ -59,6 +59,7 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | `js/bot.js` | Wie die Computer-Gegner spielen | Mit Vorsicht |
 | `js/net.js` | Verbindung zwischen Geräten | **Möglichst nicht anfassen** |
 | `js/board.js` | Spielbrett, aus der Photoshop-Datei erzeugt | **Nie von Hand** |
+| `assets/brett_klein.jpg` | Brettbild (2400 px, ganze Photoshop-Datei verkleinert). Ändert sich nur ein Feld, den Ausschnitt aus der PSB einsetzen statt alles neu | Selten |
 | `sw.js` | Offline-Speicher (Liste aller Dateien) | **Nie von Hand**, wird erzeugt |
 | `css/style.css` | Aussehen (Farben, Größen, Abstände). Neues steht unten mit Versionsnummer im Kommentar. Bildschirmgrößen: Hochformat `(max-width: 900px), (orientation: portrait)`, Handy quer `(orientation: landscape) and (max-height: 520px)` (dort auch Startseite nebeneinander und kompakte Fenster), alles andere ist Tablet/Laptop | Mit Vorsicht |
 | `assets/` | Bilder: Brett-Kacheln, Karten, Figuren, Stadtteile, 3D-Modelle, Rohstofffelder als Sechsecke (`assets/felder/`) | Bild austauschen: ja, gleicher Name |
@@ -228,7 +229,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | `psbscan.py`, `psbext.py`, `geometry.py`, `board_raw.json`, `crop.json` | Spielbrett aus der Photoshop-Datei auslesen und `js/board.js` erzeugen |
 | `karten/` | Kartengenerator (siehe `karten/LIESMICH.md`) |
 | `wahrzeichen/`, `figuren_render.html` | 3D-Bilder der Wahrzeichen und Spielfiguren rendern |
-| `kartenrueckseiten.py`, `glowmaske.py`, `fix86.py` | Einzelne Grafiken erzeugen bzw. korrigieren |
+| `kartenrueckseiten.py`, `glowmaske.py`, `fix86.py` | Einzelne Grafiken erzeugen bzw. korrigieren (`fix86.py` ist seit 1.0.30 überholt: die Lehm-6 unten rechts stammt jetzt aus der Photoshop-Datei V2) |
 
 ---
 

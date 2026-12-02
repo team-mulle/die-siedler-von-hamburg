@@ -1,4 +1,5 @@
 # Lehmfeld unten rechts: gedruckte 8 durch eine 6 ersetzen.
+# ÜBERHOLT seit 1.0.30: Die 6 kommt jetzt direkt aus der Photoshop-Datei V2 (Zahlenchip ins assets/brett_klein.jpg eingesetzt).
 # Basis ist das Original-Lehmplättchen (mit 8). Die 8 wird entfernt und die 6 aus dem Wolle-6-Plättchen
 # (gleiche Schrift und Größe) genau an die Stelle der 8 gesetzt (gleiche Mitte, gleiche Grundlinie).
 from PIL import Image; import numpy as np, cv2

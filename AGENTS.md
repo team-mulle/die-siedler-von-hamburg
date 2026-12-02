@@ -25,7 +25,7 @@ erkläre kurz das Warum und ändere so wenig wie möglich.** Das Pflege-Handbuch
 | `js/icons.js` | Menü-/Oberflächen-Symbole als Inline-SVG im Spielstil: `ICON(name)`. Keine Emojis in der Oberfläche |
 | `tools/logo/` | `logo.html` (SVG) + `run.cjs` erzeugen `assets/logo.png` und `assets/icon-*.png` – Logo/Symbole nur dort ändern. App-Symbole haben Rand (viewBox in run.cjs), das maskierbare viel Rand für Android |
 | `js/changelog.js` | Versionsverlauf, neueste Version zuerst |
-| `js/board.js` | Generiert aus der Photoshop-Datei – nie von Hand ändern |
+| `js/board.js` | Generiert aus der Photoshop-Datei – nie von Hand ändern. Brettbild `assets/brett_klein.jpg` = ganze PSB (11811 px) auf 2400 px; Lehm-6 unten rechts seit 1.0.30 aus PSB V2 (`fix86.py` überholt) |
 | `sw.js` | Service Worker, generiert mit `python3 tools/mksw.py` – nie von Hand ändern |
 | `tools/alte_versionen.py` | Beim Deploy (Workflow, `fetch-depth: 0`): alle älteren Versionen aus der Git-Geschichte nach `_site/v/<Version>/` + `v/versionen.json` (optional Anzahl als 2. Argument); Commit-Titel müssen mit „Version X.Y.Z“ beginnen, Stände vor 1.0.7 werden per Uhrzeit aus changelog.js zugeordnet. Dateien ab 20 KB liegen nur einmal (gleich wie aktuell: `../../<pfad>`, sonst `_dateien/<sha1>`); ein eigener `v/<V>/sw.js` (ohne Cache) leitet um, `index.html` startet die Module erst, wenn er steuert. Testversionen bekommen localStorage-Vorsilbe `svh-test-<V>:`. Commits ohne App-Änderung nicht mit „Version“ beginnen. Knopf nur im Entwicklermodus (`changelogDialog`) |
 

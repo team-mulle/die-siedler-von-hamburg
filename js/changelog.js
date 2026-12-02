@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.30', d: '2026-12-02 19:21', items: ["Lehmfeld unten rechts: Die 6 ist jetzt die echte aus der neuen Brett-Vorlage (statt der nachgebauten)."] },
   { v: '1.0.29', d: '2026-12-02 14:45', items: ["Wartehalle mit weniger Text, die Sonderbauphase erklären die Spielregeln. Spielverlauf zeigt Würfel in der Farbe der Person. Bauen auf einem anderen Gerät wird kurz gemeldet. Wahrzeichen: nur noch ein Info-Punkt. Siegerliste: Siegpunkt-Symbol nicht mehr abgeschnitten. Startaufstellung nennt erste und zweite Siedlung. App-Symbol mit Rand, damit Android es nicht abschneidet."] },
   { v: '1.0.28', d: '2026-12-02 14:42', items: ["Handy quer: Das Spielfeld ist wieder zu sehen (Fehler aus 1.0.27)."] },
   { v: '1.0.27', d: '2026-12-02 09:40', items: ["Handeln und Bauen darfst du im Zug jetzt beliebig abwechseln. Am Anfang des Zuges zeigt die Übergabe auch neue Karten und Neuigkeiten, ein Tipp und es geht los. Die Sonderbauphase ist jetzt ein Schalter in der Wartehalle (Standard: aus). iPhone hoch: „Fertig“ in der Sonderbauphase bleibt im Bild. Handy quer: Feedback passt ohne Scrollen."] },
