@@ -1,7 +1,7 @@
 import * as E from './engine.js';
 import { BOARD } from './board.js';
 import { RULES_HTML, TUTORIAL } from './rules.js';
-import { Host, Client, randomCode } from './net.js';
+import { Host, Client, randomCode, NETZLOG } from './net.js';
 import { botAct, botFallback } from './bot.js';
 import { CHANGELOG } from './changelog.js';
 import { PLACE_INFO, LANDMARK_INFO } from './places.js';
@@ -39,12 +39,13 @@ export function geraetInfo() {
     Bildschirm: `${innerWidth}×${innerHeight}, Faktor ${devicePixelRatio}${standalone ? ', als App installiert' : ', im Browser'}`,
     Modus: app.mode === 'host' ? 'Gastgeber' + (L?.netOn ? ' mit Mehrgeräte-Spiel' : ' (ein Gerät)') : app.mode === 'client' ? 'Mitspieler-Gerät' : 'Startbildschirm',
     Spieler: L?.players ? L.players.map((p) => p.name + (p.device === 'bot' ? ' (Computer)' : '')).join(', ') : '-',
+    Verbindung: NETZLOG.length ? NETZLOG.slice(-15).join('\n') : '-',
     Fehler: FEHLER.length ? FEHLER.slice(-5).map((f) => `${f.at.slice(0, 16).replace('T', ' ')} [${f.v}] ${f.m}`).join('\n') : 'keine',
   };
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.31';
+export const VERSION = '1.0.32';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
