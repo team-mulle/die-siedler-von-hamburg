@@ -121,7 +121,14 @@ export class Host {
           if (w.m.t === 'hello' || !cur) {
             // Antworten über denselben Vermittler, über den das Gerät gekommen ist. Ein Hallo über den Vermittler heißt:
             // beim Gerät kommt direkt nichts an, also ab jetzt über den Vermittler antworten.
-            if (w.m.t === 'hello' || !cur || cur.relay || !cur.open) { if (!cur) netLog('Gerät ' + (w.m.name || w.dev) + ' über Vermittler ' + cl.options.hostname); this.conns.set(w.dev, { relay: true, open: true, send: (msg) => cl.publish(base + '/c/' + w.dev, JSON.stringify(msg), { qos: 1 }) }); }
+            if (w.m.t === 'hello' || !cur || cur.relay || !cur.open) {
+              // Das Gerät grüßt über alle Vermittler, die es erreicht, und nimmt den ersten, der antwortet.
+              // Darum über jeden Vermittler antworten, über den es gegrüßt hat.
+              const via = cur && cur.relay ? cur.via : new Set();
+              if (!via.size) netLog('Gerät ' + (w.m.name || w.dev) + ' über Vermittler ' + cl.options.hostname);
+              via.add(cl);
+              if (!cur || !cur.relay) this.conns.set(w.dev, { relay: true, open: true, via, send: (msg) => { const s = JSON.stringify(msg); for (const c of via) c.publish(base + '/c/' + w.dev, s, { qos: 1 }); } });
+            }
           }
           if (w.m.t === 'bye') { this.conns.delete(w.dev); this.h.leave?.(w.dev); return; }
           this.h.message(w.dev, w.m);
