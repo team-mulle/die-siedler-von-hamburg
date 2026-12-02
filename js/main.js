@@ -44,7 +44,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.26';
+export const VERSION = '1.0.27';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -390,7 +390,7 @@ function renderLobby() {
       <label class="chk"><input type="checkbox" id="opt-rnd" ${L.opts.randomNumbers ? 'checked' : ''}> Zufallsmodus: Zahlen zufällig auf die Felder verteilen${L.players.length >= 5 ? ' <span class="muted">(ab 5 Personen empfohlen, das feste Brett bevorzugt die ersten Startplätze)</span>' : ''}</label>
       <label class="chk"><input type="checkbox" id="opt-voice" ${LS.get('svh-voice', true) ? 'checked' : ''}> Gewürfelte Zahl laut ansagen (auf diesem Gerät)</label>
       <label class="chk"><input type="checkbox" id="opt-board" ${L.opts.boardOnly ? 'checked' : ''}> Dieses Gerät ist nur das Spielbrett (alle spielen auf eigenen Geräten, große Anzeige für Würfel und Ertrag)</label>
-      <p class="muted">${L.players.length >= E.SBP_FROM ? 'Ab ' + E.SBP_FROM + ' Personen gibt es die Sonderbauphase: Nach jedem Zug dürfen alle anderen der Reihe nach bauen oder eine Entwicklung kaufen, aber nicht handeln.' : 'Ab ' + E.SBP_FROM + ' Personen kommt automatisch die Sonderbauphase dazu.'}</p>
+      <label class="chk"><input type="checkbox" id="opt-sbp" ${L.opts.sbp ? 'checked' : ''}> Sonderbauphase (ab ${E.SBP_FROM} Personen): Nach jedem Zug dürfen alle anderen der Reihe nach bauen oder eine Entwicklung kaufen, aber nicht handeln${L.players.length < E.SBP_FROM ? ' <span class="muted">(bei weniger Personen ohne Wirkung)</span>' : ''}</label>
       <div class="foot"><button class="btn" id="back">Zurück</button><button class="btn primary" id="start" ${L.players.length < 2 ? 'disabled' : ''}>Spiel starten</button></div>`
     : `<p class="muted"><span class="net ${app.net}"></span> Verbunden mit Raum <b>${esc(L.code)}</b>. Warte, bis der Gastgeber das Spiel startet.</p>
       <div class="foot"><button class="btn" id="back">Verlassen</button></div>`}
@@ -419,6 +419,7 @@ function renderLobby() {
   if ($('#opt-priv')) $('#opt-priv').onchange = (e) => { L.opts.privacy = e.target.checked; saveHost(); };
   if ($('#opt-dice')) $('#opt-dice').onchange = (e) => { L.opts.realDice = e.target.checked; saveHost(); };
   if ($('#opt-rnd')) $('#opt-rnd').onchange = (e) => { L.opts.randomNumbers = e.target.checked; saveHost(); };
+  if ($('#opt-sbp')) $('#opt-sbp').onchange = (e) => { L.opts.sbp = e.target.checked; saveHost(); };
   if ($('#opt-voice')) $('#opt-voice').onchange = (e) => LS.set('svh-voice', e.target.checked);
   if ($('#opt-board')) $('#opt-board').onchange = (e) => {
     L.opts.boardOnly = e.target.checked;
@@ -441,7 +442,7 @@ function renderLobby() {
   if ($('#start')) $('#start').onclick = () => {
     if (L.players.length < 2) return;
     if (L.players.every((p) => p.device === 'bot')) return toast('Mindestens eine Person muss mitspielen.', true);
-    app.state = E.newGame(BOARD, L.players, { realDice: L.opts.realDice, randomNumbers: L.opts.randomNumbers });
+    app.state = E.newGame(BOARD, L.players, { realDice: L.opts.realDice, randomNumbers: L.opts.randomNumbers, sbp: !!L.opts.sbp && L.players.length >= E.SBP_FROM });
     app.ui = { ...app.ui, build: null, revealed: null, lastLog: 0 };
     syncAll();
     if (!LS.get('svh-tut-done')) { app.ui.tutorial = 0; renderTutorial(); }
@@ -844,7 +845,7 @@ function statusText() {
   if (s.phase === 'roll') return `${nm} ist am Zug${mine ? ' – würfeln' : ''}`;
   if (s.freeRoads) return `${nm} baut ${s.freeRoads} kostenlose Straße${s.freeRoads > 1 ? 'n' : ''}`;
   if (s.phase === 'sbp') return `Sonderbauphase: ${nm} darf bauen`;
-  return `${nm} ist am Zug${s.hasBuilt ? ' · Bauphase' : ''}`;
+  return `${nm} ist am Zug`;
 }
 
 function renderGame() {
@@ -911,24 +912,9 @@ function showNews(viewer) {
   if (['startroll', 'setup'].includes(s.phase)) return;
   // Nur wenn mehrere Personen an diesem Gerät spielen; eigene Geräte sehen alles ohnehin sofort
   if (localSeats().length < 2) return;
-  const key = gameKey(s);
-  const last = s.log.length ? s.log[s.log.length - 1].n : 0;
-  const all = LS.get('svh-news', {}); if (all.key !== key) { all.key = key; all.seen = {}; for (const P of s.players) all.seen[P.i] = last; }
-  const seen = all.seen[viewer] ?? 0;
-  const ev = s.log.filter((e) => e.n > seen && e.ev && e.ev.p !== viewer && (e.ev.dev || (e.ev.steal && e.ev.v === viewer)));
-  all.seen[viewer] = last; LS.set('svh-news', all);
+  const ev = newsEvents(viewer, true);
   if (!ev.length) return;
-  const name = (i) => esc(s.players[i]?.name || '?');
-  const item = (e) => {
-    const x = e.ev;
-    if (x.steal) return `<div class="nw">${x.res ? `<div class="nwc" data-fly="${x.res}" data-thief="${x.p}" style="background-image:url(${CARD_RES(x.res)})"></div>` : `<div class="nwc steal">${CHEST}</div>`}<div><b>${name(x.p)}</b> hat dir ${x.res ? `<b>1 ${E.RES_NAME[x.res]}</b>` : 'eine Rohstoffkarte'} geraubt.</div></div>`;
-    let t = `<b>${name(x.p)}</b> spielt <b>${E.DEV_NAME[x.dev]}</b>`;
-    if (x.dev === 'ritter') t += ' und versetzt die Schatzkiste.';
-    else if (x.dev === 'erfindung') t += ' und nimmt sich ' + resChips(x.res) + ' aus dem Vorrat.';
-    else if (x.dev === 'strassenbau') t += ' und baut zwei Straßen.';
-    else if (x.dev === 'monopol') { t += ' auf ' + E.RES_NAME[x.r] + ' und bekommt insgesamt ' + x.n + '.'; const mine = x.from?.[viewer]; if (mine) t += `<br>Du hast ${resChips({ [x.r]: mine })} abgegeben.`; else if (x.from) t += '<br>Du hattest keine.'; }
-    return `<div class="nw"><div class="nwc" style="background-image:url(${CARD_DEV(x.dev)})"></div><div>${t}</div></div>`;
-  };
+  const item = (e) => newsItem(e, viewer, true);
   document.body.insertAdjacentHTML('beforeend', `<div class="news"><div class="nwbox"><h3>${localSeats().length > 1 ? 'Seit deinem letzten Zug, ' + esc(s.players[viewer].name) : 'Neu im Spiel'}</h3>${ev.slice(-8).map(item).join('')}<button class="btn primary">OK</button></div></div>`);
   const w = document.querySelector('.news');
   const close = () => { w.remove(); };
@@ -941,6 +927,32 @@ function showNews(viewer) {
     const to = th && th.top >= 0 && th.bottom <= innerHeight && th.left >= 0 && th.right <= innerWidth ? th : top;
     flyCard(CARD_RES(c.dataset.fly), from, to, 0); c.classList.add('gone');
   }, 700 + k * 300));
+}
+
+// Neuigkeiten für eine Person seit ihrem letzten Blick (mark: als gesehen merken)
+function newsEvents(viewer, mark) {
+  const s = app.state; const key = gameKey(s);
+  const last = s.log.length ? s.log[s.log.length - 1].n : 0;
+  const all = LS.get('svh-news', {}); if (all.key !== key) { all.key = key; all.seen = {}; for (const P of s.players) all.seen[P.i] = last; LS.set('svh-news', all); }
+  const seen = all.seen[viewer] ?? 0;
+  const ev = s.log.filter((e) => e.n > seen && e.ev && e.ev.p !== viewer && (e.ev.dev || (e.ev.steal && e.ev.v === viewer)));
+  if (mark) { all.seen[viewer] = last; LS.set('svh-news', all); }
+  return ev;
+}
+// Eine Neuigkeit als Zeile. big: mit großem Kartenbild (eigenes Fenster), sonst kompakt für den Übergabe-Bildschirm,
+// dort bleibt die geraubte Rohstoffart verborgen (die anderen sehen den Bildschirm noch)
+function newsItem(e, viewer, big) {
+  const s = app.state; const x = e.ev; const name = (i) => esc(s.players[i]?.name || '?');
+  if (x.steal) {
+    const txt = `<b>${name(x.p)}</b> hat dir ${x.res && big ? `<b>1 ${E.RES_NAME[x.res]}</b>` : 'eine Rohstoffkarte'} geraubt.`;
+    return big ? `<div class="nw">${x.res ? `<div class="nwc" data-fly="${x.res}" data-thief="${x.p}" style="background-image:url(${CARD_RES(x.res)})"></div>` : `<div class="nwc steal">${CHEST}</div>`}<div>${txt}</div></div>` : `<div class="ho-nw">${CHEST}<span>${txt}</span></div>`;
+  }
+  let t = `<b>${name(x.p)}</b> spielt <b>${E.DEV_NAME[x.dev]}</b>`;
+  if (x.dev === 'ritter') t += ' und versetzt die Schatzkiste.';
+  else if (x.dev === 'erfindung') t += ' und nimmt sich ' + resChips(x.res) + ' aus dem Vorrat.';
+  else if (x.dev === 'strassenbau') t += ' und baut zwei Straßen.';
+  else if (x.dev === 'monopol') { t += ' auf ' + E.RES_NAME[x.r] + ' und bekommt insgesamt ' + x.n + '.'; const mine = x.from?.[viewer]; if (mine) t += `<br>Du hast ${resChips({ [x.r]: mine })} abgegeben.`; else if (x.from) t += '<br>Du hattest keine.'; }
+  return big ? `<div class="nw"><div class="nwc" style="background-image:url(${CARD_DEV(x.dev)})"></div><div>${t}</div></div>` : `<div class="ho-nw"><img class="ho-nwc" src="${CARD_DEV(x.dev)}" alt=""><span>${t}</span></div>`;
 }
 
 // Neue Karten groß zeigen und in die eigene Hand fliegen lassen:
@@ -1008,7 +1020,7 @@ function renderHand(viewer, isCur) {
       if (s.freeRoads) A += `<button class="btn" data-a="skipfree">${BI('road')}Freie Straße auslassen</button>`;
       else {
         // Ausgegraute Knöpfe bleiben antippbar und erklären, warum es gerade nicht geht
-        A += `<button class="btn ${s.hasBuilt ? 'off' : ''}" data-a="trade" ${s.hasBuilt ? `data-why="${esc(whyNot(viewer, 'trade'))}"` : ''}>⇄ Handeln</button>`;
+        A += `<button class="btn" data-a="trade">⇄ Handeln</button>`;
         const bb = (k, lbl, ok) => `<button class="btn ${app.ui.build === k ? 'on' : ''} ${ok ? '' : 'off'}" data-b="${k}" ${ok ? '' : `data-why="${esc(whyNot(viewer, k))}"`}>${lbl}</button>`;
         A += bb('road', BI('road') + 'Straße', L.roads.length) + bb('settlement', BI('settlement') + 'Siedlung', L.settlements.length) + bb('city', BI('city') + 'Stadt', L.cities.length) + bb('landmark', BI('landmark') + 'Wahrzeichen', L.landmarks.length);
         const devOk = E.canAfford(s.players[viewer], E.COST.dev) && s.deck.length;
@@ -1077,7 +1089,6 @@ document.addEventListener('visibilitychange', keepAwake);
 function whyNot(seat, k) {
   const s = app.state; const P = s.players[seat];
   const miss = (cost) => E.RES.filter((r) => (P.res[r] || 0) < (cost[r] || 0)).map((r) => `${cost[r] - (P.res[r] || 0)} ${E.RES_NAME[r]}`).join(', ');
-  if (k === 'trade') return 'Nach dem Bauen darf in diesem Zug nicht mehr gehandelt werden.';
   if (k === 'dev') return !s.deck.length ? 'Der Stapel mit Entwicklungskarten ist leer.' : 'Dir fehlt: ' + miss(E.COST.dev) + '.';
   if (k === 'road') { if (P.left.road <= 0) return 'Du hast alle ' + E.LIMITS.road + ' Straßen verbaut.'; if (!E.canAfford(P, E.COST.road)) return 'Dir fehlt: ' + miss(E.COST.road) + '.'; return 'Es gibt keinen freien Weg, der an deine Straßen oder Gebäude anschließt.'; }
   if (k === 'settlement') { if (P.left.settlement <= 0) return 'Alle ' + E.LIMITS.settlement + ' Siedlungen stehen schon auf dem Brett. Baue eine davon zur Stadt aus, dann wird eine Siedlung wieder frei.'; if (!E.canAfford(P, E.COST.settlement)) return 'Dir fehlt: ' + miss(E.COST.settlement) + '.'; return 'Kein freier Stadtteil liegt an deinen Straßen. Baue zuerst eine Straße zu einem freien Stadtteil.'; }
@@ -1276,6 +1287,11 @@ function handover(viewer) {
   const P = s.players[viewer];
   const why = s.pending?.discard?.[viewer] ? 'muss Karten abgeben' : s.phase === 'sbp' ? 'darf in der Sonderbauphase bauen' : 'ist am Zug';
   const rolls = rollsSince(viewer);
+  // Was seit dem letzten Zug dazukam: neue Rohstoffe (sind ohnehin öffentlich) und Neuigkeiten
+  const prev = app.ui.seen?.[viewer]; const gain = {};
+  if (prev && prev.key === gameKey(s) && P.res) for (const r of E.RES) if (P.res[r] > prev.res[r]) gain[r] = P.res[r] - prev.res[r];
+  const ev = newsEvents(viewer, false).slice(-5);
+  const news = Object.keys(gain).length || ev.length ? `<div class="ho-news"><div class="muted">Seit deinem letzten Zug</div>${Object.keys(gain).length ? `<div class="ho-nw ho-gain"><span>Neu für dich:</span> ${resChips(gain)}</div>` : ''}${ev.map((e) => newsItem(e, viewer, false)).join('')}</div>` : '';
   // Sichtschutz im Stil des Spiels: Pergament-Karte auf Holz, Wappen in Spielerfarbe, gewürfelte Zahlen als Würfel
   const kind = s.pending?.discard?.[viewer] ? 'Karten abgeben' : s.phase === 'sbp' ? 'Sonderbauphase' : 'Dein Zug';
   document.body.insertAdjacentHTML('beforeend', `<div class="handover" id="handover" data-seat="${viewer}"><div class="ho-card" style="--pc:${colorHex(P.color)}">
@@ -1285,10 +1301,16 @@ function handover(viewer) {
     <h1>${esc(P.name)}</h1>
     <div class="ho-why">${why[0].toUpperCase() + why.slice(1)}.</div>
     ${rolls}
+    ${news}
     <button class="btn primary ho-btn">${ICON('karten')}Meine Karten zeigen</button>
     <div class="ho-hint">${kind} · Die anderen schauen bitte kurz weg.</div>
   </div></div>`);
-  $('#handover .ho-btn').onclick = () => { app.ui.revealed = viewer; $('#handover').remove(); renderGame(); };
+  $('#handover .ho-btn').onclick = () => {
+    // alles Gezeigte gilt als gesehen: danach kommt kein weiteres Fenster mit neuen Karten oder Neuigkeiten
+    newsEvents(viewer, true); app.ui.seen = app.ui.seen || {};
+    if (P.res) app.ui.seen[viewer] = { key: gameKey(s), res: { ...P.res }, dev: (P.dev || []).length }; app.ui.lastShownViewer = viewer;
+    app.ui.revealed = viewer; $('#handover').remove(); renderGame();
+  };
 }
 
 // ---------- Dialoge ----------

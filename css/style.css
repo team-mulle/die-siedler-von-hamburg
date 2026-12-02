@@ -662,7 +662,8 @@ body:has(.handover) .flycard, body:has(#handover) .flycard { display: none; }
 body:has(#modal-root .modal) #toast { top: auto; bottom: calc(12px + var(--safe-b)); }
 /* 1.0.26: Hochformat – die Spalte darf nie breiter als der Bildschirm werden (Sonderbauphase am iPhone: „Fertig“ war abgeschnitten) */
 @media (max-width: 900px), (orientation: portrait) {
-  #game { grid-template-columns: minmax(0, 1fr); }
+  /* 1.0.27: auch bei zugeklappten Baukosten (#game.costs-closed hatte sonst Vorrang); der lange Kopfzeilentext in der Sonderbauphase hat die Spalte verbreitert */
+  #game, #game.costs-closed { grid-template-columns: minmax(0, 1fr); }
   #hand > *, .actions > * { min-width: 0; }
   .actions .btn { white-space: normal; }
   .sbp-hint { flex: 1 1 100%; }
@@ -671,4 +672,18 @@ body:has(#modal-root .modal) #toast { top: auto; bottom: calc(12px + var(--safe-
 @media (orientation: landscape) and (max-height: 520px) {
   #costs.closed h3#costs-t { writing-mode: horizontal-tb; transform: none; margin: 0; font-size: 13px; }
   #costs.closed { padding-top: 2px; padding-bottom: 2px; }
+}
+/* 1.0.27: Übergabe zeigt neue Karten und Neuigkeiten gleich mit (ein Bildschirm am Zuganfang) */
+.ho-news { margin: 10px auto 0; padding-top: 8px; border-top: 1px solid #c8963e; display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 14px; }
+.ho-news .muted { color: #8a6a43; font: 14px var(--head); letter-spacing: .05em; text-align: center; }
+.ho-nw { display: flex; align-items: center; gap: 8px; line-height: 1.3; }
+.ho-nw .chest { width: 26px; height: 22px; flex: none; }
+.ho-nwc { width: 22px; height: 33px; border-radius: 3px; flex: none; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.ho-gain { justify-content: center; flex-wrap: wrap; }
+@media (orientation: landscape) and (max-height: 520px) { .ho-news { margin-top: 6px; padding-top: 6px; font-size: 13px; } .ho-card .rolls { margin-top: 6px; padding-top: 6px; } .ho-btn { margin-top: 8px; padding: 8px 14px; font-size: 18px; } }
+/* 1.0.27: Handy quer – Feedback-Fenster passt ohne Scrollen bis „Absenden“ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .modal textarea#ft { height: 64px; min-height: 0; margin-top: 4px !important; }
+  .modal input#fn { padding-top: 6px; padding-bottom: 6px; }
+  .modal p.muted { font-size: 12px; line-height: 1.3; }
 }

@@ -39,12 +39,12 @@ export const RULES_HTML = `
 
 <h3>Ein Spielzug</h3>
 <p><b>1. Ertrag:</b> Würfeln. Jedes Feld mit der gewürfelten Zahl bringt Erträge: pro angrenzender Siedlung 1 Karte, pro Stadt 2 Karten.</p>
-<p><b>2. Handel:</b> Der Spieler am Zug darf mit allen Mitspielern tauschen (die anderen nur mit ihm, nicht untereinander). Mit dem Vorrat kann er beliebig oft <b>${VORRAT_TAUSCH} gleiche gegen 1 beliebige</b> Karte tauschen.</p>
+<p><b>2. Handeln und Bauen</b> in beliebiger Reihenfolge, auch abwechselnd: Der Spieler am Zug darf mit allen Mitspielern tauschen (die anderen nur mit ihm, nicht untereinander). Mit dem Vorrat kann er beliebig oft <b>${VORRAT_TAUSCH} gleiche gegen 1 beliebige</b> Karte tauschen.</p>
 <p>Ein Tauschangebot geht an alle. Wer möchte, sagt zu oder macht ein Gegenangebot. Der Spieler am Zug sucht sich dann aus, mit wem er tauscht.</p>
-<p><b>3. Bauen:</b> Straßen, Siedlungen, Städte, Wahrzeichen bauen und Entwicklungskarten kaufen. Wer gebaut hat, darf in diesem Zug nicht mehr handeln.</p>
+<p>Gebaut werden Straßen, Siedlungen, Städte und Wahrzeichen, außerdem kann man Entwicklungskarten kaufen. Danach darf man weiter handeln und wieder bauen.</p>
 
-<h3>Sonderbauphase (ab ${SBP_FROM} Spielern)</h3>
-<p>Ab ${SBP_FROM} Spielern dürfen nach jedem Zug alle anderen der Reihe nach noch bauen oder Entwicklungskarten kaufen, bevor der nächste Spieler würfelt. Wer sich gerade nichts leisten kann, wird automatisch übersprungen. In der Sonderbauphase wird nicht gehandelt und keine Entwicklungskarte ausgespielt.</p>
+<h3>Sonderbauphase (wahlweise, ab ${SBP_FROM} Spielern)</h3>
+<p>Die Sonderbauphase schaltest du vor dem Spiel unter „Optionen“ ein. Sie wirkt ab ${SBP_FROM} Spielern: Dann dürfen nach jedem Zug alle anderen der Reihe nach noch bauen oder Entwicklungskarten kaufen, bevor der nächste Spieler würfelt. Wer sich gerade nichts leisten kann, wird automatisch übersprungen. In der Sonderbauphase wird nicht gehandelt und keine Entwicklungskarte ausgespielt.</p>
 
 <h3>Baukosten</h3>
 <table>
@@ -94,7 +94,7 @@ export const TUTORIAL = [
   { t: 'Das Spielbrett', x: 'Ziehe mit einem Finger, um das Brett zu verschieben, und zoome mit zwei Fingern oder den Knöpfen + und −. Tippe auf einen Stadtteil oder ein Wahrzeichen, um sein Bild zu sehen.' },
   { t: 'Startaufstellung', x: 'Zuerst würfelt jeder einmal, wer die höchste Zahl hat, beginnt. Dann setzt jeder reihum eine Siedlung auf einen leuchtenden Stadtteil und eine Straße daran, danach in umgekehrter Reihenfolge eine zweite. Die zweite Siedlung bringt sofort Rohstoffe.' },
   { t: 'Würfeln und Ernten', x: 'Zu Beginn deines Zuges tippst du auf „Würfeln“. Alle Felder mit der gewürfelten Zahl liefern Rohstoffe an angrenzende Siedlungen (1 Karte) und Städte (2 Karten). Deine Karten siehst du unten.' },
-  { t: 'Handeln', x: `Über „Handeln“ tauschst du ${VORRAT_TAUSCH} gleiche Karten gegen 1 beliebige aus dem Vorrat oder machst Mitspielern ein Angebot. Sie können zusagen oder ein Gegenangebot machen, du wählst dann aus. Achtung: Nach dem ersten Bauen darfst du in diesem Zug nicht mehr handeln.` },
+  { t: 'Handeln', x: `Über „Handeln“ tauschst du ${VORRAT_TAUSCH} gleiche Karten gegen 1 beliebige aus dem Vorrat oder machst Mitspielern ein Angebot. Sie können zusagen oder ein Gegenangebot machen, du wählst dann aus. Handeln und Bauen darfst du im Zug beliebig abwechseln.` },
   { t: 'Bauen', x: 'Wähle Straße, Siedlung, Stadt oder Wahrzeichen. Alle erlaubten Plätze leuchten auf, tippe einen an. Die Baukosten stehen immer am Rand. Wahrzeichen bringen 1 Siegpunkt und eine Belohnung, und erst wenn sie gebaut sind, darf man über ihren Platz hinweg weiterbauen.' },
-  { t: 'Zug beenden und gewinnen', x: `Mit „Zug beenden“ ist der Nächste dran (ab ${SBP_FROM} Spielern dürfen vorher alle anderen in der Sonderbauphase noch bauen). Bei einer 7 wandert die Schatzkiste und es wird geraubt. Wer zuerst ${ZIEL.punkteViele} Siegpunkte hat (mit bis zu ${ZIEL.wenigeSpieler} Personen ${ZIEL.punkteWenige}), gewinnt. Viel Spaß in Hamburg!` },
+  { t: 'Zug beenden und gewinnen', x: `Mit „Zug beenden“ ist der Nächste dran (mit eingeschalteter Sonderbauphase dürfen ab ${SBP_FROM} Spielern vorher alle anderen noch bauen). Bei einer 7 wandert die Schatzkiste und es wird geraubt. Wer zuerst ${ZIEL.punkteViele} Siegpunkte hat (mit bis zu ${ZIEL.wenigeSpieler} Personen ${ZIEL.punkteWenige}), gewinnt. Viel Spaß in Hamburg!` },
 ];

@@ -415,7 +415,6 @@ export function apply(state, actor, a) {
     }
     case 'bank': {
       if (s.phase !== 'main' || !isCur || s.pending) err('Gerade nicht möglich.');
-      if (s.hasBuilt) err('Nach dem Bauen darf nicht mehr gehandelt werden.');
       if (!RES.includes(a.give) || !RES.includes(a.get) || a.give === a.get) err('Ungültig');
       if (me.res[a.give] < VORRAT_TAUSCH) err('Du brauchst ' + VORRAT_TAUSCH + ' gleiche Karten.');
       if (s.bank[a.get] < 1) err('Vorrat leer.');
@@ -425,7 +424,6 @@ export function apply(state, actor, a) {
     }
     case 'offer': { // nur der aktive Spieler bietet an
       if (s.phase !== 'main' || !isCur || s.pending) err('Gerade nicht möglich.');
-      if (s.hasBuilt) err('Nach dem Bauen darf nicht mehr gehandelt werden.');
       if (!canAfford(me, a.give)) err('Das hast du nicht.');
       if (!sum(a.give) || !sum(a.get)) err('Beide Seiten brauchen Karten.');
       s.trade = { id: ++s.seq, from: actor, give: a.give, get: a.get, to: a.to ?? null, declined: [], accepted: [], counters: {} };
