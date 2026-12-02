@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.28', d: '2026-12-02 14:42', items: ["Handy quer: Das Spielfeld ist wieder zu sehen (Fehler aus 1.0.27)."] },
   { v: '1.0.27', d: '2026-12-02 09:40', items: ["Handeln und Bauen darfst du im Zug jetzt beliebig abwechseln. Am Anfang des Zuges zeigt die Übergabe auch neue Karten und Neuigkeiten, ein Tipp und es geht los. Die Sonderbauphase ist jetzt ein Schalter in der Wartehalle (Standard: aus). iPhone hoch: „Fertig“ in der Sonderbauphase bleibt im Bild. Handy quer: Feedback passt ohne Scrollen."] },
   { v: '1.0.26', d: '2026-12-01 09:06', items: ["Handy quer: Startbildschirm mit Logo links und Knöpfen rechts, Fenster (Handeln, Monopol, Erfindung, Menü, Sieger) passen ohne Scrollen. Großes iPhone quer: Baukosten verdecken keine Knöpfe mehr. iPhone hoch: Knöpfe in der Sonderbauphase bleiben im Bild. Laptop: Lager und Wahrzeichen-Liste ganz sichtbar. Meldungen verdecken keine Fenstertitel mehr."] },
   { v: '1.0.25', d: '2026-11-30 23:17', items: ["Entwicklermodus: Im Versionsverlauf kannst du die letzten 5 älteren Versionen ausprobieren. Sie haben ihren eigenen Speicher, dein echtes Spiel bleibt unberührt."] },

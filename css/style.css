@@ -661,7 +661,8 @@ body:has(.handover) .flycard, body:has(#handover) .flycard { display: none; }
 /* 1.0.26: Meldungen stehen bei offenem Fenster unten, damit sie die Überschrift nicht verdecken */
 body:has(#modal-root .modal) #toast { top: auto; bottom: calc(12px + var(--safe-b)); }
 /* 1.0.26: Hochformat – die Spalte darf nie breiter als der Bildschirm werden (Sonderbauphase am iPhone: „Fertig“ war abgeschnitten) */
-@media (max-width: 900px), (orientation: portrait) {
+/* 1.0.28: nicht im Handy-Querformat (max-height 520px), dort hat das Raster drei Spalten – sonst fehlte das Spielfeld */
+@media (orientation: portrait), (max-width: 900px) and (min-height: 521px) {
   /* 1.0.27: auch bei zugeklappten Baukosten (#game.costs-closed hatte sonst Vorrang); der lange Kopfzeilentext in der Sonderbauphase hat die Spalte verbreitert */
   #game, #game.costs-closed { grid-template-columns: minmax(0, 1fr); }
   #hand > *, .actions > * { min-width: 0; }
