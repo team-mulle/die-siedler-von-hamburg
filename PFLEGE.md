@@ -60,6 +60,7 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | `js/net.js` | Verbindung zwischen Geräten | **Möglichst nicht anfassen** |
 | `js/board.js` | Spielbrett, aus der Photoshop-Datei erzeugt | **Nie von Hand** |
 | `assets/brett_klein.jpg` | Brettbild (2400 px, ganze Photoshop-Datei verkleinert). Ändert sich nur ein Feld, den Ausschnitt aus der PSB einsetzen statt alles neu | Selten |
+| `assets/t1/`, `assets/t2/` | Dasselbe Brett in Kacheln für scharfes Heranzoomen (t2 = volle Auflösung). Ein geändertes Feld muss auch hier rein, sonst sieht man beim Zoomen das alte | Selten |
 | `sw.js` | Offline-Speicher (Liste aller Dateien) | **Nie von Hand**, wird erzeugt |
 | `css/style.css` | Aussehen (Farben, Größen, Abstände). Neues steht unten mit Versionsnummer im Kommentar. Bildschirmgrößen: Hochformat `(max-width: 900px), (orientation: portrait)`, Handy quer `(orientation: landscape) and (max-height: 520px)` (dort auch Startseite nebeneinander und kompakte Fenster), alles andere ist Tablet/Laptop | Mit Vorsicht |
 | `assets/` | Bilder: Brett-Kacheln, Karten, Figuren, Stadtteile, 3D-Modelle, Rohstofffelder als Sechsecke (`assets/felder/`) | Bild austauschen: ja, gleicher Name |
