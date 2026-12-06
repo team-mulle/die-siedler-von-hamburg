@@ -1,4 +1,4 @@
-# Maske für das Würfel-Leuchten: weiß = sichtbar, weich ausgesparte Medaillons, Namensbänder und Wahrzeichen-Umrisse
+# Maske für das Würfel-Leuchten (CSS-Maske, seit 1.0.36 als Alpha-Bild): undurchsichtig = sichtbar, weich ausgesparte Medaillons, Namensbänder und Wahrzeichen-Umrisse
 import json, re
 from PIL import Image, ImageDraw, ImageFilter
 src = open('js/board.js').read(); BOARD = json.loads(src[src.index('{'):src.rindex('}') + 1])
@@ -18,4 +18,5 @@ for v in BOARD['vertices']:
         rr(x - w / 2 - 35, y - h / 2 - 35, x + w / 2 + 35, y + h / 2 + 35, 60)
         rr(v['x'] - 330, y + h / 2 - 25, v['x'] + 330, y + h / 2 + 175, 50)
 im = im.filter(ImageFilter.GaussianBlur(8))
-im.save('assets/glowmaske.png', optimize=True); print(im.size)
+out = Image.new('LA', im.size, 255); out.putalpha(im)
+out.save('assets/glowmaske_alpha.png', optimize=True); print(im.size)

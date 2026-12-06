@@ -91,6 +91,12 @@ label.chk input { width: 22px; height: 22px; }
 
 #board { grid-area: board; position: relative; overflow: hidden; touch-action: none; background: radial-gradient(ellipse at center, #efdcb2, #d6b980); }
 #board svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Flüssiger auf iPad/iPhone: #pan wird beim Verschieben/Zoomen nur per Transform bewegt (Grafikkarte);
+   die obere Ebene (Figuren, Leuchten, Ziele) ist eine eigene Ebene, damit ihr Pulsieren nicht das ganze Brett neu malen lässt. */
+#pan { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+#svg-oben, #svg-glow { pointer-events: none; will-change: transform; }
+#svg-glow { -webkit-mask: url(../assets/glowmaske_alpha.png) no-repeat var(--gm-x, 0) var(--gm-y, 0) / var(--gm-s, 100%) var(--gm-s, 100%); mask: url(../assets/glowmaske_alpha.png) no-repeat var(--gm-x, 0) var(--gm-y, 0) / var(--gm-s, 100%) var(--gm-s, 100%); }
+#svg-oben > g { pointer-events: visiblePainted; }
 .zoom-ctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
 .zoom-ctl .btn { width: 44px; padding: 0; font-size: 22px; }
 
