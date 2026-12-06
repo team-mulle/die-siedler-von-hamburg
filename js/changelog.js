@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.36', d: '2026-12-06 18:49', items: ["Flüssiger auf iPad und iPhone: Verschieben und Zoomen des Spielfelds ruckelt nicht mehr, und das Leuchten nach dem Würfeln bremst das Spiel nicht mehr aus."] },
   { v: '1.0.35', d: '2026-12-03 10:20', items: ["Lehmfeld unten rechts: Auch beim Heranzoomen ist jetzt die echte 6 aus der Brett-Vorlage zu sehen (mit feiner weißer Kontur)."] },
   { v: '1.0.34', d: '2026-12-02 22:13', items: ["Mehrere Geräte: Hängt das Verbinden länger als 20 Sekunden, steht da jetzt, was zu tun ist."] },
   { v: '1.0.33', d: '2026-12-02 22:06', items: ["Mehrere Geräte: Umweg über die Vermittler noch zuverlässiger (der Gastgeber antwortet auf jedem Weg, über den sich ein Gerät meldet)."] },

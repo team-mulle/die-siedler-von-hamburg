@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.35';
+export const VERSION = '1.0.36';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -499,7 +499,7 @@ function buildLayout() {
   $('#app').innerHTML = `<div id="game">
     <div id="topbar"><button class="btn small" id="menu">☰</button><div class="status" id="status"></div><div class="dice" id="dice"></div></div>
     <div id="players"></div>
-    <div id="board"><svg id="svg" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+    <div id="board"><div id="pan"><svg id="svg" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <pattern id="perg" patternUnits="userSpaceOnUse" width="2400" height="2400"><image href="assets/pergament.jpg" width="2400" height="2400"/></pattern>
         <linearGradient id="fx" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -514,7 +514,6 @@ function buildLayout() {
         <linearGradient id="gCy" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".14" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <mask id="mCx" maskUnits="userSpaceOnUse" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}"><rect x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" fill="url(#gCx)"/></mask>
         <mask id="mCy" maskUnits="userSpaceOnUse" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}"><rect x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" fill="url(#gCy)"/></mask>
-        <mask id="mFlash" maskUnits="userSpaceOnUse" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}"><image href="assets/glowmaske.png" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" preserveAspectRatio="none"/></mask>
       </defs>
       <rect x="-60000" y="-60000" width="130000" height="130000" fill="url(#perg)"/>
       <image href="assets/umgebung.jpg" x="${BG.x}" y="${BG.y}" width="${BG.w}" height="${BG.h}" preserveAspectRatio="none"/>
@@ -524,8 +523,11 @@ function buildLayout() {
       </g></g>
       <g id="l-side"></g>
       <g id="l-chips"></g><g id="l-hexhit"></g>
-      <g id="l-flash" mask="url(#mFlash)"></g><g id="l-spots"></g><g id="l-roads"></g><g id="l-pieces"></g><g id="l-targets"></g>
     </svg>
+    <svg id="svg-glow" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><g id="l-flash"></g></svg>
+    <svg id="svg-oben" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+      <g id="l-spots"></g><g id="l-roads"></g><g id="l-pieces"></g><g id="l-targets"></g>
+    </svg></div>
     <div class="zoom-ctl"><button class="btn" id="zin">+</button><button class="btn" id="zout">−</button><button class="btn" id="zfit" style="font-size:16px">⤢</button></div>
     <div id="hint" class="hint" style="display:none"></div><div id="banner"></div><div id="yield"></div></div>
     <div id="costs"></div>
@@ -539,24 +541,47 @@ function buildLayout() {
 }
 
 // Brett verschieben/zoomen
+// Für flüssiges Bewegen auf iPad/iPhone: Während der Finger auf dem Brett ist, wird das fertig gemalte Bild nur
+// verschoben/vergrößert (CSS-Transform, macht die Grafikkarte). Erst beim Loslassen wird der Ausschnitt (viewBox)
+// übernommen und das Brett einmal scharf neu gemalt.
 function setupBoard() {
-  const svg = $('#svg'); const box = $('#board');
+  const svg = $('#svg'); const oben = $('#svg-oben'); const glow = $('#svg-glow'); const pan = $('#pan'); const box = $('#board');
   const xs = BOARD.hexes.map((h) => h.x), ys = BOARD.hexes.map((h) => h.y);
   const fit = { x: Math.min(...xs) - 650, y: Math.min(...ys) - 700, w: Math.max(...xs) - Math.min(...xs) + 1300, h: Math.max(...ys) - Math.min(...ys) + 1400 };
   const fresh = !app.ui.view; if (fresh) app.ui.view = { ...fit };
   const V = app.ui.view;
+  // Größe der Brettfläche merken (nicht bei jeder Fingerbewegung neu messen, das kostet auf dem iPad Zeit)
+  let R = null; const rect = () => (R && R.width ? R : (R = box.getBoundingClientRect()));
   // sichtbarer Ausschnitt (das SVG zeigt bei abweichendem Seitenverhältnis mehr als die viewBox)
-  const vis = () => { const r = svg.getBoundingClientRect(); const ar = r.width && r.height ? r.width / r.height : V.w / V.h; return { w: Math.max(V.w, V.h * ar), h: Math.max(V.h, V.w / ar) }; };
+  const vis = () => { const r = rect(); const ar = r.width && r.height ? r.width / r.height : V.w / V.h; return { w: Math.max(V.w, V.h * ar), h: Math.max(V.h, V.w / ar) }; };
   const clampV = () => {
     const a = vis(); let cx = V.x + V.w / 2, cy = V.y + V.h / 2;
     const lim = (c, half, lo, hi) => (hi - lo <= 2 * half ? (lo + hi) / 2 : Math.min(Math.max(c, lo + half), hi - half));
     cx = lim(cx, a.w / 2, BG.x, BG.x + BG.w); cy = lim(cy, a.h / 2, BG.y, BG.y + BG.h);
     V.x = cx - V.w / 2; V.y = cy - V.h / 2;
   };
-  const apply = () => { clampV(); svg.setAttribute('viewBox', `${V.x} ${V.y} ${V.w} ${V.h}`); scheduleTiles(); };
+  let C = null; // zuletzt übernommener Ausschnitt
+  let wheelTimer = null;
+  const apply = () => {
+    clearTimeout(wheelTimer); R = null; clampV();
+    const vb = `${V.x} ${V.y} ${V.w} ${V.h}`; svg.setAttribute('viewBox', vb); oben.setAttribute('viewBox', vb); glow.setAttribute('viewBox', vb);
+    // Maske fürs Leuchten (spart die Medaillons aus) als CSS-Maske: die legt die Grafikkarte darüber, ohne jedes Mal neu zu rechnen
+    { const r = rect(); if (r.width) { const kk = Math.max(V.w / r.width, V.h / r.height); const ox = (r.width - V.w / kk) / 2, oy = (r.height - V.h / kk) / 2; const sz = CANVAS.size / kk;
+      glow.style.setProperty('--gm-x', `${ox + (CANVAS.x - V.x) / kk}px`); glow.style.setProperty('--gm-y', `${oy + (CANVAS.y - V.y) / kk}px`); glow.style.setProperty('--gm-s', `${sz}px`); } }
+    pan.style.transform = ''; C = { ...V }; scheduleTiles();
+  };
+  // Vorschau während der Geste: Bild des Ausschnitts C so verschieben/skalieren, dass es Ausschnitt V zeigt
+  const preview = () => {
+    clampV(); if (!C) return apply();
+    const r = rect(); const kk = (w) => Math.max(w.w / r.width, w.h / r.height);
+    const k0 = kk(C), k1 = kk(V); const sc = k0 / k1;
+    const ox0 = (r.width - C.w / k0) / 2, oy0 = (r.height - C.h / k0) / 2, ox1 = (r.width - V.w / k1) / 2, oy1 = (r.height - V.h / k1) / 2;
+    const tx = ox1 + (C.x - V.x) / k1 - ox0 * sc, ty = oy1 + (C.y - V.y) / k1 - oy0 * sc;
+    pan.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`;
+  };
   // Grundansicht: auf dem Tablet das ganze Spielfeld, auf dem Handy füllt das Spielfeld die Fläche ganz aus
   app.ui.resetView = () => {
-    const r = svg.getBoundingClientRect(); if (!r.width || !r.height) return;
+    R = null; const r = rect(); if (!r.width || !r.height) return;
     const ar = r.width / r.height; const phone = Math.min(innerWidth, innerHeight) < 600;
     let w = fit.w, h = fit.h;
     if (phone) { if (w / h > ar) w = h * ar; else h = w / ar; }
@@ -565,31 +590,35 @@ function setupBoard() {
     Object.assign(V, { x: fit.x + (fit.w - w) / 2, y: fit.y + (fit.h - h) / 2, w, h }); apply();
   };
   apply(); if (fresh) requestAnimationFrame(() => app.ui.resetView());
-  const k = () => { const r = svg.getBoundingClientRect(); return Math.max(V.w / r.width, V.h / r.height); };
-  const toSvg = (px, py) => { const r = svg.getBoundingClientRect(); const kk = k(); const ox = (r.width - V.w / kk) / 2, oy = (r.height - V.h / kk) / 2; return [V.x + (px - r.left - ox) * kk, V.y + (py - r.top - oy) * kk]; };
-  const zoom = (f, px, py) => {
-    const r = svg.getBoundingClientRect(); if (px == null) { px = r.left + r.width / 2; py = r.top + r.height / 2; }
+  // Ändert sich die Größe der Brettfläche (Drehen, Baukosten auf/zu), Maske und Ausschnitt neu ausrichten
+  if (window.ResizeObserver) new ResizeObserver(() => { R = null; if (!pan.style.transform) apply(); }).observe(box);
+  const k = () => { const r = rect(); return Math.max(V.w / r.width, V.h / r.height); };
+  const toSvg = (px, py) => { const r = rect(); const kk = k(); const ox = (r.width - V.w / kk) / 2, oy = (r.height - V.h / kk) / 2; return [V.x + (px - r.left - ox) * kk, V.y + (py - r.top - oy) * kk]; };
+  const zoom = (f, px, py, live) => {
+    const r = rect(); if (px == null) { px = r.left + r.width / 2; py = r.top + r.height / 2; }
     const [sx, sy] = toSvg(px, py);
     const a = vis(); const maxF = Math.min(BG.w / a.w, BG.h / a.h); const nw = Math.min(Math.max(V.w * f, 1000), V.w * Math.max(maxF, 1)); const ff = nw / V.w;
-    V.x = sx - (sx - V.x) * ff; V.y = sy - (sy - V.y) * ff; V.w *= ff; V.h *= ff; apply();
+    V.x = sx - (sx - V.x) * ff; V.y = sy - (sy - V.y) * ff; V.w *= ff; V.h *= ff;
+    if (live) preview(); else apply();
   };
   $('#zin').onclick = () => zoom(1 / 1.35); $('#zout').onclick = () => zoom(1.35);
   $('#zfit').onclick = () => { if (Math.abs(V.w - fit.w) < 5 && Math.abs(V.x - fit.x) < 5) Object.assign(V, { ...TABLE }); else Object.assign(V, fit); apply(); };
-  box.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  box.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0015), e.clientX, e.clientY, true); clearTimeout(wheelTimer); wheelTimer = setTimeout(apply, 150); }, { passive: false });
   const ptr = new Map(); let start = null; let moved = false;
-  svg.addEventListener('pointerdown', (e) => {
-    svg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  pan.addEventListener('pointerdown', (e) => {
+    if (!ptr.size) R = null;
+    pan.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
     moved = ptr.size > 1 ? true : false;
     start = { view: { ...V }, pts: [...ptr.values()].map((p) => ({ ...p })), k: k(), target: e.target };
   });
-  svg.addEventListener('pointermove', (e) => {
+  pan.addEventListener('pointermove', (e) => {
     if (!ptr.has(e.pointerId) || !start) return;
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const pts = [...ptr.values()];
     if (pts.length === 1 && start.pts.length === 1) {
       const dx = pts[0].x - start.pts[0].x, dy = pts[0].y - start.pts[0].y;
       if (Math.hypot(dx, dy) > 10) moved = true;
-      if (moved) { V.x = start.view.x - dx * start.k; V.y = start.view.y - dy * start.k; apply(); }
+      if (moved) { V.x = start.view.x - dx * start.k; V.y = start.view.y - dy * start.k; preview(); }
     } else if (pts.length >= 2 && start.pts.length >= 2) {
       const d0 = Math.hypot(start.pts[0].x - start.pts[1].x, start.pts[0].y - start.pts[1].y);
       const d1 = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -597,26 +626,26 @@ function setupBoard() {
       const m0x = (start.pts[0].x + start.pts[1].x) / 2, m0y = (start.pts[0].y + start.pts[1].y) / 2;
       Object.assign(V, start.view);
       // verschieben
-      V.x -= (mx - m0x) * start.k; V.y -= (my - m0y) * start.k; apply();
-      zoom(d0 / Math.max(d1, 1), mx, my);
+      V.x -= (mx - m0x) * start.k; V.y -= (my - m0y) * start.k; clampV();
+      zoom(d0 / Math.max(d1, 1), mx, my, true);
     }
   });
   const end = (e) => {
     if (!ptr.has(e.pointerId)) return;
     ptr.delete(e.pointerId);
     if (!moved && ptr.size === 0 && start) onBoardTap(start.target);
-    if (ptr.size === 0) start = null;
+    if (ptr.size === 0) { start = null; if (pan.style.transform) apply(); }
     else start = { view: { ...V }, pts: [...ptr.values()].map((p) => ({ ...p })), k: k(), target: null };
   };
-  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  pan.addEventListener('pointerup', end); pan.addEventListener('pointercancel', end);
 }
 
 // Hochaufgelöste Kacheln nur für den sichtbaren Ausschnitt laden (schont den Speicher auf iPhone/iPad)
 let tileTimer = null;
 function scheduleTiles() { clearTimeout(tileTimer); tileTimer = setTimeout(updateTiles, 120); }
 function updateTiles() {
-  const g = $('#l-tiles'); const svg = $('#svg'); if (!g || !svg) return;
-  const V = app.ui.view; const r = svg.getBoundingClientRect(); if (!r.width) return;
+  const g = $('#l-tiles'); const box = $('#board'); if (!g || !box) return;
+  const V = app.ui.view; const r = box.getBoundingClientRect(); if (!r.width) return;
   const k = Math.max(V.w / r.width, V.h / r.height); const pxPerUnit = (window.devicePixelRatio || 1) / k;
   // Ebene 1: 4×4 Kacheln mit 0,5 px/Einheit, Ebene 2: 8×8 Kacheln in voller Auflösung
   const lvl = pxPerUnit > 0.55 ? 2 : pxPerUnit > 0.22 ? 1 : 0;
@@ -631,15 +660,22 @@ function updateTiles() {
     }
   }
   for (const im of [...g.children]) if (!want.has(im.dataset.t)) im.remove();
+  tilesWanted = want;
   const have = new Set([...g.children].map((im) => im.dataset.t));
-  for (const t of want) if (!have.has(t)) {
-    const n = t[1] === '2' ? 8 : 4; const T = Math.ceil(CANVAS.size / n); const row = +t[3], c = +t[4];
-    const w = Math.min(T, CANVAS.size - c * T), h = Math.min(T, CANVAS.size - row * T);
-    const im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-    im.setAttribute('href', `assets/${t}.jpg`); im.setAttribute('x', CANVAS.x + c * T); im.setAttribute('y', CANVAS.y + row * T);
-    im.setAttribute('width', w); im.setAttribute('height', h); im.setAttribute('preserveAspectRatio', 'none'); im.dataset.t = t;
-    if (n === 8) g.appendChild(im); else g.insertBefore(im, g.firstChild);
+  for (const t of want) if (!have.has(t) && !tilesPending.has(t)) {
+    // Bild erst im Hintergrund entpacken, dann einsetzen (sonst stockt das Brett auf dem iPad kurz)
+    tilesPending.add(t); const pre = new Image(); pre.src = `assets/${t}.jpg`;
+    (pre.decode ? pre.decode() : Promise.resolve()).catch(() => {}).then(() => { tilesPending.delete(t); if (tilesWanted.has(t) && g.isConnected && !g.querySelector(`[data-t="${t}"]`)) addTile(g, t); });
   }
+}
+let tilesWanted = new Set(); const tilesPending = new Set();
+function addTile(g, t) {
+  const n = t[1] === '2' ? 8 : 4; const T = Math.ceil(CANVAS.size / n); const row = +t[3], c = +t[4];
+  const w = Math.min(T, CANVAS.size - c * T), h = Math.min(T, CANVAS.size - row * T);
+  const im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+  im.setAttribute('href', `assets/${t}.jpg`); im.setAttribute('x', CANVAS.x + c * T); im.setAttribute('y', CANVAS.y + row * T);
+  im.setAttribute('width', w); im.setAttribute('height', h); im.setAttribute('preserveAspectRatio', 'none'); im.dataset.t = t;
+  if (n === 8) g.appendChild(im); else g.insertBefore(im, g.firstChild);
 }
 
 function onBoardTap(el) {

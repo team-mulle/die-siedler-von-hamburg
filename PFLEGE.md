@@ -178,6 +178,12 @@ Damit nichts verloren geht, sammelst du Fehler und Ideen als „Issues“ im Rep
 
 Die Vorlagen liegen in `.github/ISSUE_TEMPLATE/` und lassen sich dort anpassen.
 
+### G. Damit das Spiel auf iPad und iPhone flüssig bleibt (seit 1.0.36)
+
+- Das Brett besteht aus drei übereinanderliegenden Ebenen: unten `#svg` (Brettbild, Rand, Zahlen), darüber `#svg-glow` (Leuchten nach dem Würfeln), oben `#svg-oben` (Straßen, Figuren, Ziele). So muss beim Pulsieren nicht das ganze Brett neu gemalt werden.
+- Beim Verschieben und Zoomen wird das fertige Bild nur verschoben (`#pan`), erst beim Loslassen wird neu gemalt. Kurz unscharf beim Zoomen ist also normal.
+- Neue Dauer-Animationen (`infinite`) am besten nur in der oberen Ebene; keine SVG-Masken oder Filter über das ganze Brett legen, das bremst Safari stark.
+
 ---
 
 ## 7. Der Entwicklermodus
@@ -231,7 +237,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | `psbscan.py`, `psbext.py`, `geometry.py`, `board_raw.json`, `crop.json` | Spielbrett aus der Photoshop-Datei auslesen und `js/board.js` erzeugen |
 | `karten/` | Kartengenerator (siehe `karten/LIESMICH.md`) |
 | `wahrzeichen/`, `figuren_render.html` | 3D-Bilder der Wahrzeichen und Spielfiguren rendern |
-| `kartenrueckseiten.py`, `glowmaske.py`, `fix86.py` | Einzelne Grafiken erzeugen bzw. korrigieren (`fix86.py` ist seit 1.0.30 überholt: die Lehm-6 unten rechts stammt jetzt aus der Photoshop-Datei V2) |
+| `kartenrueckseiten.py`, `glowmaske.py`, `fix86.py` | Einzelne Grafiken erzeugen bzw. korrigieren (`glowmaske.py` erzeugt seit 1.0.36 `assets/glowmaske_alpha.png`, die Maske fürs Leuchten der gewürfelten Felder) (`fix86.py` ist seit 1.0.30 überholt: die Lehm-6 unten rechts stammt jetzt aus der Photoshop-Datei V2) |
 
 ---
 
