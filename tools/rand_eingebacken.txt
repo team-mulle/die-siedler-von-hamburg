@@ -1,0 +1,1 @@
+Rand ist in assets/brett_klein.jpg, assets/t1/ und assets/t2/ eingebacken (tools/rand_einbacken.py).
