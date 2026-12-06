@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.36';
+export const VERSION = '1.0.37';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -510,17 +510,12 @@ function buildLayout() {
         <mask id="mT" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fy)"/></mask>
         <linearGradient id="fyb" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <mask id="mB" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fyb)"/></mask>
-        <linearGradient id="gCx" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".14" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-        <linearGradient id="gCy" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".14" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-        <mask id="mCx" maskUnits="userSpaceOnUse" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}"><rect x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" fill="url(#gCx)"/></mask>
-        <mask id="mCy" maskUnits="userSpaceOnUse" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}"><rect x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" fill="url(#gCy)"/></mask>
       </defs>
-      <rect x="-60000" y="-60000" width="130000" height="130000" fill="url(#perg)"/>
+      <rect id="perg-rand" x="-60000" y="-60000" width="130000" height="130000" fill="url(#perg)"/>
       <image href="assets/umgebung.jpg" x="${BG.x}" y="${BG.y}" width="${BG.w}" height="${BG.h}" preserveAspectRatio="none"/>
-      <g mask="url(#mCx)"><g mask="url(#mCy)">
-        <image href="assets/brett_klein.jpg" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" preserveAspectRatio="none"/>
-        <g id="l-tiles"></g>
-      </g></g>
+      <!-- Der weiche Übergang zur Umgebung ist in die Brettbilder eingebacken (tools/rand_einbacken.py), keine Masken mehr -->
+      <image href="assets/brett_klein.jpg" x="${CANVAS.x}" y="${CANVAS.y}" width="${CANVAS.size}" height="${CANVAS.size}" preserveAspectRatio="none"/>
+      <g id="l-tiles"></g>
       <g id="l-side"></g>
       <g id="l-chips"></g><g id="l-hexhit"></g>
     </svg>
@@ -545,7 +540,7 @@ function buildLayout() {
 // verschoben/vergrößert (CSS-Transform, macht die Grafikkarte). Erst beim Loslassen wird der Ausschnitt (viewBox)
 // übernommen und das Brett einmal scharf neu gemalt.
 function setupBoard() {
-  const svg = $('#svg'); const oben = $('#svg-oben'); const glow = $('#svg-glow'); const pan = $('#pan'); const box = $('#board');
+  const svg = $('#svg'); const oben = $('#svg-oben'); const glow = $('#svg-glow'); const perg = $('#perg-rand'); const pan = $('#pan'); const box = $('#board');
   const xs = BOARD.hexes.map((h) => h.x), ys = BOARD.hexes.map((h) => h.y);
   const fit = { x: Math.min(...xs) - 650, y: Math.min(...ys) - 700, w: Math.max(...xs) - Math.min(...xs) + 1300, h: Math.max(...ys) - Math.min(...ys) + 1400 };
   const fresh = !app.ui.view; if (fresh) app.ui.view = { ...fit };
@@ -562,12 +557,17 @@ function setupBoard() {
   };
   let C = null; // zuletzt übernommener Ausschnitt
   let wheelTimer = null;
-  const apply = () => {
-    clearTimeout(wheelTimer); R = null; clampV();
+  let liveRaf = 0;
+  const apply = (inGeste) => {
+    if (inGeste !== true) { clearTimeout(wheelTimer); R = null; }
+    clampV();
     const vb = `${V.x} ${V.y} ${V.w} ${V.h}`; svg.setAttribute('viewBox', vb); oben.setAttribute('viewBox', vb); glow.setAttribute('viewBox', vb);
     // Maske fürs Leuchten (spart die Medaillons aus) als CSS-Maske: die legt die Grafikkarte darüber, ohne jedes Mal neu zu rechnen
     { const r = rect(); if (r.width) { const kk = Math.max(V.w / r.width, V.h / r.height); const ox = (r.width - V.w / kk) / 2, oy = (r.height - V.h / kk) / 2; const sz = CANVAS.size / kk;
       glow.style.setProperty('--gm-x', `${ox + (CANVAS.x - V.x) / kk}px`); glow.style.setProperty('--gm-y', `${oy + (CANVAS.y - V.y) / kk}px`); glow.style.setProperty('--gm-s', `${sz}px`); } }
+    // Pergament außen nur malen, wenn der Ausschnitt über die Umgebung hinausreicht (spart Malarbeit)
+    { const a = vis(); const cx = V.x + V.w / 2, cy = V.y + V.h / 2; const aussen = cx - a.w / 2 < BG.x || cx + a.w / 2 > BG.x + BG.w || cy - a.h / 2 < BG.y || cy + a.h / 2 > BG.y + BG.h;
+      if (perg.style.display !== (aussen ? '' : 'none')) perg.style.display = aussen ? '' : 'none'; }
     pan.style.transform = ''; C = { ...V }; scheduleTiles();
   };
   // Vorschau während der Geste: Bild des Ausschnitts C so verschieben/skalieren, dass es Ausschnitt V zeigt
@@ -578,6 +578,8 @@ function setupBoard() {
     const ox0 = (r.width - C.w / k0) / 2, oy0 = (r.height - C.h / k0) / 2, ox1 = (r.width - V.w / k1) / 2, oy1 = (r.height - V.h / k1) / 2;
     const tx = ox1 + (C.x - V.x) / k1 - ox0 * sc, ty = oy1 + (C.y - V.y) / k1 - oy0 * sc;
     pan.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`;
+    // einmal pro Bild den echten Ausschnitt nachziehen, damit keine leeren Flächen entstehen
+    if (!liveRaf) liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (pan.style.transform) apply(true); });
   };
   // Grundansicht: auf dem Tablet das ganze Spielfeld, auf dem Handy füllt das Spielfeld die Fläche ganz aus
   app.ui.resetView = () => {
@@ -642,7 +644,8 @@ function setupBoard() {
 
 // Hochaufgelöste Kacheln nur für den sichtbaren Ausschnitt laden (schont den Speicher auf iPhone/iPad)
 let tileTimer = null;
-function scheduleTiles() { clearTimeout(tileTimer); tileTimer = setTimeout(updateTiles, 120); }
+// höchstens alle 120 ms prüfen – auch während der Finger noch schiebt, damit scharfe Stellen rechtzeitig kommen
+function scheduleTiles() { if (!tileTimer) tileTimer = setTimeout(() => { tileTimer = null; updateTiles(); }, 120); }
 function updateTiles() {
   const g = $('#l-tiles'); const box = $('#board'); if (!g || !box) return;
   const V = app.ui.view; const r = box.getBoundingClientRect(); if (!r.width) return;
