@@ -182,7 +182,8 @@ Die Vorlagen liegen in `.github/ISSUE_TEMPLATE/` und lassen sich dort anpassen.
 
 - Das Brett besteht aus drei übereinanderliegenden Ebenen: unten `#svg` (Brettbild, Rand, Zahlen), darüber `#svg-glow` (Leuchten nach dem Würfeln), oben `#svg-oben` (Straßen, Figuren, Ziele). So muss beim Pulsieren nicht das ganze Brett neu gemalt werden.
 - Beim Verschieben und Zoomen wird das Bild sofort mitbewegt (`#pan`) und in jedem Bild neu gezeichnet (seit 1.0.37, vorher erst beim Loslassen: das ließ leere Stellen). Scharfe Kacheln laden schon während der Bewegung.
-- Der weiche Übergang vom Brett in die Umgebung ist seit 1.0.37 fest in `assets/brett_klein.jpg`, `assets/t1/` und `assets/t2/` eingebacken (`tools/rand_einbacken.py`, Merkzettel `tools/rand_eingebacken.txt`). Neue Brettbilder aus der Photoshop-Datei danach einmal mit `python3 tools/rand_einbacken.py --ja` behandeln. Ein ausgebessertes Feld in der Mitte (wie die Lehm-6) braucht das nicht.
+- Der weiche Übergang vom Brett in die Umgebung ist seit 1.0.37 fest in `assets/brett_klein.jpg`, `assets/t1/` und `assets/t2/` eingebacken (`tools/rand_einbacken.py`, Merkzettel `tools/rand_eingebacken.txt`). Neue Brettbilder aus der Photoshop-Datei danach einmal mit `python3 tools/rand_einbacken.py --ja` behandeln. Ein ausgebessertes Feld in der Mitte (wie die Lehm-6 oder der Kirchwerder-Grundriss in 1.0.38) braucht das nicht.
+- Ein Wahrzeichen tauschen (Beispiel Kirchwerder Wiesen V2, 1.0.38): Grundriss mit `tools/psbausschnitt.py` aus der PSB holen und mit `tools/brett_einsetzen.py` einsetzen; Infobild `assets/wahrzeichen/<name>.jpg` (Brettausschnitt ohne Sechseck-Linien); Umriss `assets/figuren/umriss_<name>.png` und dessen Maße in `LM_UMRISS`/`LM_OUT` (`js/hilfen.js`) und `tools/wahrzeichen/lmman.json`; 3D-Modell `assets/modelle/<name>.stl` (auf 24 000 Dreiecke verkleinert); Bronze-Figur `assets/figuren/<name>.png` (mit `tools/wahrzeichen/render2.html`, Blick 60°, Maße in `LM_FIG`).
 - Neue Dauer-Animationen (`infinite`) am besten nur in der oberen Ebene; keine SVG-Masken oder Filter über das ganze Brett legen, das bremst Safari stark.
 
 ---
@@ -236,6 +237,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | `botsim.mjs`, `simulate.mjs`, `zahlensim.mjs` | Viele Spiele simulieren, Zahlenverteilung auswerten (`node tools/zahlensim.mjs`) |
 | `uitest*.cjs`, `nettest.cjs` | Ältere Einzeltests aus den Feedback-Runden, teilweise mit Bildschirmfotos |
 | `psbscan.py`, `psbext.py`, `geometry.py`, `board_raw.json`, `crop.json` | Spielbrett aus der Photoshop-Datei auslesen und `js/board.js` erzeugen |
+| `psbausschnitt.py`, `brett_einsetzen.py` | Seit 1.0.38: einen Ausschnitt aus der Photoshop-Datei holen (mit Schritt 8 auch als Übersicht, um zwei Fassungen zu vergleichen) und ihn in `brett_klein.jpg` und die Kacheln `t1`/`t2` einsetzen. So kam der neue Kirchwerder-Grundriss aus `Die Siedler von Hamburg_V3.psb` ins Spiel |
 | `karten/` | Kartengenerator (siehe `karten/LIESMICH.md`) |
 | `wahrzeichen/`, `figuren_render.html` | 3D-Bilder der Wahrzeichen und Spielfiguren rendern |
 | `rand_einbacken.py` | Backt den Übergang vom Brett in die Umgebung in Brettbild und Kacheln ein (nur einmal pro frischem Brett, siehe Abschnitt G) |

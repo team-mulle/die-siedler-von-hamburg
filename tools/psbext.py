@@ -17,7 +17,7 @@ def read_rows(f, comp, h, w, nch, psb, depth=8):
             arr = np.empty((h, w), np.uint8)
             for y in range(h):
                 data = f.read(counts[k]); k += 1
-                arr[y] = np.frombuffer(Image.frombytes('L', (w, 1), data, 'packbits').tobytes(), np.uint8)
+                arr[y] = np.frombuffer(Image.frombytes('L', (w, 1), data, 'packbits', 'L').tobytes(), np.uint8)
             yield arr
     elif comp == 0:
         for c in range(nch):
