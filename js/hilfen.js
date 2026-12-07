@@ -24,9 +24,10 @@ export const PIPS = (n) => (n ? 6 - Math.abs(7 - n) : 0);
 const LM_OUT = {"flughafen": [0, -15, 450, 420], "fischmarkt": [0, -96, 480, 195], "hafen": [0, -15, 468, 120], "elbphilharmonie": [0, -24, 318, 465], "doveelbe": [0, -15, 450, 120], "kirchwerder": [1, -20, 374, 374], "museumsdorf": [0, -84, 390, 315], "leuchtturm": [0, -30, 150, 150], "galopprennbahn": [0, -114, 390, 345], "volksparkstadion": [0, -39, 450, 375], "planetarium": [0, 15, 300, 420], "moorguertel": [0, 15, 360, 360]};
 export const LM_FIG = {"flughafen": {"x": -222, "y": -215, "w": 444, "h": 377}, "fischmarkt": {"x": -233, "y": -224, "w": 466, "h": 210}, "hafen": {"x": -264, "y": -94, "w": 527, "h": 119}, "elbphilharmonie": {"x": -158, "y": -401, "w": 316, "h": 576}, "doveelbe": {"x": -233, "y": -98, "w": 465, "h": 118}, "kirchwerder": {"x": -186, "y": -236, "w": 374, "h": 346}, "museumsdorf": {"x": -193, "y": -269, "w": 386, "h": 315}, "leuchtturm": {"x": -75, "y": -290, "w": 150, "h": 325}, "galopprennbahn": {"x": -189, "y": -287, "w": 379, "h": 327}, "volksparkstadion": {"x": -224, "y": -244, "w": 449, "h": 367}, "planetarium": {"x": -171, "y": -359, "w": 341, "h": 536}, "moorguertel": {"x": -183, "y": -188, "w": 366, "h": 357}};
 export const LM_UMRISS = {"flughafen": [0, -15, 450, 420], "fischmarkt": [0, -96, 480, 195], "hafen": [0, -15, 468, 120], "elbphilharmonie": [0, -24, 318, 465], "doveelbe": [0, -15, 450, 120], "kirchwerder": [1, -20, 374, 374], "museumsdorf": [0, -84, 390, 315], "leuchtturm": [0, -30, 150, 150], "galopprennbahn": [0, -114, 390, 345], "volksparkstadion": [0, -39, 450, 375], "planetarium": [0, 15, 300, 420], "moorguertel": [0, 15, 360, 360]}; // [Mitte x, Mitte y, Breite, Höhe] des Umrisses relativ zur Kreuzung
-// Spielfeldrand: links die Lager der Spieler, rechts Kartenstapel und Wahrzeichen
-export const SIDE = { lager: { x: -1400, y: 1050, w: 1130, h: 720 }, piles: { x: 8650, y: 650 }, lm: { x: 8650, y: 3150, w: 1650, h: 410 } };
-export const TABLE = { x: -1500, y: -300, w: 11900, h: 9300 };
+// Spielfeldrand: links die Lager der Spieler, unten links die freien Sondertafeln (passt auch mit 8 Lagern darüber),
+// rechts Kartenstapel und Wahrzeichen (seit 1.0.39 tiefer und weiter rechts, damit sie in der Grundansicht ganz zu sehen sind)
+export const SIDE = { lager: { x: -1400, y: 1050, w: 1130, h: 720 }, tafeln: { x: -1400, y: 6950 }, piles: { x: 8800, y: 1300 }, lm: { x: 8800, y: 2890, w: 1650, h: 410 } };
+export const TABLE = { x: -1500, y: -300, w: 12100, h: 9300 };
 export const BG = { x: -2700, y: -1500, w: 14300, h: 11800 }; // großes Pergament unter dem Brett
 
 export function toast(msg, err, html) {
