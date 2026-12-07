@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.38';
+export const VERSION = '1.0.39';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -793,12 +793,12 @@ function renderSide() {
   const panel = (x, y, w, h, stroke = '#8b6a3e') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="60" fill="#f4e6c4" fill-opacity=".82" stroke="${stroke}" stroke-width="10"/>`;
   const tafel = (k, x, y, w = 300) => `<image href="${TAFEL[k]}" x="${x}" y="${y}" width="${w}" height="${w * 440 / 380}" data-tafel="${k}" class="side-tafel"/>`;
   let h = '';
-  // Freie Sondertafeln oben links
-  const L0 = SIDE.lager;
-  h += panel(L0.x, L0.y - 1050, 1550, 960) + T(L0.x + 80, L0.y - 920, 'Sondertafeln', 110);
-  const slot = (k, x, holder, label) => holder == null ? tafel(k, x, L0.y - 860, 560)
-    : `<rect x="${x}" y="${L0.y - 860}" width="560" height="648" rx="30" fill="none" stroke="#8b6a3e" stroke-width="6" stroke-dasharray="30 20"/>` + T(x + 280, L0.y - 580, label, 64, 'text-anchor="middle"') + T(x + 280, L0.y - 490, 'liegt bei ' + s.players[holder].name, 58, 'text-anchor="middle" opacity=".8"');
-  h += slot('longest', L0.x + 120, s.longest, 'Handelsstraße') + slot('army', L0.x + 870, s.army, 'Piratenmacht');
+  // Freie Sondertafeln unten links (dort ist neben dem Brett Platz, auch unter 8 Lagern)
+  const L0 = SIDE.lager; const S0 = SIDE.tafeln;
+  h += panel(S0.x, S0.y, 1550, 960) + T(S0.x + 80, S0.y + 130, 'Sondertafeln', 110);
+  const slot = (k, x, holder, label) => holder == null ? tafel(k, x, S0.y + 190, 560)
+    : `<rect x="${x}" y="${S0.y + 190}" width="560" height="648" rx="30" fill="none" stroke="#8b6a3e" stroke-width="6" stroke-dasharray="30 20"/>` + T(x + 280, S0.y + 470, label, 64, 'text-anchor="middle"') + T(x + 280, S0.y + 560, 'liegt bei ' + s.players[holder].name, 58, 'text-anchor="middle" opacity=".8"');
+  h += slot('longest', S0.x + 120, s.longest, 'Handelsstraße') + slot('army', S0.x + 870, s.army, 'Piratenmacht');
   // Lager der Spieler
   s.players.forEach((p, i) => {
     const x = L0.x, y = L0.y + i * L0.h; const c = colorHex(p.color);
@@ -818,7 +818,7 @@ function renderSide() {
   });
   // Kartenstapel: Rohstoffe offen, Entwicklungen verdeckt
   const P0 = SIDE.piles;
-  h += panel(P0.x - 80, P0.y - 260, 1780, 2140) + T(P0.x + 20, P0.y - 120, 'Vorrat', 110);
+  h += panel(P0.x - 80, P0.y - 260, 1780, 1500) + T(P0.x + 20, P0.y - 120, 'Vorrat', 110);
   E.RES.forEach((r, j) => {
     const x = P0.x + j * 330, y = P0.y; const n = s.bank[r];
     const depth = Math.min(4, Math.ceil(n / 4));
@@ -1242,6 +1242,18 @@ function counterDialog(seat) {
 
 // Farbe der Person, die gewürfelt hat (für den Würfel im Spielverlauf)
 function rollColor(l) { const p = l.p != null ? app.state?.players[l.p] : null; return p ? colorHex(p.color) : null; }
+// Live-Meldung: gebaute Figur als 3D-Bild in der Spielerfarbe statt des Wortes, Wahrzeichen mit Namen und Figur (seit 1.0.39)
+function notifyHTML(l) {
+  let h = logHTML(l.t, rollColor(l)); const p = l.p != null ? app.state?.players[l.p] : null; if (!p) return h;
+  const fig = (src, alt, cls = '') => `<img class="tfig ${cls}" src="${src}" alt="${alt}" title="${alt}">`;
+  const bw = (w) => new RegExp(`<span class="bword">[^]*?${w}</span>`);
+  if (/gründet eine Siedlung/.test(l.t)) return h.replace(new RegExp('eine ' + bw('Siedlung').source), fig(`assets/pieces/settlement_${p.color}.png`, 'Siedlung'));
+  if (/zur Stadt aus/.test(l.t)) return h.replace(bw('Stadt'), fig(`assets/pieces/city_${p.color}.png`, 'Stadt'));
+  if (/baut eine Straße/.test(l.t)) return h.replace(new RegExp('eine ' + bw('Straße').source), fig(`assets/pieces/road_u_${p.color}.png`, 'Straße'));
+  const lm = /errichtet (.+?) und erhält/.exec(l.t); const key = lm && Object.keys(E.LANDMARKS).find((k) => E.LANDMARKS[k].name === lm[1]);
+  if (key) return `<span class="trow">${fig(`assets/figuren/${key}.png`, lm[1], 'lm')}<span>${h.replace('errichtet ' + esc(lm[1]), `errichtet <b>${esc(lm[1])}</b>`)}</span></span>`;
+  return h;
+}
 function notify() {
   const s = app.state; const mine = localSeats();
   if (!app.ui.stealInit) { app.ui.stealInit = true; app.ui.lastSteal = s.lastSteal?.seq || 0; }
@@ -1251,7 +1263,7 @@ function notify() {
   const lastRoll = fresh.map((l) => /würfelt (\d+)\./.exec(l.t)).filter(Boolean).pop(); if (lastRoll && s.phase !== 'startroll') sayRoll(+lastRoll[1]);
   // Bauen auf einem anderen Gerät (oder vom Computer) wird kurz gemeldet, damit alle mitbekommen, was entsteht
   const fremd = (l) => l.p != null && !mine.includes(l.p) && /baut eine Straße|gründet eine Siedlung|zur Stadt aus/.test(l.t) && s.phase !== 'setup';
-  if (s.phase !== 'gameover') for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug|spielt|Boberger Dünen und erhält|tauscht mit/.test(l.t) || fremd(l)) toast(logHTML(l.t, rollColor(l)), false, true);
+  if (s.phase !== 'gameover') for (const l of fresh.slice(-3)) if (/^Eine 7|errichtet|gewinnt|Längste|Piratenmacht|Monopol|Nicht genug|spielt|Boberger Dünen und erhält|tauscht mit/.test(l.t) || fremd(l)) toast(notifyHTML(l), false, true);
   const st = s.lastSteal;
   if (st && st.seq !== app.ui.lastSteal) {
     app.ui.lastSteal = st.seq;

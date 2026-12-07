@@ -64,7 +64,7 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | `sw.js` | Offline-Speicher (Liste aller Dateien) | **Nie von Hand**, wird erzeugt |
 | `css/style.css` | Aussehen (Farben, Größen, Abstände). Neues steht unten mit Versionsnummer im Kommentar. Bildschirmgrößen: Hochformat `(max-width: 900px), (orientation: portrait)`, Handy quer `(orientation: landscape) and (max-height: 520px)` (dort auch Startseite nebeneinander und kompakte Fenster), alles andere ist Tablet/Laptop | Mit Vorsicht |
 | `assets/` | Bilder: Brett-Kacheln, Karten, Figuren, Stadtteile, 3D-Modelle, Rohstofffelder als Sechsecke (`assets/felder/`) | Bild austauschen: ja, gleicher Name |
-| `assets/logo.png`, `assets/icon-*.png` | Spieldeckel-Logo und App-Symbole. **Nicht von Hand**, sondern `tools/logo/logo.html` ändern und mit laufendem `python3 -m http.server 8080` dann `node tools/logo/run.cjs` ausführen | Über das Werkzeug |
+| `assets/logo.png`, `assets/icon-*.png` | Spieldeckel-Logo und App-Symbole. **Nicht von Hand**, sondern `tools/logo/logo.html` ändern und mit laufendem `python3 -m http.server 8080` dann `node tools/logo/run.cjs` ausführen. Die Ecken des Logos sind gleich gerundet wie die goldene Linie (Außenradius 52 = Abstand 18 + Radius 34). Ändert sich der Radius, auch `border-radius` von `.logo-word`/`.ho-logo` in `css/style.css` anpassen (Prozent: Radius ÷ 1600 bzw. ÷ 1000) | Über das Werkzeug |
 | `assets/lib/`, `css/fonts.css` | Mitgelieferte Bibliotheken (3D, Mehrgeräte, QR-Code) und Schriften, siehe `assets/lib/LIESMICH.md` | Nein |
 | `tools/` | Werkzeuge und Prüfungen (siehe Abschnitt 9) | Selten |
 | `material/` | Gemini-Bilder, Prompts, Liste der großen Originale (`ORIGINALE.md`) | Ja |

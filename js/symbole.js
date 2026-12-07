@@ -7,7 +7,7 @@ export const CHEST = '<img class="chest" src="assets/figuren/schatztruhe.png" al
 // Entwicklungskarten überall mit ihrem eigenen Kartenbild (einheitlich, auch Pirat, Straßenbau und Siegpunkt)
 export const DEV_ICON = Object.fromEntries(['ritter', 'strassenbau', 'erfindung', 'monopol', 'sieg'].map((t) => [t, `<img class="hicon flat card" src="assets/karten/dev_${t === 'sieg' ? 'sieg1' : t}.webp" alt="">`])); // jede Entwicklungskarte mit ihrem Kartenbild
 // Gebäude-Wörter bekommen ihr Bau-Symbol davor (Straße, Siedlung, Stadt, Wahrzeichen) – einheitlich in Regeln, Verlauf, Einführung
-const BUILD_WORDS = /(?<![A-Za-zÄÖÜäöüß>-])(Straßen?|Siedlungen?|Stadt|Städte[n]?|Wahrzeichen)(?![A-Za-zÄÖÜäöüß-])(?![^<]*>)/g;
+const BUILD_WORDS = /(?<![A-Za-zÄÖÜäöüß>-])(Straßen?|Siedlung(?:en)?|Stadt|Städte[n]?|Wahrzeichen)(?![A-Za-zÄÖÜäöüß-])(?![^<]*>)/g;
 const BUILD_OF = (w) => (w.startsWith('Stra') ? 'road' : w.startsWith('Sied') ? 'settlement' : w.startsWith('St') ? 'city' : 'landmark');
 function withBuildIcons(html) { return html.replace(BUILD_WORDS, (w) => `<span class="bword">${BI(BUILD_OF(w))}${w}</span>`); }
 // Texte mit Rohstoffen: „2 Holz“ wird zu zwei kleinen Holzkarten
