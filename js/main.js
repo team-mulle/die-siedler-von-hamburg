@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.37';
+export const VERSION = '1.0.38';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'

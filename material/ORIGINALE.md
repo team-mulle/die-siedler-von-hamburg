@@ -5,7 +5,7 @@ Sehr große Originale liegen außerhalb. Diese Liste sagt, wo.
 
 | Was | Wo | Größe |
 | --- | --- | --- |
-| Spielbrett als Photoshop-Datei | Mac: `~/Desktop/Die Siedler von Hamburg.psb` | 3,7 GB |
+| Spielbrett als Photoshop-Datei (aktuell V3, seit 7.12.2026 mit Kirchwerder-Grundriss V2) | Mac: `~/Downloads/CLAUDE_261030 Die Siedler von Hamburg/01 Projects/Photoshop/Die Siedler von Hamburg_V3.psb` | 3,8 GB |
 | Druckvorlage | Design-Backup: `01 Projects/Photoshop/Die Siedler von Hamburg-Vorlage.psd` | 142 MB |
 | STL-Modelle der Wahrzeichen (Originale) | Design-Backup: `00 Output/STL/` | je 15–36 MB |
 | Fotos der Stadtteile und Wahrzeichen | Design-Backup: `02 Footage/Fotos/` | |
