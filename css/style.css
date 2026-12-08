@@ -711,3 +711,13 @@ body:has(#modal-root .modal) #toast { top: auto; bottom: calc(12px + var(--safe-
 }
 /* 1.0.29: lange Namen auf den Spielerkarten nicht umbrechen („Johanne s“), sondern kürzen */
 .pcard .nm .pn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+
+/* 1.0.40: Anleitung „Als App speichern“ (rules.js ALS_APP_HTML) */
+.rules h4 { margin: 1em 0 .3em; font-size: 17px; }
+.rules h4 .gi { width: 24px; height: 24px; vertical-align: -5px; margin-right: 6px; }
+.rules h4 .muted { font-weight: normal; font-size: 15px; }
+.rules .appliste { list-style: none; padding: 0; margin: .4em 0; }
+.rules .appliste li { display: flex; gap: 4px; align-items: flex-start; margin: .35em 0; }
+.rules .appschritte { margin: .2em 0 .4em; padding-left: 1.4em; }
+.rules .appschritte li, .rules .apptipps li { margin: .2em 0; }
+.gi.knopf { width: 20px; height: 20px; vertical-align: -4px; margin: 0 2px; background: #fffaf0; border: 1px solid #c9b48a; border-radius: 5px; }

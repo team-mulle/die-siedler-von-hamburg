@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.40', d: '2026-12-08 21:01', items: ["Neu: Anleitung „Als App speichern“ für iPhone, iPad, Android, Mac und Windows – auf der Startseite und am Ende der Spielregeln"] },
   { v: '1.0.39', d: '2026-12-07 15:02', items: ["Logo: Außenecke passt jetzt genau zur goldenen Linie. Live-Meldungen zeigen gebaute Siedlungen, Städte und Straßen als Figur in Spielerfarbe und Wahrzeichen mit Namen und Figur. Großer Bildschirm: Sondertafeln unten links, Vorrat und Wahrzeichen rechts ganz sichtbar."] },
   { v: '1.0.38', d: '2026-12-07 14:35', items: ["Kirchwerder Wiesen: neuer Grundriss (rundes Nest) auf dem Brett und neues 3D-Modell V2"] },
   { v: '1.0.37', d: '2026-12-06 22:03', items: ["Spielfeld wird beim Verschieben und Zoomen sofort nachgezeichnet – keine leeren Stellen mehr, und scharfe Bildteile laden schon während der Bewegung."] },

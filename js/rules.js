@@ -1,5 +1,6 @@
 // Spielregeln (nach Johannes' PDF) und Tutorial-Schritte
 // Zahlen in ${...} kommen automatisch aus einstellungen.js – dort ändern, nicht hier.
+import { ICON } from './icons.js';
 import { COST, LIMITS, BANK_PER_RES, ENTWICKLUNGSKARTEN as EK, ZIEL, VORRAT_TAUSCH, HANDLIMIT, HANDELSSTRASSE_MIN, PIRATENMACHT_MIN, TAFEL_PUNKTE, MAX_PLAYERS, SBP_FROM, LANDMARKS } from './einstellungen.js';
 
 const NAME = { holz: 'Holz', lehm: 'Lehm', wolle: 'Wolle', getreide: 'Getreide', stahl: 'Stahl' };
@@ -87,6 +88,56 @@ ${Object.values(LANDMARKS).map((L) => `<tr><td>${L.name}</td><td>${belohnung(L.r
 
 <h3>Stadtteile</h3>
 <p>Jeder Siedlungsplatz zeigt ein Bauwerk aus dem Stadtteil, z.B. Eppendorf das Holthusenbad. Tippe auf einen Stadtteil, um das Bild groß zu sehen.</p>
+`;
+
+// 1.0.40: Online spielen und als App speichern. Wird in den Spielregeln der App UND im Druckblatt
+// (tools/druck/online.html → druckvorlagen 05 Seite 4) benutzt – Text nur hier ändern.
+export const SPIEL_URL = 'https://team-mulle.github.io/die-siedler-von-hamburg/';
+const K = (n) => ICON(n, 'knopf');
+export const ONLINE_ARTEN = [
+  { ico: 'handy', t: 'Ein Gerät für alle', x: '„Neues Spiel auf diesem Gerät“ wählen, Mitspieler eintragen und das Gerät reihum weitergeben. Beim Weitergeben verdeckt ein Sichtschutz die Karten.' },
+  { ico: 'einladen', t: 'Jeder mit eigenem Gerät', x: 'Der Gastgeber startet ein neues Spiel und tippt auf „Andere Geräte einladen“. Die anderen scannen den QR-Code auf seinem Bildschirm oder wählen „Einem Spiel beitreten“ und geben den Raumcode ein. Braucht Internet.' },
+  { ico: 'roboter', t: 'Gegen den Computer', x: 'In der Wartehalle auf „+ Computer“ tippen. Das geht auch ohne Internet und lässt sich mit echten Mitspielern mischen.' },
+];
+export const ALS_APP = [
+  { ico: 'handy', t: 'iPhone und iPad', b: 'mit Safari', s: [
+    'Öffne die Spieladresse in Safari, zum Beispiel über den QR-Code.',
+    `Tippe auf ${K('teilen')} <b>Teilen</b>. Am iPhone mit iOS 26 steckt der Knopf hinter ${K('mehr')} neben der Adresszeile.`,
+    `Tippe auf ${K('homeplus')} <b>Zum Home-Bildschirm</b>. Siehst du es nicht, wische in der Liste nach oben oder tippe auf „Mehr“.`,
+    'Lass <b>Als Web-App öffnen</b> eingeschaltet und tippe auf <b>Hinzufügen</b>.',
+  ] },
+  { ico: 'handy', t: 'Android', b: 'mit Chrome', s: [
+    'Öffne die Spieladresse in Chrome, zum Beispiel über den QR-Code.',
+    `Tippe oben rechts auf ${K('menue')}.`,
+    'Tippe auf <b>Zum Startbildschirm hinzufügen</b> (manchmal heißt es <b>App installieren</b>) und dann auf <b>Installieren</b>.',
+    'Samsung Internet: Menü, <b>Seite hinzufügen zu</b>, <b>Startbildschirm</b>.',
+  ] },
+  { ico: 'laptop', t: 'Mac', b: 'mit Safari (ab macOS 14 Sonoma)', s: [
+    'Öffne die Spieladresse in Safari.',
+    `Wähle oben in der Menüleiste <b>Ablage</b> und dann <b>Zum Dock hinzufügen …</b> (oder ${K('teilen')} Teilen, <b>Zum Dock hinzufügen</b>).`,
+    'Klicke auf <b>Hinzufügen</b>. Das Spiel liegt jetzt im Dock und im Ordner Programme.',
+    'Mit Chrome auf dem Mac geht es wie unter Windows.',
+  ] },
+  { ico: 'pc', t: 'Windows', b: 'mit Edge oder Chrome', s: [
+    `<b>Edge:</b> Klicke oben rechts auf ${K('mehr')}, dann <b>Apps</b>, <b>Diese Website als App installieren</b>, <b>Installieren</b>.`,
+    `<b>Chrome:</b> Klicke rechts in der Adresszeile auf ${K('installieren')}. Fehlt es: ${K('menue')}, <b>Streamen, speichern und teilen</b>, <b>Seite als App installieren …</b>, <b>Installieren</b>.`,
+    'Das Spiel steht jetzt im Startmenü. Mit einem Rechtsklick kannst du es an die Taskleiste anheften.',
+  ] },
+];
+export const ALS_APP_TIPPS = [
+  'Speichere das Spiel als App, bevor du ein Spiel beginnst. Auf dem iPhone und iPad hat die App einen eigenen Speicher: Ein Spiel, das im Safari-Fenster läuft, siehst du in der App nicht.',
+  'Die App bringt sich selbst auf den neuesten Stand, sobald sie mit Internet geöffnet wird.',
+  'Nach dem ersten Öffnen läuft sie auch ohne Internet: an einem Gerät und gegen den Computer.',
+  'Kein App Store, keine Anmeldung, kostenlos. Zum Entfernen das Symbol lange drücken bzw. rechts anklicken.',
+];
+export const ALS_APP_HTML = `
+<h3 id="als-app">Online spielen und als App speichern</h3>
+<p>Das Spiel läuft direkt im Browser unter <b>${SPIEL_URL.replace('https://', '')}</b>. Es gibt drei Arten zu spielen:</p>
+<ul class="appliste">${ONLINE_ARTEN.map((a) => `<li>${ICON(a.ico)}<span><b>${a.t}:</b> ${a.x}</span></li>`).join('')}</ul>
+<p>Speicherst du das Spiel als App, startet es mit eigenem Symbol und ohne Adresszeile, wie eine richtige App.</p>
+${ALS_APP.map((g) => `<h4>${ICON(g.ico)}${g.t} <span class="muted">${g.b}</span></h4><ol class="appschritte">${g.s.map((x) => `<li>${x}</li>`).join('')}</ol>`).join('\n')}
+<p><b>Gut zu wissen:</b></p>
+<ul class="apptipps">${ALS_APP_TIPPS.map((x) => `<li>${x}</li>`).join('')}</ul>
 `;
 
 export const TUTORIAL = [

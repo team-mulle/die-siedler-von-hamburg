@@ -31,6 +31,20 @@ const P = {
   wuerfel: `<rect x="5" y="5" width="22" height="22" rx="5" fill="#fffdf5" ${S}/><circle cx="11" cy="11" r="2" fill="${INK}"/><circle cx="16" cy="16" r="2" fill="${INK}"/><circle cx="21" cy="21" r="2" fill="${INK}"/>`,
   // Handy
   handy: `<rect x="9" y="4" width="14" height="24" rx="2.5" fill="${PAPER}" ${S}/><path d="M14 24.5h4" ${S}/>`,
+  // 1.0.40: Geräte und Browser-Knöpfe für die Anleitung „Als App speichern“
+  tablet: `<rect x="5" y="4" width="22" height="25" rx="2.5" fill="${PAPER}" ${S}/><circle cx="16" cy="26" r="1" fill="${INK}"/>`,
+  laptop: `<rect x="7" y="7" width="18" height="13" rx="1.5" fill="${PAPER}" ${S}/><path d="M3 24h26l-2 3H5z" fill="${BRONZE}" ${S}/>`,
+  pc: `<rect x="4" y="5" width="24" height="16" rx="1.5" fill="${PAPER}" ${S}/><path d="M13 21l-1 5h8l-1-5M10 27h12" ${S}/>`,
+  // Teilen-Knopf (Kasten mit Pfeil nach oben)
+  teilen: `<path d="M11 12H8v15h16V12h-3" ${S}/><path d="M16 4v15M11.5 8.5L16 4l4.5 4.5" ${S}/>`,
+  // „Zum Home-Bildschirm“ (Kasten mit Plus)
+  homeplus: `<rect x="6" y="6" width="20" height="20" rx="4" ${S}/><path d="M16 11v10M11 16h10" ${S}/>`,
+  // Drei Punkte nebeneinander (Safari-Menü im iPhone, Edge)
+  mehr: `<circle cx="9" cy="16" r="2" fill="${INK}"/><circle cx="16" cy="16" r="2" fill="${INK}"/><circle cx="23" cy="16" r="2" fill="${INK}"/>`,
+  // Drei Punkte untereinander (Chrome-Menü)
+  menue: `<circle cx="16" cy="8" r="2" fill="${INK}"/><circle cx="16" cy="16" r="2" fill="${INK}"/><circle cx="16" cy="24" r="2" fill="${INK}"/>`,
+  // Installieren (Bildschirm mit Pfeil nach unten)
+  installieren: `<rect x="4" y="6" width="24" height="17" rx="2" ${S}/><path d="M12 27h8" ${S}/><path d="M16 9v9M12 14l4 4 4-4" ${S}/>`,
 };
 
 export function ICON(name, cls = '') {

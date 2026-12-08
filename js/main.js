@@ -1,6 +1,6 @@
 import * as E from './engine.js';
 import { BOARD } from './board.js';
-import { RULES_HTML, TUTORIAL } from './rules.js';
+import { RULES_HTML, TUTORIAL, ALS_APP_HTML } from './rules.js';
 import { Host, Client, randomCode, NETZLOG } from './net.js';
 import { botAct, botFallback } from './bot.js';
 import { CHANGELOG } from './changelog.js';
@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.39';
+export const VERSION = '1.0.40';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -318,6 +318,7 @@ function renderStart() {
         <button class="btn ghost" id="rules">${ICON('regeln')}Spielregeln</button>
         <button class="btn ghost" id="tut">${ICON('einfuehrung')}Kurz-Einführung</button>
         <button class="btn ghost" id="fb">${ICON('feedback')}Feedback</button>
+        ${istApp() ? '' : `<button class="btn ghost" id="alsapp">${ICON('homeplus')}Als App speichern</button>`}
         ${LS.get('svh-entw', false) ? '<button class="btn ghost" id="entw">' + ICON('entw') + 'Entwicklermodus</button>' : ''}
       </div>
     </div>
@@ -344,6 +345,7 @@ function renderStart() {
   $('#join').onclick = () => joinDialog();
   if ($('#rejoin')) $('#rejoin').onclick = () => startClient(cl.code, cl.name);
   $('#rules').onclick = () => rulesDialog();
+  if ($('#alsapp')) $('#alsapp').onclick = alsAppDialog;
   $('#tut').onclick = () => { app.ui.tutorial = 0; renderTutorial(); };
   $('#fb').onclick = () => feedbackDialog();
   $('#vinfo').onclick = () => changelogDialog();
@@ -1605,7 +1607,10 @@ function changelogDialog() {
   }).catch(() => {});
 }
 
-function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithVP(rulesWithCards(rulesWithSymbols(RULES_HTML)))}</div>`, { wide: true, kind: 'rules' }); }
+function istApp() { return !!(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone); }
+function rulesDialog() { modal(`<h2>Spielregeln</h2><div class="rules">${rulesWithVP(rulesWithCards(rulesWithSymbols(RULES_HTML)))}${ALS_APP_HTML}</div>`, { wide: true, kind: 'rules' }); }
+// 1.0.40: Anleitung „Als App speichern“ (Text in rules.js), Knopf auf der Startseite nur im Browser
+function alsAppDialog() { modal(`<h2>${ICON('homeplus')}Als App speichern</h2><div class="rules">${ALS_APP_HTML.replace(/<h3[^]*?<\/h3>/, '')}</div>`, { wide: true, kind: 'rules' }); }
 
 export function menuDialog() {
   const isHost = app.mode === 'host';
