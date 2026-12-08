@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Online spielen und als App speichern</title>
+<!-- Druckblatt „Online spielen und als App speichern“ (Seite 4 des Infoblatts 05).
+     Texte kommen aus js/rules.js (ONLINE_ARTEN, ALS_APP, ALS_APP_TIPPS), Symbole aus js/icons.js.
+     PDF erzeugen: im Repo-Ordner python3 -m http.server 8080, dann node tools/druck/run.cjs -->
+<link rel="stylesheet" href="../../css/fonts.css">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 210mm; height: 297mm; overflow: hidden; position: relative;
+    background: url(pergament.jpg) center / cover; font-family: 'Alegreya', serif; color: #2b1a10;
+    font-size: 9.3pt; line-height: 1.3; padding: 11mm 13mm 0; }
+  h1, h2 { font-family: 'IM Fell English SC', serif; color: #7a1e16; font-weight: normal; margin: 0; }
+  h1 { font-size: 22pt; line-height: 1.05; }
+  h2 { font-size: 13.5pt; border-bottom: 1.3px solid #c9a66a; padding-bottom: 2px; margin-bottom: 5px; }
+  p { margin: 0 0 4px; }
+  b { color: #3a2010; }
+  .kopf { display: flex; gap: 6mm; align-items: center; margin-bottom: 4mm; }
+  .kopf img.logo { width: 40mm; border-radius: 3.25%; box-shadow: 0 2px 6px rgba(60,30,10,.35); }
+  .kopf .unter { font-size: 11pt; margin-top: 2mm; }
+  .box { background: rgba(253,247,231,.82); border: 1.2px solid #d8c08e; border-radius: 9px; padding: 3.2mm 4mm; margin-bottom: 4mm; }
+  .online { display: flex; gap: 5mm; align-items: flex-start; }
+  .qr { flex: none; width: 40mm; text-align: center; }
+  .qr .code { background: #fff; padding: 2mm; border-radius: 6px; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .qr .url { font-size: 7.6pt; margin-top: 1.5mm; word-break: break-all; }
+  .arten { list-style: none; margin: 2px 0 0; padding: 0; }
+  .arten li { display: flex; gap: 2.5mm; margin: 0 0 4px; }
+  .gi { width: 7mm; height: 7mm; flex: none; }
+  .gi.knopf { width: 4.4mm; height: 4.4mm; vertical-align: -1.1mm; margin: 0 .5mm; background: #fffaf0; border: .8px solid #b99d6a; border-radius: 1.2mm; }
+  .zwischen { padding: 0 1mm; margin-bottom: 3mm; }
+  .raster { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .raster .box { margin: 0; }
+  .geraet h2 { display: flex; align-items: center; gap: 2mm; }
+  .geraet h2 .gi { width: 6.5mm; height: 6.5mm; }
+  .geraet h2 small { font-family: 'Alegreya', serif; font-size: 8.6pt; color: #6b5136; margin-left: auto; }
+  ol { margin: 0; padding-left: 5mm; }
+  ol li { margin: 0 0 3px; padding-left: .8mm; }
+  ol li::marker { color: #7a1e16; font-weight: bold; }
+  .tipps ul { margin: 0; padding-left: 4.5mm; }
+  .tipps li { margin: 0 0 3px; }
+  .fuss { position: absolute; bottom: 7mm; left: 0; right: 0; text-align: center; font-size: 7.5pt; color: #6b5136; }
+</style>
+</head>
+<body>
+<div class="kopf">
+  <img class="logo" src="../../assets/logo.png" alt="">
+  <div>
+    <h1>Online spielen<br>und als App speichern</h1>
+    <p class="unter">Die Siedler von Hamburg gibt es auch als Web-App für Handy, Tablet und Computer.</p>
+  </div>
+</div>
+
+<div class="box online">
+  <div class="qr"><div class="code" id="qr"></div><div class="url" id="url"></div></div>
+  <div>
+    <h2>So spielt ihr im Browser</h2>
+    <p>Scann den Code mit der Kamera und öffne die Seite. Nichts installieren, nichts anmelden, kostenlos. Es gibt drei Arten zu spielen:</p>
+    <ul class="arten" id="arten"></ul>
+  </div>
+</div>
+
+<div class="zwischen"><h2>Als App speichern</h2>
+  <p>Als App startet das Spiel mit eigenem Symbol, ohne Adresszeile und auch ohne Internet. Die kleinen Bilder zeigen, wie die Knöpfe ungefähr aussehen.</p>
+</div>
+
+<div class="raster" id="raster"></div>
+
+<div class="box tipps" style="margin-top:4mm"><h2>Gut zu wissen</h2><ul id="tipps"></ul></div>
+
+<div class="fuss">Die Siedler von Hamburg · Seite 4 von 4</div>
+
+<script src="../../assets/lib/qrcode.js"></script>
+<script type="module">
+  import { SPIEL_URL, ONLINE_ARTEN, ALS_APP, ALS_APP_TIPPS } from '../../js/rules.js';
+  import { ICON } from '../../js/icons.js';
+  const q = qrcode(0, 'M'); q.addData(SPIEL_URL); q.make();
+  document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  document.getElementById('url').textContent = SPIEL_URL;
+  document.getElementById('arten').innerHTML = ONLINE_ARTEN.map((a) => `<li>${ICON(a.ico)}<span><b>${a.t}:</b> ${a.x}</span></li>`).join('');
+  document.getElementById('raster').innerHTML = ALS_APP.map((g) => `<div class="box geraet"><h2>${ICON(g.ico)}${g.t}<small>${g.b}</small></h2><ol>${g.s.map((x) => `<li>${x}</li>`).join('')}</ol></div>`).join('');
+  document.getElementById('tipps').innerHTML = ALS_APP_TIPPS.map((x) => `<li>${x}</li>`).join('');
+  document.body.dataset.fertig = '1';
+</script>
+</body>
+</html>

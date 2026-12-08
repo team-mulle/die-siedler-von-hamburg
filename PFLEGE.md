@@ -47,7 +47,7 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | `js/texte.js` | Texte der Entwicklungskarten und „Wissenswertes“ hinter dem Info-Punkt (i) auf Karten und Tafeln | Ja |
 | `js/places.js` | Wissenswertes hinter dem Info-Punkt (i) an den Stadtteil-Bildern (`PLACE_INFO`) und an den Wahrzeichen (`LANDMARK_INFO`); Absätze mit `\n\n` trennen. Nur geprüfte Fakten hineinschreiben (Stand 1.0.23: alle Wahrzeichen-Texte mit Quellen geprüft) | Ja |
 | `js/icons.js` | Menü-Symbole im Spielstil (Regeln, Verlauf, Roboter, Pokal …) als kleine Zeichnungen; im Programm `ICON('name')` | Selten |
-| `js/rules.js` | Spielregeln im Menü und die Kurz-Einführung. Zahlen in `${...}` kommen automatisch aus `einstellungen.js`. Rohstoffe, Entwicklungskarten, Gebäude, Siegpunkte und Sondertafeln werden beim Anzeigen automatisch als Bilder dargestellt – einfach das Wort schreiben (z. B. „2 Stahl“, „Entwicklungskarte“) | Ja, Text schon; `${...}` stehen lassen |
+| `js/rules.js` | Spielregeln im Menü, die Kurz-Einführung und (seit 1.0.40) die Anleitung „Als App speichern“ für iPhone, Android, Mac und Windows (Knopf auf der Startseite, nur im Browser sichtbar; dieselben Texte druckt `tools/druck/`). Zahlen in `${...}` kommen automatisch aus `einstellungen.js`. Rohstoffe, Entwicklungskarten, Gebäude, Siegpunkte und Sondertafeln werden beim Anzeigen automatisch als Bilder dargestellt – einfach das Wort schreiben (z. B. „2 Stahl“, „Entwicklungskarte“) | Ja, Text schon; `${...}` stehen lassen |
 | `js/changelog.js` | Versionsverlauf (wird von `tools/neue_version.py` ergänzt) | Selten von Hand |
 | `js/engine.js` | Spielregeln als Programm (was ist erlaubt, wer bekommt was) | Nur mit Vorsicht |
 | `js/main.js` | Alles, was man sieht und antippt; `VERSION` steht oben | Nur mit Vorsicht |
@@ -241,6 +241,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | `karten/` | Kartengenerator (siehe `karten/LIESMICH.md`) |
 | `wahrzeichen/`, `figuren_render.html` | 3D-Bilder der Wahrzeichen und Spielfiguren rendern |
 | `rand_einbacken.py` | Backt den Übergang vom Brett in die Umgebung in Brettbild und Kacheln ein (nur einmal pro frischem Brett, siehe Abschnitt G) |
+| `druck/` | Seit 1.0.40: Druckblatt „Online spielen und als App speichern“ (Seite 4 der gedruckten Spielanleitung). Die Texte kommen aus `js/rules.js` (`ONLINE_ARTEN`, `ALS_APP`, `ALS_APP_TIPPS`), also gleich wie in der App. PDF neu machen: `python3 -m http.server 8080`, dann `node tools/druck/run.cjs online.pdf`. Ändert sich ein Browser-Menü, nur `rules.js` anpassen und das PDF neu erzeugen |
 | `kartenrueckseiten.py`, `glowmaske.py`, `fix86.py` | Einzelne Grafiken erzeugen bzw. korrigieren (`glowmaske.py` erzeugt seit 1.0.36 `assets/glowmaske_alpha.png`, die Maske fürs Leuchten der gewürfelten Felder) (`fix86.py` ist seit 1.0.30 überholt: die Lehm-6 unten rechts stammt jetzt aus der Photoshop-Datei V2) |
 
 ---
