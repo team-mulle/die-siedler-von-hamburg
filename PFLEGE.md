@@ -114,6 +114,13 @@ python3 -m http.server 8080
 node tools/rauchtest.cjs
 ```
 
+**Großer Gerätetest** (seit 1.0.41, dauert gut 30 Minuten, nur bei größeren Änderungen am Aussehen): mit laufendem
+`python3 -m http.server 8080` dann `node tools/geraetetest.cjs`. Er spielt auf rund 110 Handy- und Tablet-Profilen (hoch und quer)
+und 13 Bildschirmgrößen je ein Spiel mit 6 Personen an und meldet JavaScript-Fehler, Knöpfe außerhalb des Bildschirms,
+verdeckte Knöpfe und ein zu kleines Spielbrett. Nur einige Geräte: `node tools/geraetetest.cjs "iPhone SE"`. Mit `SHOTS=1` davor gibt es
+Bildschirmfotos im Ordner `geraetetest-ergebnis/` (wird nicht hochgeladen). Wichtig: Der Test läuft in Chrome; Safari und Firefox werden
+nur nachgeahmt (Bildschirmgröße, Touch, Kennung). Auf echten iPhones/iPads lohnt sich also trotzdem ein kurzer Blick.
+
 ---
 
 ## 6. Abläufe
@@ -234,6 +241,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | `alte_versionen.py` | Legt beim Veröffentlichen alle älteren Versionen nach `v/<Version>/` (eigener Speicher, Hinweisleiste, große Dateien gemeinsam in `_dateien/`). Läuft automatisch |
 | `pruefen.mjs` | Prüfung ohne Browser (Abschnitt 5) |
 | `rauchtest.cjs` | Prüfung im Browser (Abschnitt 5) |
+| `geraetetest.cjs` | Seit 1.0.41: großer Layout- und Fehlertest auf allen Geräteprofilen (Abschnitt 5) |
 | `botsim.mjs`, `simulate.mjs`, `zahlensim.mjs` | Viele Spiele simulieren, Zahlenverteilung auswerten (`node tools/zahlensim.mjs`) |
 | `uitest*.cjs`, `nettest.cjs` | Ältere Einzeltests aus den Feedback-Runden, teilweise mit Bildschirmfotos |
 | `psbscan.py`, `psbext.py`, `geometry.py`, `board_raw.json`, `crop.json` | Spielbrett aus der Photoshop-Datei auslesen und `js/board.js` erzeugen |

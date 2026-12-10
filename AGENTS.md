@@ -51,6 +51,8 @@ Geschwindigkeit (seit 1.0.36): Brett = drei SVGs in `#pan` (`#svg` Untergrund/Br
 
 Live-Meldungen (seit 1.0.39): `notifyHTML(l)` in main.js ersetzt in Toasts die Wörter Siedlung/Stadt/Straße durch die Figur in Spielerfarbe (`assets/pieces/<art>_<farbe>.png`) und zeigt beim Wahrzeichen Name + Figur (`assets/figuren/<name>.png`, Zeile `.trow`). Spielfeldrand: `SIDE.tafeln` (freie Sondertafeln unten links, passt unter 8 Lager), Vorrat und Wahrzeichen rechts tiefer (`SIDE.piles`/`SIDE.lm`), `TABLE.w` 12100.
 
+Tippen (seit 1.0.41): `tooFast()` in main.js lässt nach einem Tipp auf einen Hand-Knopf 350 ms keinen weiteren zu (Doppeltipp „Würfeln“ beendete sonst sofort den Zug); `app.ui.overlayTap` (Sichtschutz-Knopf, neue Karten fliegen) sperrt Brett-Tipps ebenso kurz. `.newcards.out` hat `pointer-events: none`. `placeYield()` schiebt den Wurf-Kasten unter ein Tauschangebot, begrenzt ihn über den Zoom-Knöpfen bzw. blendet ihn aus, wenn kein Platz ist. Mausrad/Trackpad (`wheel` in `setupBoard`): seitliches Wischen verschiebt, ctrlKey (Trackpad-Zoom) und senkrechtes Rad zoomen, `deltaMode` (Firefox Zeilen) beachtet. Niedrige Handys hoch (`max-height: 640px`) haben eine kompaktere Hand.
+
 Rückgängig: `undoLabel()` in main.js legt fest, welche Aktionen zurückgenommen werden können (Bauen, Tausch mit dem Vorrat, Erfindung). Geraubte Karte: am gemeinsamen Gerät nur sichtbar, wenn die Hand des Räubers gerade aufgedeckt ist (`stealFlip`).
 
 Infotexte (`places.js`, `texte.js`) enthalten nur Fakten, die mit einer Quelle geprüft sind; Unsicheres weglassen (Wunsch des Besitzers).
@@ -60,6 +62,6 @@ Infotexte (`places.js`, `texte.js`) enthalten nur Fakten, die mit einer Quelle g
 Fehlermeldungen der App landen in `FEHLER` (localStorage `svh-fehler`, letzte 10) und gehen mit jedem Feedback mit (`geraetInfo()` in main.js, Versand in feedback.js). `kompakt()`/`vollstaendig()` packen den Spielstand ohne das feste Brett.
 
 `window.__app` ist der App-Zustand; `__app.__testAct(seat, action)` führt eine Aktion aus, `__app.__render()` zeichnet neu.
-Beispiele für Browser-Tests: `tools/rauchtest.cjs`, ältere in `tools/uitest*.cjs`.
+Beispiele für Browser-Tests: `tools/rauchtest.cjs`, ältere in `tools/uitest*.cjs`. Großer Layout-Test über alle Playwright-Geräteprofile hoch/quer + Desktop-Größen: `tools/geraetetest.cjs` (seit 1.0.41, nur Chromium; `SHOTS=1`, `LONG=1`, Filter als Argument).
 
 Fehler und Ideen sammelt der Besitzer als GitHub-Issues (Vorlagen in `.github/ISSUE_TEMPLATE/`). Bei Commits, die ein Issue erledigen, `fixes #<Nummer>` in die Beschreibung schreiben.

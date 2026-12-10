@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.40';
+export const VERSION = '1.0.41';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -607,7 +607,18 @@ function setupBoard() {
   };
   $('#zin').onclick = () => zoom(1 / 1.35); $('#zout').onclick = () => zoom(1.35);
   $('#zfit').onclick = () => { if (Math.abs(V.w - fit.w) < 5 && Math.abs(V.x - fit.x) < 5) Object.assign(V, { ...TABLE }); else Object.assign(V, fit); apply(); };
-  box.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0015), e.clientX, e.clientY, true); clearTimeout(wheelTimer); wheelTimer = setTimeout(apply, 150); }, { passive: false });
+  // Mausrad und Zwei-Finger-Zoom (Trackpad meldet ihn mit ctrlKey) zoomen. Wischt man auf dem Trackpad schräg oder seitlich,
+  // wird das Brett verschoben (bleibt für die laufende Wischbewegung so, auch wenn sie danach senkrecht weitergeht).
+  let wheelPanUntil = 0;
+  box.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const now = Date.now(); const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    if (!e.ctrlKey && (e.deltaX !== 0 || now < wheelPanUntil)) {
+      wheelPanUntil = now + 250; const kk = k();
+      V.x += e.deltaX * unit * kk; V.y += e.deltaY * unit * kk; preview();
+    } else zoom(Math.exp(e.deltaY * unit * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY, true);
+    clearTimeout(wheelTimer); wheelTimer = setTimeout(apply, 150);
+  }, { passive: false });
   const ptr = new Map(); let start = null; let moved = false;
   pan.addEventListener('pointerdown', (e) => {
     if (!ptr.size) R = null;
@@ -684,7 +695,7 @@ function addTile(g, t) {
 }
 
 function onBoardTap(el) {
-  if (!el) return;
+  if (!el || Date.now() - (app.ui.overlayTap || 0) < 350) return; // zweiter Tipp eines Doppeltipps (z. B. auf die neuen Karten)
   const s = app.state; const seat = s.current;
   const d = el.dataset || {};
   // Startaufstellung: erst vormerken, dann mit „Bestätigen“ setzen (Vertippen lässt sich so korrigieren)
@@ -874,7 +885,7 @@ function renderYield() {
   let body;
   if (y.roll === 7) body = '<span class="muted">Eine 7 – kein Ertrag, die Schatzkiste zieht um.</span>';
   else {
-    const rows = (y.want || []).map((w, i) => { const c = E.RES.filter((k) => w[k]); return c.length ? `<div class="yrow"><span class="dot" style="background:${colorHex(s.players[i].color)}"></span>${esc(s.players[i].name)} ${c.map((k) => `<span class="ccard cnum" style="background-image:url(${CARD_RES(k)})" title="${w[k]} ${E.RES_NAME[k]}">${w[k] > 1 ? `<span>${w[k]}</span>` : ''}</span>`).join('')}</div>` : ''; }).join('');
+    const rows = (y.want || []).map((w, i) => { const c = E.RES.filter((k) => w[k]); return c.length ? `<div class="yrow"><span class="dot" style="background:${colorHex(s.players[i].color)}"></span><span class="yn">${esc(s.players[i].name)}</span> ${c.map((k) => `<span class="ccard cnum" style="background-image:url(${CARD_RES(k)})" title="${w[k]} ${E.RES_NAME[k]}">${w[k] > 1 ? `<span>${w[k]}</span>` : ''}</span>`).join('')}</div>` : ''; }).join('');
     body = rows || '<span class="muted">Niemand erhält etwas.</span>';
     if (y.hexes.includes(y.robbed)) body += '<div class="muted">Ein Feld war von der Schatzkiste blockiert.</div>';
   }
@@ -887,6 +898,25 @@ function renderYield() {
   if (el.dataset.key === key) return; el.dataset.key = key;
   el.innerHTML = `<div class="yield ${app.ui.yieldOpen === false ? 'closed' : ''}"><div class="yh" id="ytoggle"><b>Wurf ${y.roll}</b><span>${app.ui.yieldOpen === false ? '▸' : '▾'}</span></div><div class="yb">${body}</div></div>`;
   $('#ytoggle').onclick = () => { app.ui.yieldOpen = app.ui.yieldOpen === false; app.ui.yieldPinned = app.ui.yieldOpen; renderYield(); };
+  placeYield();
+}
+// Wurf-Kasten und Tauschangebot stehen beide oben auf dem Brett: Überdecken sie sich, rutscht der Wurf-Kasten unter das Angebot
+function placeYield() {
+  const y = $('#yield .yield'); const bn = $('#banner .banner'); if (!y) return;
+  y.style.top = ''; y.style.maxHeight = ''; y.style.overflowY = ''; y.style.display = '';
+  const box = $('#board').getBoundingClientRect();
+  if (bn) {
+    const a = y.getBoundingClientRect(), r = bn.getBoundingClientRect();
+    if (r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top) y.style.top = Math.round(r.bottom - box.top + 6) + 'px';
+  }
+  // Auf kleinen Bildschirmen nicht über die Zoom-Knöpfe ragen (dann im Kasten scrollen)
+  const z = $('#board .zoom-ctl'); if (!z) return;
+  const a = y.getBoundingClientRect(), zr = z.getBoundingClientRect();
+  if (zr.width && zr.left < a.right && zr.right > a.left && zr.top < a.bottom) {
+    // kein Platz mehr (z. B. Handy quer mit Tauschangebot): Wurf-Kasten so lange ausblenden
+    if (zr.top - a.top < 50) y.style.display = 'none';
+    else { y.style.maxHeight = Math.round(zr.top - a.top - 6) + 'px'; y.style.overflowY = 'auto'; }
+  }
 }
 
 function dieHTML(n, anim) {
@@ -958,7 +988,7 @@ function renderGame() {
   // Hand
   renderHand(viewer, isCur);
   renderBoard();
-  renderBanner(viewer);
+  renderBanner(viewer); placeYield();
   animateCards();
   notify();
   pendingDialogs(viewer);
@@ -1038,7 +1068,7 @@ function showNewCards(viewer) {
   document.body.insertAdjacentHTML('beforeend', `<div class="newcards"><div class="t">${title}</div><div class="row">${cards.map((c, k) => `<div class="nc ${c.big ? 'big' : ''}" data-to="${c.to}" data-type="${c.type || ''}" style="background-image:url(${c.img});animation-delay:${k * 0.08}s"></div>`).join('')}</div></div>`);
   const w = document.querySelector('.newcards');
   const fly = () => {
-    if (!w.isConnected || w.classList.contains('out')) return; w.classList.add('out');
+    if (!w.isConnected || w.classList.contains('out')) return; w.classList.add('out'); app.ui.overlayTap = Date.now();
     w.querySelectorAll('.nc').forEach((el, k) => { const to = el.dataset.to; const t = (to === 'dev' ? (rectOf($(`#hand .dcard[data-dev="${el.dataset.type}"]`)) || handDevSlot()) : rectOf($(`#hand .rcard[data-r="${to}"]`))) || rectOf($('#hand .cards')) || rectOf($('#hand')); const r = el.getBoundingClientRect(); el.style.animation = 'none'; if (t) el.style.transform = `translate(${t.left + t.width / 2 - r.left - r.width / 2}px, ${t.top + t.height / 2 - r.top - r.height / 2}px) scale(.3)`; el.style.transition = `transform .7s cubic-bezier(.5,0,.7,1) ${k * 0.06}s, opacity .25s ${0.55 + k * 0.06}s`; el.style.opacity = '0'; });
     setTimeout(() => { w.remove(); if (app.state) showNews(viewer); }, 1300);
   };
@@ -1094,10 +1124,14 @@ function renderHand(viewer, isCur) {
   }
   html += `<div class="actions">${A}</div>`;
   h.innerHTML = html;
-  h.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => (b.dataset.why ? toast(b.dataset.why, true) : handAction(b.dataset.a, viewer))));
-  h.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => { if (b.dataset.why) return toast(b.dataset.why, true); app.ui.build = app.ui.build === b.dataset.b ? null : b.dataset.b; renderGame(); }));
+  h.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => (tooFast() ? null : b.dataset.why ? toast(b.dataset.why, true) : handAction(b.dataset.a, viewer))));
+  h.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => { if (tooFast()) return; if (b.dataset.why) return toast(b.dataset.why, true); app.ui.build = app.ui.build === b.dataset.b ? null : b.dataset.b; renderGame(); }));
   h.querySelectorAll('[data-dev]').forEach((b) => (b.onclick = () => devDialog(viewer, b.dataset.dev, !!b.dataset.neu)));
 }
+
+// Doppeltippen: Nach einem Tipp auf einen Knopf der Hand kurz keine weiteren annehmen. Sonst trifft der zweite Tipp
+// den neuen Knopf an derselben Stelle (z. B. „Würfeln“, dann sofort „Zug beenden“).
+function tooFast() { const t = Date.now(); if (t - (app.ui.handTap || 0) < 350) return true; app.ui.handTap = t; return false; }
 
 // Gerät nur als Spielbrett: große Anzeige für Würfel und Ertrag statt einer Hand
 function boardOnlyPanel() {
@@ -1138,12 +1172,16 @@ addEventListener('pointerdown', () => { try { if (audioCtx?.state === 'suspended
 
 // Bildschirm wach halten, solange ein Spiel läuft
 let wakeLock = null;
+let wakeBusy = false; // keine zweite Anfrage, solange die erste noch läuft (sonst bleiben Sperren übrig)
 async function keepAwake() {
+  if (wakeBusy) return;
   const want = !!app.state && app.state.phase !== 'gameover' && !document.hidden;
+  wakeBusy = true;
   try {
     if (want && !wakeLock && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
     else if (!want && wakeLock) { await wakeLock.release(); wakeLock = null; }
   } catch (_) { wakeLock = null; }
+  wakeBusy = false;
 }
 document.addEventListener('visibilitychange', keepAwake);
 
@@ -1387,7 +1425,7 @@ function handover(viewer) {
     // alles Gezeigte gilt als gesehen: danach kommt kein weiteres Fenster mit neuen Karten oder Neuigkeiten
     newsEvents(viewer, true); app.ui.seen = app.ui.seen || {};
     if (P.res) app.ui.seen[viewer] = { key: gameKey(s), res: { ...P.res }, dev: (P.dev || []).length }; app.ui.lastShownViewer = viewer;
-    app.ui.revealed = viewer; $('#handover').remove(); renderGame();
+    app.ui.revealed = viewer; app.ui.handTap = app.ui.overlayTap = Date.now(); $('#handover').remove(); renderGame();
   };
 }
 

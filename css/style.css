@@ -310,7 +310,7 @@ textarea { font: inherit; border-radius: 10px; border: 1px solid var(--wood); pa
 .newcards .nc { width: 120px; height: 180px; border-radius: 10px; background: center / cover; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: ncin .45s cubic-bezier(.3,.7,.3,1.3) both; transition: transform .7s cubic-bezier(.5,0,.7,1), opacity .5s; }
 .newcards .nc.big { width: 200px; height: 300px; }
 .newcards .t { background: #f4e6c4; color: #2b1a0c; padding: 8px 16px; border-radius: 10px; font-family: var(--head); font-size: 20px; }
-.newcards.out { background: transparent; }
+.newcards.out { background: transparent; pointer-events: none; }
 .newcards.out .t { opacity: 0; }
 @keyframes ncin { from { transform: translateY(60px) scale(.4) rotate(-8deg); opacity: 0; } }
 .fbvote { display: flex; gap: 6px; margin-top: 4px; }
@@ -721,3 +721,29 @@ body:has(#modal-root .modal) #toast { top: auto; bottom: calc(12px + var(--safe-
 .rules .appschritte { margin: .2em 0 .4em; padding-left: 1.4em; }
 .rules .appschritte li, .rules .apptipps li { margin: .2em 0; }
 .gi.knopf { width: 20px; height: 20px; vertical-align: -4px; margin: 0 2px; background: #fffaf0; border: 1px solid #c9b48a; border-radius: 5px; }
+/* 1.0.41: niedrige Handy-Bildschirme im Hochformat (z. B. iPhone SE im Safari mit Adressleiste):
+   Hand und Knöpfe kompakter, damit das Spielbrett genug Platz behält */
+@media (orientation: portrait) and (max-height: 640px) {
+  #hand { gap: 4px; padding-top: 5px; }
+  #hand .who b { font-size: 15px; }
+  .rcard.face, .dcard.face { width: 36px; height: 54px; }
+  #hand > .actions { gap: 4px; }
+  #hand > .actions .btn { min-height: 34px; padding: 3px 6px; font-size: 13px; }
+  #hand > .actions .btn .bi { width: 20px; height: 20px; margin: -4px 4px -4px -2px; }
+  #hand > .actions .btn .bi-dev { width: 15px; height: 20px; }
+  .pcard { padding: 3px 6px; }
+}
+/* 1.0.41: lange Namen brechen das Layout nicht mehr (Wurf-Kasten, Sichtschutz-Karte, Handzeile) */
+.yrow { flex-wrap: nowrap; }
+.yrow .yn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yrow .ccard, .yrow .dot { flex: none; }
+.handover .ho-card h1 { overflow-wrap: anywhere; }
+#hand .who small { white-space: nowrap; }
+/* 1.0.41: sehr niedrige Handys quer (iPhone SE 1. Generation): Knöpfe etwas flacher, damit „Zug beenden“ ohne Scrollen sichtbar bleibt */
+@media (orientation: landscape) and (max-height: 340px) {
+  #hand > .actions { gap: 3px; }
+  #hand > .actions .btn { min-height: 26px; padding: 1px 6px; }
+}
+/* 1.0.41: das kleine „i“ für den Versionsverlauf hat eine größere unsichtbare Tippfläche */
+.vinfo { position: relative; }
+.vinfo::after { content: ''; position: absolute; inset: -12px; }
