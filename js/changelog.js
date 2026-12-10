@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.42', d: '2026-12-10 21:05', items: ["Neuigkeiten der vorigen Person bleiben nicht mehr über dem Sichtschutz „Gerät weitergeben“ liegen"] },
   { v: '1.0.41', d: '2026-12-09 23:53', items: ["Technischer Feinschliff nach großem Gerätetest: Doppeltippen auf „Würfeln“ beendet nicht mehr aus Versehen den Zug, Wurf-Kasten verdeckt keine Tauschknöpfe und Zoom-Knöpfe mehr, kleine iPhones zeigen mehr Spielbrett, lange Namen passen, Trackpad am Mac verschiebt das Brett"] },
   { v: '1.0.40', d: '2026-12-08 21:01', items: ["Neu: Anleitung „Als App speichern“ für iPhone, iPad, Android, Mac und Windows – auf der Startseite und am Ende der Spielregeln"] },
   { v: '1.0.39', d: '2026-12-07 15:02', items: ["Logo: Außenecke passt jetzt genau zur goldenen Linie. Live-Meldungen zeigen gebaute Siedlungen, Städte und Straßen als Figur in Spielerfarbe und Wahrzeichen mit Namen und Figur. Großer Bildschirm: Sondertafeln unten links, Vorrat und Wahrzeichen rechts ganz sichtbar."] },
