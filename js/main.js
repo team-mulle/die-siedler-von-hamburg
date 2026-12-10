@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.41';
+export const VERSION = '1.0.42';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -1400,6 +1400,8 @@ function handover(viewer) {
   if (!need) { if (ov) ov.remove(); return; }
   if (ov && ov.dataset.seat === String(viewer)) return;
   if (ov) ov.remove();
+  // Fenster der vorigen Person (Neuigkeiten, neue Karten) gehören nicht über den Sichtschutz
+  document.querySelectorAll('.news, .newcards').forEach((e) => e.remove());
   const P = s.players[viewer];
   const why = s.pending?.discard?.[viewer] ? 'muss Karten abgeben' : s.phase === 'sbp' ? 'darf in der Sonderbauphase bauen' : 'ist am Zug';
   const rolls = rollsSince(viewer);
