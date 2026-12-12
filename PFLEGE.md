@@ -193,6 +193,11 @@ Die Vorlagen liegen in `.github/ISSUE_TEMPLATE/` und lassen sich dort anpassen.
 - Ein Wahrzeichen tauschen (Beispiel Kirchwerder Wiesen V2, 1.0.38): Grundriss mit `tools/psbausschnitt.py` aus der PSB holen und mit `tools/brett_einsetzen.py` einsetzen; Infobild `assets/wahrzeichen/<name>.jpg` (Brettausschnitt ohne Sechseck-Linien); Umriss `assets/figuren/umriss_<name>.png` und dessen Maße in `LM_UMRISS`/`LM_OUT` (`js/hilfen.js`) und `tools/wahrzeichen/lmman.json`; 3D-Modell `assets/modelle/<name>.stl` (auf 24 000 Dreiecke verkleinert); Bronze-Figur `assets/figuren/<name>.png` (mit `tools/wahrzeichen/render2.html`, Blick 60°, Maße in `LM_FIG`).
 - Neue Dauer-Animationen (`infinite`) am besten nur in der oberen Ebene; keine SVG-Masken oder Filter über das ganze Brett legen, das bremst Safari stark.
 
+### H. Fenster (Spielregeln, Menü, Karten …)
+
+- Alle Fenster entstehen über `modal()` in `js/main.js`. Das Schließen-Kreuz sitzt dort in einer Leiste ohne Höhe (`.xbar`), die beim Scrollen oben klebt (`position: sticky` in `css/style.css`). So bleibt das Kreuz seit 1.0.43 auch ganz unten in den Spielregeln sichtbar.
+- Neue Fenster also immer mit `modal(...)` bauen, dann haben sie das mitwandernde Kreuz automatisch. Fenster ohne Kreuz (z. B. Karten abgeben) bekommen `{ noClose: true }`.
+
 ---
 
 ## 7. Der Entwicklermodus

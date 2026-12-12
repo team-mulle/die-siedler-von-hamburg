@@ -53,6 +53,8 @@ Live-Meldungen (seit 1.0.39): `notifyHTML(l)` in main.js ersetzt in Toasts die W
 
 Tippen (seit 1.0.41): `tooFast()` in main.js lässt nach einem Tipp auf einen Hand-Knopf 350 ms keinen weiteren zu (Doppeltipp „Würfeln“ beendete sonst sofort den Zug); `app.ui.overlayTap` (Sichtschutz-Knopf, neue Karten fliegen) sperrt Brett-Tipps ebenso kurz. `.newcards.out` hat `pointer-events: none`. `placeYield()` schiebt den Wurf-Kasten unter ein Tauschangebot, begrenzt ihn über den Zoom-Knöpfen bzw. blendet ihn aus, wenn kein Platz ist. Mausrad/Trackpad (`wheel` in `setupBoard`): seitliches Wischen verschiebt, ctrlKey (Trackpad-Zoom) und senkrechtes Rad zoomen, `deltaMode` (Firefox Zeilen) beachtet. Niedrige Handys hoch (`max-height: 640px`) haben eine kompaktere Hand.
 
+Fenster (seit 1.0.43): `modal()` in main.js setzt das Kreuz in `.xbar` (sticky, Höhe 0) als erstes Kind von `.modal`, damit es beim Scrollen sichtbar bleibt. Neue Fenster nur über `modal()`.
+
 Rückgängig: `undoLabel()` in main.js legt fest, welche Aktionen zurückgenommen werden können (Bauen, Tausch mit dem Vorrat, Erfindung). Geraubte Karte: am gemeinsamen Gerät nur sichtbar, wenn die Hand des Räubers gerade aufgedeckt ist (`stealFlip`).
 
 Infotexte (`places.js`, `texte.js`) enthalten nur Fakten, die mit einer Quelle geprüft sind; Unsicheres weglassen (Wunsch des Besitzers).
