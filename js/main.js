@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.42';
+export const VERSION = '1.0.43';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -1435,7 +1435,7 @@ function handover(viewer) {
 export function modal(html, opts = {}) {
   try { document.activeElement?.blur?.(); } catch (_) {}
   const root = $('#modal-root');
-  root.innerHTML = `<div class="modal-bg"><div class="modal ${opts.wide ? 'wide' : ''}">${opts.noClose ? '' : '<button class="btn ghost x" data-close>✕</button>'}${html}</div></div>`;
+  root.innerHTML = `<div class="modal-bg"><div class="modal ${opts.wide ? 'wide' : ''}">${opts.noClose ? '' : '<div class="xbar"><button class="btn ghost x" data-close aria-label="Schließen">✕</button></div>'}${html}</div></div>`;
   root.dataset.kind = opts.kind || '';
   root.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeModal));
   if (!opts.noClose) $('.modal-bg', root).onclick = (e) => { if (e.target.classList.contains('modal-bg')) closeModal(); };

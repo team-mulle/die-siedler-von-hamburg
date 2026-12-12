@@ -184,6 +184,9 @@ textarea { font: inherit; border-radius: 10px; border: 1px solid var(--wood); pa
 .modal.wide { width: min(860px, 100%); }
 .modal h2 { color: var(--red); font-size: 26px; padding-right: 40px; }
 .modal .x { position: absolute; right: 10px; top: 10px; }
+/* 1.0.43: Kreuz bleibt beim Scrollen oben rechts stehen (Leiste ohne Höhe, klebt am oberen Rand) */
+.modal .xbar { position: -webkit-sticky; position: sticky; top: 0; height: 0; z-index: 5; }
+.modal .xbar .x { right: -8px; top: -8px; width: 44px; padding: 0; border-radius: 50%; background: #f6ead0; border-color: rgba(90, 57, 32, .35); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
 .modal .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
 .picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .pick { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -655,7 +658,7 @@ body:has(.handover) .flycard, body:has(#handover) .flycard { display: none; }
   .modal h2 { font-size: 20px; margin: 0 0 4px; }
   .modal h3 { margin: 4px 0 2px; font-size: 16px; }
   .modal p { margin: 2px 0 4px; }
-  .modal .x { top: 4px; right: 6px; }
+  .modal .xbar .x { top: -4px; right: -8px; }
   .modal .foot { margin-top: 6px; }
   .modal .tabs { margin-bottom: 4px; }
   .modal .tabs .btn { min-height: 34px; padding: 4px 10px; }
