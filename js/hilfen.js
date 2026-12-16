@@ -28,7 +28,7 @@ export const LM_UMRISS = {"flughafen": [0, -15, 450, 420], "fischmarkt": [0, -96
 // rechts Kartenstapel und Wahrzeichen (seit 1.0.39 tiefer und weiter rechts, damit sie in der Grundansicht ganz zu sehen sind)
 export const SIDE = { lager: { x: -1400, y: 1050, w: 1130, h: 720 }, tafeln: { x: -1400, y: 6950 }, piles: { x: 8800, y: 1300 }, lm: { x: 8800, y: 2890, w: 1650, h: 410 } };
 export const TABLE = { x: -1500, y: -300, w: 12100, h: 9300 };
-export const BG = { x: -2700, y: -1500, w: 14300, h: 11800 }; // großes Pergament unter dem Brett
+export const BG = { x: -3950, y: -4650, w: 17000, h: 18000 }; // großes Pergament unter dem Brett (seit 1.0.44 größer, damit der ganze Tisch auch hochkant passt)
 
 export function toast(msg, err, html) {
   const t = document.createElement('div'); if (html) t.innerHTML = msg; else t.textContent = msg; if (err) t.className = 'err';

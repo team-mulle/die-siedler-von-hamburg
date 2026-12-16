@@ -1,7 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
-  { v: '1.0.44', d: '2026-12-16 08:44', items: ["Spielfeld zeigt keine Ränder des Hintergrunds mehr. Knöpfe auf dem Startbildschirm blinken nicht mehr."] },
+  { v: '1.0.44', d: '2026-12-16 08:44', items: ["Spielfeld zeigt keine Ränder des Hintergrunds mehr, und der ganze Tisch passt auch auf dem iPhone hochkant ins Bild. Knöpfe auf dem Startbildschirm blinken nicht mehr."] },
   { v: '1.0.43', d: '2026-12-12 01:04', items: ["Das Schließen-Kreuz bleibt in den Spielregeln und allen anderen Fenstern beim Scrollen oben rechts sichtbar. Du musst nicht mehr nach oben scrollen, um ein Fenster zu schließen."] },
   { v: '1.0.42', d: '2026-12-10 21:05', items: ["Neuigkeiten der vorigen Person bleiben nicht mehr über dem Sichtschutz „Gerät weitergeben“ liegen"] },
   { v: '1.0.41', d: '2026-12-09 23:53', items: ["Technischer Feinschliff nach großem Gerätetest: Doppeltippen auf „Würfeln“ beendet nicht mehr aus Versehen den Zug, Wurf-Kasten verdeckt keine Tauschknöpfe und Zoom-Knöpfe mehr, kleine iPhones zeigen mehr Spielbrett, lange Namen passen, Trackpad am Mac verschiebt das Brett"] },

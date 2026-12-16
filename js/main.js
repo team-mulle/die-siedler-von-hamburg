@@ -604,7 +604,8 @@ function setupBoard() {
   const zoom = (f, px, py, live) => {
     const r = rect(); if (px == null) { px = r.left + r.width / 2; py = r.top + r.height / 2; }
     const [sx, sy] = toSvg(px, py);
-    const a = vis(); const maxF = Math.min(BG.w / a.w, BG.h / a.h); const nw = Math.min(Math.max(V.w * f, 1000), V.w * Math.max(maxF, 1)); const ff = nw / V.w;
+    // Herauszoomen: höchstens etwas mehr als den ganzen Tisch zeigen und nie über den Hintergrund hinaus
+    const a = vis(); const maxF = Math.min(BG.w / a.w, BG.h / a.h, 1.15 * Math.max(TABLE.w / a.w, TABLE.h / a.h)); const nw = Math.min(Math.max(V.w * f, 1000), V.w * Math.max(maxF, 1)); const ff = nw / V.w;
     V.x = sx - (sx - V.x) * ff; V.y = sy - (sy - V.y) * ff; V.w *= ff; V.h *= ff;
     if (live) preview(); else apply();
   };
