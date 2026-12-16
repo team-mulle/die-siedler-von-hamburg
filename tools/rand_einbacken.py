@@ -11,7 +11,7 @@ from PIL import Image
 import numpy as np
 
 CANVAS = dict(x=-1700, y=-1000, size=11811)            # wie js/hilfen.js
-BG = dict(x=-2700, y=-1500, w=14300, h=11800)           # Lage von assets/umgebung.jpg
+BG = dict(x=-3950, y=-4650, w=17000, h=18000)           # Lage von assets/umgebung.jpg (seit 1.0.44, vorher x=-2700, y=-1500, w=14300, h=11800)
 MARKE = 'tools/rand_eingebacken.txt'
 
 if '--ja' not in sys.argv:
