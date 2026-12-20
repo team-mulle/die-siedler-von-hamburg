@@ -121,6 +121,12 @@ verdeckte Knöpfe und ein zu kleines Spielbrett. Nur einige Geräte: `node tools
 Bildschirmfotos im Ordner `geraetetest-ergebnis/` (wird nicht hochgeladen). Wichtig: Der Test läuft in Chrome; Safari und Firefox werden
 nur nachgeahmt (Bildschirmgröße, Touch, Kennung). Auf echten iPhones/iPads lohnt sich also trotzdem ein kurzer Blick.
 
+**Zufallstest** (seit 1.0.45, für eine gründliche Prüfung, z. B. nachts): `node tools/zufallstest.cjs 1 5` spielt 5 ganze Spiele,
+indem er wild auf Knöpfe, Fenster und das Brett tippt (Startzahl 1, eine andere Zahl gibt andere Spiele; `KLEIN=1` davor nur kleine iPhones).
+`node tools/zufallstest_netz.cjs 1` macht dasselbe mit zwei Geräten (Gastgeber und Handy) und prüft, ob beide denselben Spielverlauf zeigen.
+Gemeldet werden JavaScript-Fehler und Stillstand (dann liegt ein Bild `stillstand_….png` im Ordner). Ein Stillstand kann auch am Test liegen,
+etwa wenn er lange zufällig die falschen Karten wählt – das Bild zeigt es.
+
 ---
 
 ## 6. Abläufe
@@ -248,6 +254,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | `pruefen.mjs` | Prüfung ohne Browser (Abschnitt 5) |
 | `rauchtest.cjs` | Prüfung im Browser (Abschnitt 5) |
 | `geraetetest.cjs` | Seit 1.0.41: großer Layout- und Fehlertest auf allen Geräteprofilen (Abschnitt 5) |
+| `zufallstest.cjs`, `zufallstest_netz.cjs` | Seit 1.0.45: ganze Spiele mit zufälligem Tippen, an einem bzw. zwei Geräten (Abschnitt 5) |
 | `botsim.mjs`, `simulate.mjs`, `zahlensim.mjs` | Viele Spiele simulieren, Zahlenverteilung auswerten (`node tools/zahlensim.mjs`) |
 | `uitest*.cjs`, `nettest.cjs` | Ältere Einzeltests aus den Feedback-Runden, teilweise mit Bildschirmfotos |
 | `psbscan.py`, `psbext.py`, `geometry.py`, `board_raw.json`, `crop.json` | Spielbrett aus der Photoshop-Datei auslesen und `js/board.js` erzeugen |

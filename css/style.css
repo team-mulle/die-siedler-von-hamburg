@@ -587,6 +587,8 @@ body:has(.handover) .flycard, body:has(#handover) .flycard { display: none; }
 .ho-card .rollchip.seven { background: #f0cf86; border-color: #c8963e; }
 .ho-btn { width: 100%; margin-top: 14px; font-size: 21px; padding: 12px 18px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .ho-btn img.gi { width: 20px; height: 30px; }
+/* Passt die Karte nicht auf den Bildschirm (Handy quer), bleibt der Knopf unten sichtbar */
+.ho-btn { position: sticky; bottom: calc(6px + var(--safe-b)); z-index: 1; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
 .ho-hint { margin-top: 10px; font-size: 13px; color: #8a6a43; }
 @media (orientation: landscape) and (max-height: 520px) { .ho-logo { display: none; } .ho-crest { width: 56px; height: 56px; margin: 4px auto; } .ho-crest img { width: 34px; height: 34px; } .ho-card { padding: 12px 16px; } }
 /* 1.0.23: ruhigere Raub-Animation – Karte hebt sich, fliegt in die Mitte und dreht sich einmal (kein Kippen, kein Nachwippen) */

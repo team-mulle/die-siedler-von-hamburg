@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.44';
+export const VERSION = '1.0.45';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -192,7 +192,10 @@ function runAction(seat, a) {
 function undoAvail(seat) { const u = app.undo; return !!u && u.seat === seat && u.seq === app.state.seq + ':' + app.state.log.length; }
 function runUndo(seat) {
   if (!undoAvail(seat)) return 'Das lässt sich nicht mehr rückgängig machen.';
-  app.state = app.undo.state; app.undo = null; app.state = { ...app.state, log: [...app.state.log, { t: app.state.players[seat].name + ' nimmt die letzte Aktion zurück.', p: seat, n: app.state.log.length }] };
+  // neue, fortlaufende Nummer für den Eintrag (höher als alle bisherigen), sonst verschluckt der Verlauf beim Mitspieler Einträge
+  const n = (app.state.logN || app.state.log.length) + 1;
+  app.state = app.undo.state; app.undo = null;
+  app.state = { ...app.state, logN: n, log: [...app.state.log, { t: app.state.players[seat].name + ' nimmt die letzte Aktion zurück.', p: seat, n }] };
   syncAll(); return null;
 }
 
