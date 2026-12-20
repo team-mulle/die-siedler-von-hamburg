@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.43';
+export const VERSION = '1.0.45';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -192,7 +192,10 @@ function runAction(seat, a) {
 function undoAvail(seat) { const u = app.undo; return !!u && u.seat === seat && u.seq === app.state.seq + ':' + app.state.log.length; }
 function runUndo(seat) {
   if (!undoAvail(seat)) return 'Das lässt sich nicht mehr rückgängig machen.';
-  app.state = app.undo.state; app.undo = null; app.state = { ...app.state, log: [...app.state.log, { t: app.state.players[seat].name + ' nimmt die letzte Aktion zurück.', p: seat, n: app.state.log.length }] };
+  // neue, fortlaufende Nummer für den Eintrag (höher als alle bisherigen), sonst verschluckt der Verlauf beim Mitspieler Einträge
+  const n = (app.state.logN || app.state.log.length) + 1;
+  app.state = app.undo.state; app.undo = null;
+  app.state = { ...app.state, logN: n, log: [...app.state.log, { t: app.state.players[seat].name + ' nimmt die letzte Aktion zurück.', p: seat, n }] };
   syncAll(); return null;
 }
 
@@ -552,7 +555,10 @@ function setupBoard() {
   // sichtbarer Ausschnitt (das SVG zeigt bei abweichendem Seitenverhältnis mehr als die viewBox)
   const vis = () => { const r = rect(); const ar = r.width && r.height ? r.width / r.height : V.w / V.h; return { w: Math.max(V.w, V.h * ar), h: Math.max(V.h, V.w / ar) }; };
   const clampV = () => {
-    const a = vis(); let cx = V.x + V.w / 2, cy = V.y + V.h / 2;
+    let a = vis(); let cx = V.x + V.w / 2, cy = V.y + V.h / 2;
+    // Nie mehr zeigen als den Pergament-Hintergrund: sonst sieht man dessen Ränder (Wunsch von Johannes, 1.0.44)
+    const f = Math.min(1, BG.w / a.w, BG.h / a.h);
+    if (f < 1) { V.w *= f; V.h *= f; a = vis(); }
     const lim = (c, half, lo, hi) => (hi - lo <= 2 * half ? (lo + hi) / 2 : Math.min(Math.max(c, lo + half), hi - half));
     cx = lim(cx, a.w / 2, BG.x, BG.x + BG.w); cy = lim(cy, a.h / 2, BG.y, BG.y + BG.h);
     V.x = cx - V.w / 2; V.y = cy - V.h / 2;
@@ -601,7 +607,8 @@ function setupBoard() {
   const zoom = (f, px, py, live) => {
     const r = rect(); if (px == null) { px = r.left + r.width / 2; py = r.top + r.height / 2; }
     const [sx, sy] = toSvg(px, py);
-    const a = vis(); const maxF = Math.min(BG.w / a.w, BG.h / a.h); const nw = Math.min(Math.max(V.w * f, 1000), V.w * Math.max(maxF, 1)); const ff = nw / V.w;
+    // Herauszoomen: höchstens etwas mehr als den ganzen Tisch zeigen und nie über den Hintergrund hinaus
+    const a = vis(); const maxF = Math.min(BG.w / a.w, BG.h / a.h, 1.15 * Math.max(TABLE.w / a.w, TABLE.h / a.h)); const nw = Math.min(Math.max(V.w * f, 1000), V.w * Math.max(maxF, 1)); const ff = nw / V.w;
     V.x = sx - (sx - V.x) * ff; V.y = sy - (sy - V.y) * ff; V.w *= ff; V.h *= ff;
     if (live) preview(); else apply();
   };

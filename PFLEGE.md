@@ -121,6 +121,12 @@ verdeckte Knöpfe und ein zu kleines Spielbrett. Nur einige Geräte: `node tools
 Bildschirmfotos im Ordner `geraetetest-ergebnis/` (wird nicht hochgeladen). Wichtig: Der Test läuft in Chrome; Safari und Firefox werden
 nur nachgeahmt (Bildschirmgröße, Touch, Kennung). Auf echten iPhones/iPads lohnt sich also trotzdem ein kurzer Blick.
 
+**Zufallstest** (seit 1.0.45, für eine gründliche Prüfung, z. B. nachts): `node tools/zufallstest.cjs 1 5` spielt 5 ganze Spiele,
+indem er wild auf Knöpfe, Fenster und das Brett tippt (Startzahl 1, eine andere Zahl gibt andere Spiele; `KLEIN=1` davor nur kleine iPhones).
+`node tools/zufallstest_netz.cjs 1` macht dasselbe mit zwei Geräten (Gastgeber und Handy) und prüft, ob beide denselben Spielverlauf zeigen.
+Gemeldet werden JavaScript-Fehler und Stillstand (dann liegt ein Bild `stillstand_….png` im Ordner). Ein Stillstand kann auch am Test liegen,
+etwa wenn er lange zufällig die falschen Karten wählt – das Bild zeigt es.
+
 ---
 
 ## 6. Abläufe
@@ -188,6 +194,7 @@ Die Vorlagen liegen in `.github/ISSUE_TEMPLATE/` und lassen sich dort anpassen.
 ### G. Damit das Spiel auf iPad und iPhone flüssig bleibt (seit 1.0.36)
 
 - Das Brett besteht aus drei übereinanderliegenden Ebenen: unten `#svg` (Brettbild, Rand, Zahlen), darüber `#svg-glow` (Leuchten nach dem Würfeln), oben `#svg-oben` (Straßen, Figuren, Ziele). So muss beim Pulsieren nicht das ganze Brett neu gemalt werden.
+- Seit 1.0.44 zeigt das Brett nie mehr als den Pergament-Hintergrund (`BG` in hilfen.js): Beim Herauszoomen und beim Knopf ⤢ wird der Ausschnitt notfalls passend verkleinert, damit keine Ränder zu sehen sind (`clampV()` in main.js). Dafür ist der Hintergrund `assets/umgebung.jpg` seit 1.0.44 größer, so passt der ganze Tisch auch auf dem iPhone hochkant. Wer das Bild austauscht, muss `BG` in `js/hilfen.js` und `tools/rand_einbacken.py` mitändern.
 - Beim Verschieben und Zoomen wird das Bild sofort mitbewegt (`#pan`) und in jedem Bild neu gezeichnet (seit 1.0.37, vorher erst beim Loslassen: das ließ leere Stellen). Scharfe Kacheln laden schon während der Bewegung.
 - Der weiche Übergang vom Brett in die Umgebung ist seit 1.0.37 fest in `assets/brett_klein.jpg`, `assets/t1/` und `assets/t2/` eingebacken (`tools/rand_einbacken.py`, Merkzettel `tools/rand_eingebacken.txt`). Neue Brettbilder aus der Photoshop-Datei danach einmal mit `python3 tools/rand_einbacken.py --ja` behandeln. Ein ausgebessertes Feld in der Mitte (wie die Lehm-6 oder der Kirchwerder-Grundriss in 1.0.38) braucht das nicht.
 - Ein Wahrzeichen tauschen (Beispiel Kirchwerder Wiesen V2, 1.0.38): Grundriss mit `tools/psbausschnitt.py` aus der PSB holen und mit `tools/brett_einsetzen.py` einsetzen; Infobild `assets/wahrzeichen/<name>.jpg` (Brettausschnitt ohne Sechseck-Linien); Umriss `assets/figuren/umriss_<name>.png` und dessen Maße in `LM_UMRISS`/`LM_OUT` (`js/hilfen.js`) und `tools/wahrzeichen/lmman.json`; 3D-Modell `assets/modelle/<name>.stl` (auf 24 000 Dreiecke verkleinert); Bronze-Figur `assets/figuren/<name>.png` (mit `tools/wahrzeichen/render2.html`, Blick 60°, Maße in `LM_FIG`).
@@ -247,6 +254,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | `pruefen.mjs` | Prüfung ohne Browser (Abschnitt 5) |
 | `rauchtest.cjs` | Prüfung im Browser (Abschnitt 5) |
 | `geraetetest.cjs` | Seit 1.0.41: großer Layout- und Fehlertest auf allen Geräteprofilen (Abschnitt 5) |
+| `zufallstest.cjs`, `zufallstest_netz.cjs` | Seit 1.0.45: ganze Spiele mit zufälligem Tippen, an einem bzw. zwei Geräten (Abschnitt 5) |
 | `botsim.mjs`, `simulate.mjs`, `zahlensim.mjs` | Viele Spiele simulieren, Zahlenverteilung auswerten (`node tools/zahlensim.mjs`) |
 | `uitest*.cjs`, `nettest.cjs` | Ältere Einzeltests aus den Feedback-Runden, teilweise mit Bildschirmfotos |
 | `psbscan.py`, `psbext.py`, `geometry.py`, `board_raw.json`, `crop.json` | Spielbrett aus der Photoshop-Datei auslesen und `js/board.js` erzeugen |

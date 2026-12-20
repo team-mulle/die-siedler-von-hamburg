@@ -467,7 +467,7 @@ body .flycard { z-index: 400; }
 .cl ul { margin: 6px 0 0; padding-left: 20px; } .cl li { margin: 2px 0; }
 .cost .cn { flex-wrap: wrap; align-items: center; gap: 2px; justify-content: flex-start; }
 .cost .cn small { margin-left: auto; }
-.ghost { opacity: .75; filter: drop-shadow(0 0 30px #fff2b0) drop-shadow(0 0 12px #ffd23a); animation: pulse 1.2s infinite ease-in-out; }
+image.ghost { opacity: .75; filter: drop-shadow(0 0 30px #fff2b0) drop-shadow(0 0 12px #ffd23a); animation: pulse 1.2s infinite ease-in-out; }
 .endtab td.place { width: 2.2em; font-family: var(--head); font-size: 20px; color: var(--red); white-space: nowrap; }
 .endtab td.pts { white-space: nowrap; text-align: right; }
 .endtab tr.winrow td { font-weight: 700; }
@@ -587,6 +587,8 @@ body:has(.handover) .flycard, body:has(#handover) .flycard { display: none; }
 .ho-card .rollchip.seven { background: #f0cf86; border-color: #c8963e; }
 .ho-btn { width: 100%; margin-top: 14px; font-size: 21px; padding: 12px 18px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .ho-btn img.gi { width: 20px; height: 30px; }
+/* Passt die Karte nicht auf den Bildschirm (Handy quer), bleibt der Knopf unten sichtbar */
+.ho-btn { position: sticky; bottom: calc(6px + var(--safe-b)); z-index: 1; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
 .ho-hint { margin-top: 10px; font-size: 13px; color: #8a6a43; }
 @media (orientation: landscape) and (max-height: 520px) { .ho-logo { display: none; } .ho-crest { width: 56px; height: 56px; margin: 4px auto; } .ho-crest img { width: 34px; height: 34px; } .ho-card { padding: 12px 16px; } }
 /* 1.0.23: ruhigere Raub-Animation – Karte hebt sich, fliegt in die Mitte und dreht sich einmal (kein Kippen, kein Nachwippen) */
