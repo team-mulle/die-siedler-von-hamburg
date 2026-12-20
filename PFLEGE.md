@@ -55,11 +55,13 @@ Für kleine Änderungen reicht auch **github.com im Browser**, sogar am iPad (Ab
 | `js/feedback.js` | Feedback-Fenster und Versand per Mail (`FEEDBACK_URL`) | Selten |
 | `js/entwickler.js` | Der Entwicklermodus (Abschnitt 7) | Selten |
 | `js/modell3d.js` | Das drehbare 3D-Modell der Wahrzeichen | Selten |
+| `js/brett3d.js` | Seit 1.0.46 (vorläufig): die 3D-Ansicht des ganzen Bretts, Knopf „3D“ über den Zoom-Knöpfen (Abschnitt 6 I) | Mit Vorsicht |
 | `js/hilfen.js` | Kleine Hilfen (`$`, `LS`, `toast`) und feste Maße von Brett und Karten | Nur mit Vorsicht |
 | `js/bot.js` | Wie die Computer-Gegner spielen | Mit Vorsicht |
 | `js/net.js` | Verbindung zwischen Geräten | **Möglichst nicht anfassen** |
 | `js/board.js` | Spielbrett, aus der Photoshop-Datei erzeugt | **Nie von Hand** |
 | `assets/brett_klein.jpg` | Brettbild (2400 px, ganze Photoshop-Datei verkleinert). Ändert sich nur ein Feld, den Ausschnitt aus der PSB einsetzen statt alles neu | Selten |
+| `assets/brett3d/` | Seit 1.0.46: Höhenkarte (`hoehe.png`) und Zahlenchips (`zahlen.jpg`) für die 3D-Ansicht. **Nicht von Hand**, sondern mit `python3 tools/brett3d_daten.py` aus den Kacheln erzeugen | Über das Werkzeug |
 | `assets/t1/`, `assets/t2/` | Dasselbe Brett in Kacheln für scharfes Heranzoomen (t2 = volle Auflösung). Ein geändertes Feld muss auch hier rein, sonst sieht man beim Zoomen das alte | Selten |
 | `sw.js` | Offline-Speicher (Liste aller Dateien) | **Nie von Hand**, wird erzeugt |
 | `css/style.css` | Aussehen (Farben, Größen, Abstände). Neues steht unten mit Versionsnummer im Kommentar. Bildschirmgrößen: Hochformat `(max-width: 900px), (orientation: portrait)`, Handy quer `(orientation: landscape) and (max-height: 520px)` (dort auch Startseite nebeneinander und kompakte Fenster), alles andere ist Tablet/Laptop | Mit Vorsicht |
@@ -200,6 +202,16 @@ Die Vorlagen liegen in `.github/ISSUE_TEMPLATE/` und lassen sich dort anpassen.
 - Ein Wahrzeichen tauschen (Beispiel Kirchwerder Wiesen V2, 1.0.38): Grundriss mit `tools/psbausschnitt.py` aus der PSB holen und mit `tools/brett_einsetzen.py` einsetzen; Infobild `assets/wahrzeichen/<name>.jpg` (Brettausschnitt ohne Sechseck-Linien); Umriss `assets/figuren/umriss_<name>.png` und dessen Maße in `LM_UMRISS`/`LM_OUT` (`js/hilfen.js`) und `tools/wahrzeichen/lmman.json`; 3D-Modell `assets/modelle/<name>.stl` (auf 24 000 Dreiecke verkleinert); Bronze-Figur `assets/figuren/<name>.png` (mit `tools/wahrzeichen/render2.html`, Blick 60°, Maße in `LM_FIG`).
 - Neue Dauer-Animationen (`infinite`) am besten nur in der oberen Ebene; keine SVG-Masken oder Filter über das ganze Brett legen, das bremst Safari stark.
 
+### I. Die 3D-Ansicht des Bretts (vorläufig, seit 1.0.46)
+
+- Der Knopf **3D** über den Zoom-Knöpfen schaltet um, **2D** wieder zurück. Das Gerät merkt sich die Wahl (`svh-3d`). Ohne Knopfdruck ändert sich am Spiel nichts, die 3D-Dateien werden dann gar nicht geladen.
+- Bedienen: ein Finger verschiebt, zwei Finger zoomen und drehen, zwei Finger gemeinsam hoch/runter neigen das Brett (wie Google Maps). Am Mac: Maus ziehen verschiebt, rechte Maustaste (oder Umschalttaste) dreht und neigt, Mausrad zoomt. Knopf ⤢: zurück zur Draufsicht, nochmal: wieder schräg.
+- So funktioniert es: Das Brettbild liegt auf einer Geländefläche. Die Höhen kommen aus `assets/brett3d/hoehe.png` (Felder erhaben, Wege tiefer, Medaillons und Namensbänder als flache Plaketten, Relief aus der Helligkeit). Weil jede Stelle ihre Farbe aus dem Bild an derselben Stelle bekommt, sieht das Brett von genau oben aus wie in 2D. Die Zahlen schweben als Plättchen (`assets/brett3d/zahlen.jpg`).
+- Figuren, Straßen, Ziele und das Leuchten liest `sync()` in `js/brett3d.js` aus den 2D-Ebenen. Neue Dinge auf dem Brett also wie bisher in 2D einbauen, die 3D-Ansicht übernimmt sie (Bilder in `#l-pieces` stehen als Figuren auf, Straßen liegen flach). Antippen geht an dieselbe Stelle wie in 2D (`onBoardTap`).
+- Ändert sich das Brettbild (neue Kacheln), danach `python3 tools/brett3d_daten.py` laufen lassen (braucht `pip3 install numpy scipy pillow`; mit `--bild` entsteht ein Prüfbild).
+- Speicher und Akku: Es wird nur gezeichnet, wenn sich etwas bewegt; scharfe Kacheln nur für die Nähe und höchstens 7 gleichzeitig (`CAP`); die Seitenteile (Lager, Vorrat, Wahrzeichen-Liste) gibt es nur in 2D.
+- Wieder ganz entfernen: In `js/main.js` den Knopf `z3d` und `toggle3d` herausnehmen (oder einfach die Version zurücknehmen, Abschnitt 6 D).
+
 ### H. Fenster (Spielregeln, Menü, Karten …)
 
 - Alle Fenster entstehen über `modal()` in `js/main.js`. Das Schließen-Kreuz sitzt dort in einer Leiste ohne Höhe (`.xbar`), die beim Scrollen oben klebt (`position: sticky` in `css/style.css`). So bleibt das Kreuz seit 1.0.43 auch ganz unten in den Spielregeln sichtbar.
@@ -261,6 +273,7 @@ Jede Änderung am Spiel steht mit 🛠 im Spielverlauf. Spielwerte ändern geht 
 | `psbausschnitt.py`, `brett_einsetzen.py` | Seit 1.0.38: einen Ausschnitt aus der Photoshop-Datei holen (mit Schritt 8 auch als Übersicht, um zwei Fassungen zu vergleichen) und ihn in `brett_klein.jpg` und die Kacheln `t1`/`t2` einsetzen. So kam der neue Kirchwerder-Grundriss aus `Die Siedler von Hamburg_V3.psb` ins Spiel |
 | `karten/` | Kartengenerator (siehe `karten/LIESMICH.md`) |
 | `wahrzeichen/`, `figuren_render.html` | 3D-Bilder der Wahrzeichen und Spielfiguren rendern |
+| `brett3d_daten.py` | Seit 1.0.46: Höhenkarte und Zahlenchips für die 3D-Ansicht aus den Brett-Kacheln (Abschnitt 6 I) |
 | `rand_einbacken.py` | Backt den Übergang vom Brett in die Umgebung in Brettbild und Kacheln ein (nur einmal pro frischem Brett, siehe Abschnitt G) |
 | `druck/` | Seit 1.0.40: Druckblatt „Online spielen und als App speichern“ (Seite 4 der gedruckten Spielanleitung). Die Texte kommen aus `js/rules.js` (`ONLINE_ARTEN`, `ALS_APP`, `ALS_APP_TIPPS`), also gleich wie in der App. PDF neu machen: `python3 -m http.server 8080`, dann `node tools/druck/run.cjs online.pdf`. Ändert sich ein Browser-Menü, nur `rules.js` anpassen und das PDF neu erzeugen |
 | `kartenrueckseiten.py`, `glowmaske.py`, `fix86.py` | Einzelne Grafiken erzeugen bzw. korrigieren (`glowmaske.py` erzeugt seit 1.0.36 `assets/glowmaske_alpha.png`, die Maske fürs Leuchten der gewürfelten Felder) (`fix86.py` ist seit 1.0.30 überholt: die Lehm-6 unten rechts stammt jetzt aus der Photoshop-Datei V2) |

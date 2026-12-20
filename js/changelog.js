@@ -1,6 +1,7 @@
 // Versionsverlauf (Zeiten: deutsche Zeit, Zeitpunkt der Veröffentlichung)
 // Die Versionen vor 1.0.7 hatten noch keine Nummer und sind nachträglich durchnummeriert.
 export const CHANGELOG = [
+  { v: '1.0.46', d: '2026-12-20 11:14', items: ["Neu und vorläufig: 3D-Ansicht des Spielbretts. Tippe auf den Knopf 3D neben den Zoom-Knöpfen. Von oben sieht das Brett aus wie immer, mit zwei Fingern kannst du es neigen und drehen. Die Felder sind erhaben, die Zahlen schweben darüber. Mit 2D geht es zurück."] },
   { v: '1.0.45', d: '2026-12-20 02:28', items: ["Handy quer: Beim Weitergeben ist der Knopf „Meine Karten zeigen“ immer zu sehen, auch wenn viel Neues angezeigt wird", "Mehrere Geräte: Nach „Rückgängig“ fehlten auf den Handys der Mitspieler manchmal Einträge im Spielverlauf"] },
   { v: '1.0.44', d: '2026-12-16 08:44', items: ["Spielfeld zeigt keine Ränder des Hintergrunds mehr, und der ganze Tisch passt auch auf dem iPhone hochkant ins Bild. Knöpfe auf dem Startbildschirm blinken nicht mehr."] },
   { v: '1.0.43', d: '2026-12-12 01:04', items: ["Das Schließen-Kreuz bleibt in den Spielregeln und allen anderen Fenstern beim Scrollen oben rechts sichtbar. Du musst nicht mehr nach oben scrollen, um ein Fenster zu schließen."] },

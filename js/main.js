@@ -45,7 +45,7 @@ export function geraetInfo() {
 }
 export let DEV = LS.get('svh-dev');
 if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10); LS.set('svh-dev', DEV); }
-export const VERSION = '1.0.45';
+export const VERSION = '1.0.46';
 // ---------- Zustand der App ----------
 export const app = {
   mode: null, // 'host' | 'client'
@@ -501,6 +501,7 @@ function viewerSeat() {
 }
 
 function buildLayout() {
+  if (app.ui.b3d) { app.ui.b3d.stop(); app.ui.b3d = null; }
   $('#app').innerHTML = `<div id="game">
     <div id="topbar"><button class="btn small" id="menu">☰</button><div class="status" id="status"></div><div class="dice" id="dice"></div></div>
     <div id="players"></div>
@@ -528,7 +529,7 @@ function buildLayout() {
     <svg id="svg-oben" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
       <g id="l-spots"></g><g id="l-roads"></g><g id="l-pieces"></g><g id="l-targets"></g>
     </svg></div>
-    <div class="zoom-ctl"><button class="btn" id="zin">+</button><button class="btn" id="zout">−</button><button class="btn" id="zfit" style="font-size:16px">⤢</button></div>
+    <div class="zoom-ctl"><button class="btn" id="z3d" title="3D-Ansicht ein/aus">3D</button><button class="btn" id="zin">+</button><button class="btn" id="zout">−</button><button class="btn" id="zfit" style="font-size:16px">⤢</button></div>
     <div id="hint" class="hint" style="display:none"></div><div id="banner"></div><div id="yield"></div></div>
     <div id="costs"></div>
     <div id="hand"></div>
@@ -538,6 +539,33 @@ function buildLayout() {
   // Info-Flächen der Stadtteile und Wahrzeichen
   $('#l-spots').innerHTML = BOARD.vertices.filter((v) => v.kind !== 'cross').map((v) => `<circle class="spot-hit" cx="${v.x}" cy="${v.kind === 'settle' ? v.y - 43 : v.y}" r="${v.kind === 'settle' ? 185 : 230}" data-info="${v.id}"/>`).join('');
   $('#l-hexhit').innerHTML = BOARD.hexes.map((h) => `<polygon class="hex-hit" points="${hexPts(h, 0.9)}" data-hinfo="${h.id}"/>`).join('');
+  $('#z3d').onclick = () => toggle3d(!app.ui.b3d);
+  if (LS.get('svh-3d')) toggle3d(true);
+}
+
+// 3D-Ansicht (vorläufig, js/brett3d.js): wird erst beim Einschalten geladen. Die 2D-Ebenen bleiben die Grundlage,
+// die 3D-Ansicht liest Figuren und Ziele daraus und meldet Tipps an onBoardTap.
+let b3dBusy = false;
+async function toggle3d(on) {
+  if (b3dBusy) return; b3dBusy = true;
+  const box = $('#board');
+  try {
+    if (on && !app.ui.b3d) {
+      box.classList.add('b3d');
+      try {
+        const m = await import('./brett3d.js');
+        if (!box.isConnected) return;
+        app.ui.b3d = await m.start(box, { view: app.ui.view, onTap: onBoardTap, onLost: () => { toggle3d(false); toast('3D-Ansicht wurde beendet (Grafik-Speicher).', true); } });
+      } catch (e) { box.classList.remove('b3d'); console.error(e); toast('Die 3D-Ansicht geht auf diesem Gerät leider nicht.', true); LS.set('svh-3d', false); return; }
+      $('#l-tiles').innerHTML = ''; // scharfe 2D-Kacheln freigeben (Speicher)
+      if (app.state) app.ui.b3d.sync(app.state);
+      LS.set('svh-3d', true);
+    } else if (!on && app.ui.b3d) {
+      const v = app.ui.b3d.stop(); app.ui.b3d = null; box.classList.remove('b3d');
+      if (v && app.ui.view) Object.assign(app.ui.view, v);
+      app.ui.applyView?.(); LS.set('svh-3d', false);
+    }
+  } finally { b3dBusy = false; const b = $('#z3d'); if (b) b.textContent = app.ui.b3d ? '2D' : '3D'; }
 }
 
 // Brett verschieben/zoomen
@@ -590,7 +618,9 @@ function setupBoard() {
     if (!liveRaf) liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (pan.style.transform) apply(true); });
   };
   // Grundansicht: auf dem Tablet das ganze Spielfeld, auf dem Handy füllt das Spielfeld die Fläche ganz aus
+  app.ui.applyView = () => { R = null; apply(); };
   app.ui.resetView = () => {
+    if (app.ui.b3d) return; // in 3D bleibt die Kamera, wo sie ist
     R = null; const r = rect(); if (!r.width || !r.height) return;
     const ar = r.width / r.height; const phone = Math.min(innerWidth, innerHeight) < 600;
     let w = fit.w, h = fit.h;
@@ -612,8 +642,8 @@ function setupBoard() {
     V.x = sx - (sx - V.x) * ff; V.y = sy - (sy - V.y) * ff; V.w *= ff; V.h *= ff;
     if (live) preview(); else apply();
   };
-  $('#zin').onclick = () => zoom(1 / 1.35); $('#zout').onclick = () => zoom(1.35);
-  $('#zfit').onclick = () => { if (Math.abs(V.w - fit.w) < 5 && Math.abs(V.x - fit.x) < 5) Object.assign(V, { ...TABLE }); else Object.assign(V, fit); apply(); };
+  $('#zin').onclick = () => (app.ui.b3d ? app.ui.b3d.zoom(1 / 1.35) : zoom(1 / 1.35)); $('#zout').onclick = () => (app.ui.b3d ? app.ui.b3d.zoom(1.35) : zoom(1.35));
+  $('#zfit').onclick = () => { if (app.ui.b3d) return app.ui.b3d.top(); if (Math.abs(V.w - fit.w) < 5 && Math.abs(V.x - fit.x) < 5) Object.assign(V, { ...TABLE }); else Object.assign(V, fit); apply(); };
   // Mausrad und Zwei-Finger-Zoom (Trackpad meldet ihn mit ctrlKey) zoomen. Wischt man auf dem Trackpad schräg oder seitlich,
   // wird das Brett verschoben (bleibt für die laufende Wischbewegung so, auch wenn sie danach senkrecht weitergeht).
   let wheelPanUntil = 0;
@@ -667,6 +697,7 @@ let tileTimer = null;
 // höchstens alle 120 ms prüfen – auch während der Finger noch schiebt, damit scharfe Stellen rechtzeitig kommen
 function scheduleTiles() { if (!tileTimer) tileTimer = setTimeout(() => { tileTimer = null; updateTiles(); }, 120); }
 function updateTiles() {
+  if (app.ui.b3d) return; // die 3D-Ansicht lädt ihre eigenen Kacheln
   const g = $('#l-tiles'); const box = $('#board'); if (!g || !box) return;
   const V = app.ui.view; const r = box.getBoundingClientRect(); if (!r.width) return;
   const k = Math.max(V.w / r.width, V.h / r.height); const pxPerUnit = (window.devicePixelRatio || 1) / k;
@@ -798,6 +829,7 @@ function renderBoard() {
     else { const v = I.V[T0.id]; const W = PIECE.settlement; tg += `<image class="ghost" href="assets/pieces/settlement_${col}.png" x="${v.x - W / 2}" y="${v.y - 206}" width="${W}" height="${W}" pointer-events="none"/>`; }
   } else app.ui.tent = null;
   $('#l-targets').innerHTML = tg;
+  app.ui.b3d?.sync(s);
   renderSide();
   renderYield();
 }

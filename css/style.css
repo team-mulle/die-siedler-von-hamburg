@@ -94,6 +94,11 @@ label.chk input { width: 22px; height: 22px; }
 /* Flüssiger auf iPad/iPhone: #pan wird beim Verschieben/Zoomen nur per Transform bewegt (Grafikkarte);
    die obere Ebene (Figuren, Leuchten, Ziele) ist eine eigene Ebene, damit ihr Pulsieren nicht das ganze Brett neu malen lässt. */
 #pan { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+/* 3D-Ansicht (js/brett3d.js): liegt über dem 2D-Brett, das dann nicht gemalt wird */
+#b3d { position: absolute; inset: 0; z-index: 1; touch-action: none; }
+#b3d canvas { display: block; }
+#board.b3d #pan { visibility: hidden; }
+#z3d { font-family: 'IM Fell English SC', serif; font-size: 17px !important; }
 #svg-oben, #svg-glow { pointer-events: none; will-change: transform; }
 #svg-glow { -webkit-mask: url(../assets/glowmaske_alpha.png) no-repeat var(--gm-x, 0) var(--gm-y, 0) / var(--gm-s, 100%) var(--gm-s, 100%); mask: url(../assets/glowmaske_alpha.png) no-repeat var(--gm-x, 0) var(--gm-y, 0) / var(--gm-s, 100%) var(--gm-s, 100%); }
 #svg-oben > g { pointer-events: visiblePainted; }

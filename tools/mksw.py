@@ -5,7 +5,7 @@
 import os, sys, json, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 ver = sys.argv[1] if len(sys.argv) > 1 else re.search(r"const VERSION = '([^']+)'", open('js/main.js', encoding='utf-8').read()).group(1)
-skip = ('assets/t1/', 'assets/t2/', 'assets/modelle/')
+skip = ('assets/t1/', 'assets/t2/', 'assets/modelle/', 'assets/brett3d/')  # werden beim ersten Gebrauch gespeichert
 files = ['./']
 for root in ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets']:
     if os.path.isfile(root): files.append('./' + root); continue
