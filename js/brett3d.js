@@ -49,7 +49,7 @@ export async function start(box, opt = {}) {
     m.customProgramCacheKey = () => 'svh-terrain';
     return track(m);
   };
-  const loadImg = (src) => new Promise((ok, no) => { const im = new Image(); im.decoding = 'async'; im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => ok(im)); im.onerror = no; im.src = src; });
+  const loadImg = (src) => new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => ok(im)); im.onerror = no; im.src = src; });
   const texOf = (img) => { const t = track(new THREE.Texture(img)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.needsUpdate = true; return t; };
 
   const [hmImg, baseImg, umgImg, atlasImg] = await Promise.all([loadImg('assets/brett3d/hoehe.png'), loadImg('assets/brett_klein.jpg'), loadImg('assets/umgebung.jpg'), loadImg('assets/brett3d/zahlen.jpg')]);
